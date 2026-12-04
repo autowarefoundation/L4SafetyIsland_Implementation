@@ -355,7 +355,7 @@ bool MrmHandler::requestMrmBehavior(
 
   auto request = std::make_shared<tier4_system_msgs::srv::OperateMrm::Request>();
   request->operate = operate;
-  auto future = (*client)->async_send_request(std::move(request)).share();
+  auto future = (*client)->async_send_request(std::move(request));
   if (!future.valid()) {
     RCLCPP_ERROR(
       this->get_logger(), operate ? "%s call was not sent." : "%s cancel was not sent.",
@@ -367,8 +367,8 @@ bool MrmHandler::requestMrmBehavior(
   // tick instead of waiting here; README.md, "Deviations", says why.
   pending_mrm_requests_.push_back(
     PendingMrmRequest{
-      future, this->now() + rclcpp::Duration::from_seconds(duration.count()), mrm_behavior,
-      operate});
+      std::move(future), this->now() + rclcpp::Duration::from_seconds(duration.count()),
+      mrm_behavior, operate});
   return true;
 }
 
@@ -376,39 +376,45 @@ void MrmHandler::checkMrmBehaviorResponses()
 {
   using autoware_adapi_v1_msgs::msg::MrmState;
 
+  bool emergency_stop_failed = false;
+  bool other_failed = false;
   for (auto it = pending_mrm_requests_.begin(); it != pending_mrm_requests_.end();) {
-    const PendingMrmRequest pending = *it;
     bool succeeded = false;
-    if (pending.future.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-      const auto result = pending.future.get();
-      succeeded = result && result->response.success;
+    if (it->future.is_ready()) {
+      tier4_system_msgs::srv::OperateMrm::Response result;
+      succeeded = it->future.future.try_take(result).ok() && result.response.success;
       if (succeeded) {
         RCLCPP_WARN(
-          this->get_logger(), pending.operate ? "%s is operated." : "%s is canceled.",
-          behavior2string(pending.behavior));
+          this->get_logger(), it->operate ? "%s is operated." : "%s is canceled.",
+          behavior2string(it->behavior));
       } else {
         RCLCPP_ERROR(
-          this->get_logger(), pending.operate ? "%s failed to operate." : "%s failed to cancel.",
-          behavior2string(pending.behavior));
+          this->get_logger(), it->operate ? "%s failed to operate." : "%s failed to cancel.",
+          behavior2string(it->behavior));
       }
-    } else if (this->now() > pending.deadline) {
+    } else if (this->now() > it->deadline) {
       RCLCPP_ERROR(
-        this->get_logger(), pending.operate ? "%s call timed out." : "%s cancel timed out.",
-        behavior2string(pending.behavior));
+        this->get_logger(), it->operate ? "%s call timed out." : "%s cancel timed out.",
+        behavior2string(it->behavior));
     } else {
       ++it;
       continue;
     }
+    if (!succeeded) {
+      if (it->operate && it->behavior == MrmState::EMERGENCY_STOP) {
+        emergency_stop_failed = true;
+      } else {
+        other_failed = true;
+      }
+    }
     it = pending_mrm_requests_.erase(it);
-    if (succeeded) {
-      continue;
-    }
-    if (pending.operate && pending.behavior == MrmState::EMERGENCY_STOP) {
-      transitionTo(MrmState::MRM_FAILED);
-      mrm_state_.behavior = MrmState::EMERGENCY_STOP;
-    } else {
-      handleFailedRequest();
-    }
+  }
+
+  if (emergency_stop_failed) {
+    transitionTo(MrmState::MRM_FAILED);
+    mrm_state_.behavior = MrmState::EMERGENCY_STOP;
+  } else if (other_failed) {
+    handleFailedRequest();
   }
 }
 
