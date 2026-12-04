@@ -21,25 +21,16 @@
 
 // Autoware
 #include <autoware_control_msgs/msg/control.hpp>
-#include <tier4_system_msgs/msg/driving_mode_flag.hpp>
-#include <tier4_system_msgs/msg/driving_mode_info.hpp>
-#include <tier4_system_msgs/msg/driving_mode_mrm_state.hpp>
-#include <tier4_system_msgs/msg/driving_mode_request.hpp>
 #include <tier4_system_msgs/msg/mrm_behavior_status.hpp>
 #include <tier4_system_msgs/srv/operate_mrm.hpp>
 
 // ROS 2 core
-#include <autoware/agnocast_wrapper/node.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include <vector>
 namespace autoware::mrm_emergency_stop_operator
 {
 using autoware_control_msgs::msg::Control;
-using tier4_system_msgs::msg::DrivingModeFlag;
-using tier4_system_msgs::msg::DrivingModeInfo;
-using tier4_system_msgs::msg::DrivingModeMrmState;
-using tier4_system_msgs::msg::DrivingModeRequest;
 using tier4_system_msgs::msg::MrmBehaviorStatus;
 using tier4_system_msgs::srv::OperateMrm;
 
@@ -50,40 +41,35 @@ struct Parameters
   double target_jerk;          // [m/s^3]
 };
 
-class MrmEmergencyStopOperator : public autoware::agnocast_wrapper::Node
+class MrmEmergencyStopOperator : public rclcpp::Node
 {
 public:
-  explicit MrmEmergencyStopOperator(const rclcpp::NodeOptions & node_options);
+  explicit MrmEmergencyStopOperator(rclcpp::NodeHandle handle);
 
 private:
   // Parameters
   Parameters params_;
-  rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr set_param_res_;
-
-  rcl_interfaces::msg::SetParametersResult onParameter(
-    const std::vector<rclcpp::Parameter> & parameters);
 
   // Subscriber
-  AUTOWARE_SUBSCRIPTION_PTR(Control) sub_control_cmd_;
+  rclcpp::Subscription<Control>::SharedPtr sub_control_cmd_;
 
   void onControlCommand(const Control & msg);
 
   // Server
-  AUTOWARE_SERVICE_PTR(OperateMrm) service_operation_;
+  rclcpp::Service<OperateMrm>::SharedPtr service_operation_;
 
   void operateEmergencyStop(
-    const AUTOWARE_SERVER_REQUEST_PTR(OperateMrm) request,
-    AUTOWARE_SERVER_RESPONSE_PTR(OperateMrm) response);
+    const OperateMrm::Request::SharedPtr request, OperateMrm::Response::SharedPtr response);
 
   // Publisher
-  AUTOWARE_PUBLISHER_PTR(MrmBehaviorStatus) pub_status_;
-  AUTOWARE_PUBLISHER_PTR(Control) pub_control_cmd_;
+  mutable rclcpp::Publisher<MrmBehaviorStatus>::SharedPtr pub_status_;
+  mutable rclcpp::Publisher<Control>::SharedPtr pub_control_cmd_;
 
   void publishStatus() const;
   void publishControlCommand(const Control & command) const;
 
   // Timer
-  AUTOWARE_TIMER_PTR timer_;
+  rclcpp::TimerBase::SharedPtr timer_;
 
   void onTimer();
 
@@ -91,17 +77,6 @@ private:
   MrmBehaviorStatus status_;
   Control prev_control_cmd_;
   bool is_prev_control_cmd_subscribed_;
-
-  // Driving mode interface
-  AUTOWARE_SUBSCRIPTION_PTR(DrivingModeRequest) sub_driving_mode_request_;
-  AUTOWARE_SUBSCRIPTION_PTR(DrivingModeInfo) sub_driving_mode_info_;
-  AUTOWARE_PUBLISHER_PTR(DrivingModeFlag) pub_driving_mode_active_;
-  AUTOWARE_PUBLISHER_PTR(DrivingModeMrmState) pub_mrm_state_;
-  void onDrivingModeRequest(const DrivingModeRequest & msg);
-  void onDrivingModeInfo(const DrivingModeInfo & msg);
-  void publishDrivingModeActive() const;
-  void publishMrmState() const;
-  std::optional<uint32_t> driving_mode_id_;  // Refer to the driving_mode_manager for this ID.
 
   // Algorithm
   Control calcTargetAcceleration(const Control & prev_control_cmd) const;
