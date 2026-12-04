@@ -8,6 +8,9 @@ version: 1
 
 nodes:
   si_fault_manager:
+    # None: the ports, the fault tree and the reaction table are data in
+    # si_nodes::fault_manager.
+    params: {}
     sub:
       fault_event: {}
       sensor_validity: { state: true }
