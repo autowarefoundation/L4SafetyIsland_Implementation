@@ -15,6 +15,9 @@ pilots:
     vehicle: tesla_model3
     autoware_profile: scensim
     args: { autoware_release: 2.1.0 }
+    # Sourced last: Autoware 2.1.0's Debian configuration, its package fixes and the
+    # patched rclcpp (ci/runner/Dockerfile, fixes-build).
+    overlays: ["{workspace:l4si-fixes}/install/setup.bash"]
     # The HPC side on zenoh, through the host settings' router (zenoh.router); the
     # scenario side stays on scensim's Cyclone profile. The domain is the island's:
     # [system] domain_id of src/autoware_safety_island_bringup/system.toml.

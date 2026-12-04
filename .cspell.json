@@ -2,6 +2,7 @@
   "ignorePaths": [
     "**/Cargo.lock",
     "*.html",
+    "ci/runner/patches/*.patch",
     "design/**",
     "slides/**"
   ],
@@ -27,11 +28,13 @@
     "idents",
     "ifdef",
     "klass",
+    "librclcpp",
     "NETC",
     "NROS",
     "nros",
     "proptest",
     "rclc",
+    "rclcpp",
     "rclrs",
     "Renesas",
     "requalified",
