@@ -15,13 +15,14 @@
 //! Island state machine, `v_hold` ramp, timers and fault bookkeeping
 //! (design section 3.2, ARCHITECTURE.md section 3).
 //!
-//! WP0 adds the fault-code table, `N8` the DTC store; WP3 (`N3`) fills the
-//! rest.
+//! WP0 adds the fault-code table, `N8` the DTC store and `N3` the island
+//! mode machine.
 
 #![no_std]
 
 pub mod dtc;
 pub mod fault_code;
+pub mod island_mode;
 
 pub use dtc::{
     DTC_CAPACITY, DTC_RECORD_LEN, Dtc, DtcDecodeError, DtcStore, DtcTable, Sensor, SensorSet,

@@ -15,8 +15,9 @@ The island state machine (design section 3.2), the `v_hold` ramp, timers and fau
   count and, for `SENSING_BLACKOUT`, the lower-ranked sensors still valid; a
   fixed, checksummed record encoding; and the `DtcStore` trait each platform
   implements to keep the entries in non-volatile memory.
-
-WP3 (`N3` si_state_machine) adds the rest.
+- `island_mode`: the `N3` island safety state machine as data (design V1.0
+  sections 3.2 and 6.1): the eleven modes, the events, the B1-B3 guards and
+  the transition table, with an exhaustive test against the design's edges.
 
 ## Design notes
 
