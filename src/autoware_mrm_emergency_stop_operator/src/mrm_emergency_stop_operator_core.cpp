@@ -28,6 +28,7 @@ MrmEmergencyStopOperator::MrmEmergencyStopOperator(rclcpp::NodeHandle handle)
   params_.update_rate = declare_parameter<int>("update_rate");
   params_.target_acceleration = declare_parameter<double>("target_acceleration");
   params_.target_jerk = declare_parameter<double>("target_jerk");
+  params_.steering_relaxation_rate = declare_parameter<double>("steering_relaxation_rate");
 
   // Subscriber
   sub_control_cmd_ = create_subscription<Control>(
@@ -66,8 +67,14 @@ void MrmEmergencyStopOperator::operateEmergencyStop(
   const OperateMrm::Request::SharedPtr request, OperateMrm::Response::SharedPtr response)
 {
   if (request->operate == true) {
+    const bool was_operating = (status_.state == MrmBehaviorStatus::OPERATING);
     status_.state = MrmBehaviorStatus::OPERATING;
     response->response.success = true;
+    // Island: the first braking command goes out with the request, not at
+    // the next tick (the on_operate path of the node contract).
+    if (!was_operating) {
+      onTimer();
+    }
   } else {
     status_.state = MrmBehaviorStatus::AVAILABLE;
     response->response.success = true;
@@ -132,8 +139,31 @@ Control MrmEmergencyStopOperator::calcTargetAcceleration(const Control & prev_co
   } else {
     control_cmd.longitudinal.jerk = static_cast<float>(params_.target_jerk);
   }
+  relaxSteering(control_cmd, dt);
 
   return control_cmd;
+}
+
+// Island (B4, design V1.0 section 3.1): the island does not steer. The angle
+// is held and relaxes toward straight at steering_relaxation_rate, never past
+// it, so the command never moves away from the angle it started at.
+void MrmEmergencyStopOperator::relaxSteering(Control & control_cmd, const double dt) const
+{
+  const double angle = control_cmd.lateral.steering_tire_angle;
+  const double step = std::max(params_.steering_relaxation_rate, 0.0) * std::max(dt, 0.0);
+  double relaxed = 0.0;
+  if (angle > step) {
+    relaxed = angle - step;
+  } else if (angle < -step) {
+    relaxed = angle + step;
+  }
+  double rate = 0.0;
+  if (relaxed != angle) {
+    rate = (angle > 0.0) ? -params_.steering_relaxation_rate : params_.steering_relaxation_rate;
+  }
+  control_cmd.lateral.stamp = control_cmd.stamp;
+  control_cmd.lateral.steering_tire_angle = static_cast<float>(relaxed);
+  control_cmd.lateral.steering_tire_rotation_rate = static_cast<float>(rate);
 }
 
 }  // namespace autoware::mrm_emergency_stop_operator

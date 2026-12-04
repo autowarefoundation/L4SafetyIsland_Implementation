@@ -1,5 +1,12 @@
+# Parameters of mrm_emergency_stop_operator on the safety island; README.md,
+# "Parameters", says where they differ from Autoware's file and why.
 /**:
   ros__parameters:
-    update_rate: 30
+    update_rate: 100
+    # a_emg, B4's emergency deceleration. PROVISIONAL: Autoware's value until
+    # design V1.0 open decision 15(b) sets it.
     target_acceleration: -2.5
     target_jerk: -1.5
+    # B4's steering relaxation toward straight. PROVISIONAL: design V1.0
+    # open decision 15(c).
+    steering_relaxation_rate: 0.1
