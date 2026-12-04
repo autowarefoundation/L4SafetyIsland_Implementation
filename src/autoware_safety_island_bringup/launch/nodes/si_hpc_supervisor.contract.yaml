@@ -9,12 +9,22 @@ version: 1
 
 nodes:
   si_hpc_supervisor:
+    # The node package's schema states them; config/<branch>/ sets them.
+    params:
+      heartbeat_timeout_ms: { type: integer }
+      heartbeat_max_latency_ms: { type: integer }
+      capability_max_gap_ms: { type: integer }
+      capability_max_latency_ms: { type: integer }
+      qualification_window_ms: { type: integer }
     sub:
       heartbeat:
-        # Section 9.2: 3 missed 100 Hz heartbeats = 30 ms.
-        qos: { depth: 1, liveliness: manual_by_topic, lease_duration: 30ms }
+        # Section 9.2: 3 missed 100 Hz heartbeats = 30 ms. The age bound is
+        # the node's heartbeat timeout; the node's step function detects it.
+        qos: { depth: 1 }
+        max_age: $(param heartbeat_timeout_ms) ms
         on_violation:
           on: [omission]
+          mechanism: application
           reaction: declare_hpc_lost
           within: 30ms
       capability: { state: true }
