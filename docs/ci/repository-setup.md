@@ -84,6 +84,27 @@ python3 .github/scripts/sync_labels.py --apply
 It needs `gh` with a token that may edit labels, and PyYAML. Labels the file
 does not know (`duplicate`, `invalid`) are left as they are.
 
+Apply the labels before relying on the issue forms or `/claim`. An issue
+form adds only labels that already exist, so the work-item form's
+`type:task` and `status:needs-design` are dropped until then, and `/claim`
+acts only on issues labelled `status:ready`.
+
+The path labeler creates a label it applies when the label does not exist
+yet, grey and without a description. When such a label also has an old name
+in use, the dry run reports `CONFLICT`, and `--apply` applies everything
+else. Merge each conflict by hand: move the issues and pull requests from the
+old label to the new one, delete the old label, and run the script again.
+
+```bash
+repo=autowarefoundation/L4SafetyIsland_Implementation
+old=island-node new=component:island
+for n in $(gh issue list --repo "$repo" --state all --label "$old" --limit 1000 --json number --jq '.[].number') \
+  $(gh pr list --repo "$repo" --state all --label "$old" --limit 1000 --json number --jq '.[].number'); do
+  gh issue edit "$n" --repo "$repo" --add-label "$new" --remove-label "$old"
+done
+gh label delete "$old" --repo "$repo" --yes
+```
+
 ## 4. Organization App secrets
 
 `sync-files` and `update-codeowners-from-packages` open their pull requests
