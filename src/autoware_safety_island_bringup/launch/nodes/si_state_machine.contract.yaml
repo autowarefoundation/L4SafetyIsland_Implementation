@@ -8,6 +8,9 @@ version: 1
 
 nodes:
   si_state_machine:
+    # The node package's schema states them; config/<branch>/ sets them.
+    params:
+      hold_budget_ms: { type: integer }
     sub:
       fault_verdict: {}
       odd_status: { state: true }
