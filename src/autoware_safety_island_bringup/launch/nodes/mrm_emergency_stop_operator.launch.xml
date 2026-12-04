@@ -1,4 +1,13 @@
 <?xml version="1.0"?>
 <launch>
-  <node pkg="autoware_mrm_emergency_stop_operator" exec="mrm_emergency_stop_operator" name="mrm_emergency_stop_operator"/>
+  <!-- The package's parameter file (autoware_mrm_emergency_stop_operator/config/),
+       as Autoware's own launch file takes it. -->
+  <arg name="mrm_emergency_stop_operator_param_file" default="$(dirname)/../../../autoware_mrm_emergency_stop_operator/config/mrm_emergency_stop_operator.param.yaml"/>
+  <node pkg="autoware_mrm_emergency_stop_operator" exec="mrm_emergency_stop_operator" name="mrm_emergency_stop_operator">
+    <param from="$(var mrm_emergency_stop_operator_param_file)"/>
+    <remap from="~/input/mrm/emergency_stop/operate" to="/system/mrm/emergency_stop/operate"/>
+    <remap from="~/input/control/control_cmd" to="/si/command/control_cmd"/>
+    <remap from="~/output/mrm/emergency_stop/status" to="/system/mrm/emergency_stop/status"/>
+    <remap from="~/output/mrm/emergency_stop/control_cmd" to="/system/emergency/control_cmd"/>
+  </node>
 </launch>
