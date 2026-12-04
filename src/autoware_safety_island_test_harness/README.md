@@ -16,13 +16,15 @@ script prints are for reading.
 
 ## Components
 
-| Component          | Image                   | Launch file                                       | What it checks                                                                                                                                                                                                        |
-| :----------------- | :---------------------- | :------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MrmHandlerScript` | `host_test_mrm_handler` | `launch/test/mrm_handler_service_path.launch.xml` | `I7` mrm_handler calls OperateMrm on `I6`'s service (stubbed here) when the availability drops `autonomous`, when it goes silent and when `N3`'s mode is `EMERGENCY_STOP`, and cancels when the availability recovers |
+| Component              | Image                        | Launch file                                       | What it checks                                                                                                                                                                                                                                                                                                                                                                                     |
+| :--------------------- | :--------------------------- | :------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MrmHandlerScript`     | `host_test_mrm_handler`      | `launch/test/mrm_handler_service_path.launch.xml` | `I7` mrm_handler calls OperateMrm on `I6`'s service (stubbed here) when the availability drops `autonomous`, when it goes silent and when `N3`'s mode is `EMERGENCY_STOP`, and cancels when the availability recovers                                                                                                                                                                              |
+| `MrmServicePathScript` | `host_test_mrm_service_path` | `launch/test/mrm_service_path.launch.xml`         | The OperateMrm path from `I7` to `I6` end to end (design V1.0 section 9.3, the phase-1 exit criterion) on `N3`'s `EMERGENCY_STOP`; then `I6`'s command: the acceleration ramps at `target_jerk` to `a_emg` and holds it, the velocity follows, and the steering never moves away from its starting angle and relaxes no faster than `steering_relaxation_rate` (values from `I6`'s parameter file) |
 
 ## Running
 
 ```bash
 source /opt/ros/humble/setup.bash
 nros run autoware_safety_island_bringup:host_test_mrm_handler --expect "mrm_handler_script: PASS"
+nros run autoware_safety_island_bringup:host_test_mrm_service_path --expect "mrm_service_path_script: PASS"
 ```

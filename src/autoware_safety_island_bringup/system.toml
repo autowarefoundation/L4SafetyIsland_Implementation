@@ -35,6 +35,11 @@ pkg = "autoware_mrm_emergency_stop_operator"
 class = "autoware::mrm_emergency_stop_operator::MrmEmergencyStopOperator"
 name = "mrm_emergency_stop_operator"
 
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::MrmServicePathScript"
+name = "mrm_service_path_script"
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"
@@ -50,6 +55,10 @@ args = { branch = "maximum_safety" }
 launch = "test/mrm_handler_service_path.launch.xml"
 out = "mrm_handler_service_path_model.yaml"
 
+[[model]]
+launch = "test/mrm_service_path.launch.xml"
+out = "mrm_service_path_model.yaml"
+
 # Host, Linux process: software in the loop, both branches.
 [image.host]
 board = "linux"
@@ -63,6 +72,10 @@ args = { branch = "maximum_safety" }
 [image.host_test_mrm_handler]
 board = "linux"
 launch = "test/mrm_handler_service_path.launch.xml"
+
+[image.host_test_mrm_service_path]
+board = "linux"
+launch = "test/mrm_service_path.launch.xml"
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]
