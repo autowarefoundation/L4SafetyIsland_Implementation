@@ -50,13 +50,21 @@ x-stack: &stack
     - l4si-cache:/var/lib/l4si/cache
 
 services:
-  # CARLA 1.0 (Unreal Engine 5): the classic towns only by their _Opt names (Town01_Opt);
-  # scensim maps the suites' Town01 to it.
+  # CARLA 1.0 (Unreal Engine 5) with its AdditionalMaps pack (carla.Dockerfile): the
+  # classic towns only by their _Opt names (Town01_Opt); scensim maps the suites' Town01
+  # to it. `docker compose -f ci/runner/compose.yaml build carla` once per host. A pack's
+  # town is not taken as a start map: CARLA starts on Town10HD_Opt and the stack loads
+  # Town01_Opt (about 15 s).
   carla:
     <<: *carla
-    image: carlasim/carla:${L4SI_CARLA_1_TAG:-1.0}
+    image: l4si-carla:1.0
+    build:
+      context: .
+      dockerfile: carla.Dockerfile
+      args:
+        CARLA_VERSION: "1.0"
     command: >-
-      bash CarlaUnreal.sh /Game/Carla/Maps/${CARLA_MAP:-Town01_Opt} -RenderOffScreen -nosound
+      bash CarlaUnreal.sh -RenderOffScreen -nosound
       -carla-rpc-port=2000 -quality-level=${CARLA_QUALITY:-Epic}
     environment:
       NVIDIA_VISIBLE_DEVICES: ${L4SI_CARLA_GPU:-all}

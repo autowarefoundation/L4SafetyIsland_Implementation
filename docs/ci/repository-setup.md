@@ -127,12 +127,14 @@ links to it, are still open; nothing below assumes either.
      sysctl --system
      ```
 
-   - Room on Docker's data root for about 80 GB of images (CARLA 1.0, the
+   - Room on Docker's data root for about 100 GB of images (CARLA 1.0, the
      Autoware 2.1.0 base and devel images, the runner images) plus the build
      cache.
 
 2. **The images and CARLA**, as the runner account, from a checkout of
-   `main`: `ci/runner/build.sh`, then
+   `main`: `ci/runner/build.sh`,
+   `docker compose -f ci/runner/compose.yaml build carla` (CARLA 1.0 with its
+   AdditionalMaps pack, about 7 GB to download), then
    `docker compose -f ci/runner/compose.yaml up -d --wait carla`.
 3. **A token for registration.** An admin makes a fine-grained personal
    access token with "Administration: Read and write" on this repository (or
