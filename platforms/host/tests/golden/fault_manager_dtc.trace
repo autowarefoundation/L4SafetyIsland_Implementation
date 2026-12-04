@@ -1,0 +1,16 @@
+# N8 DTC persistence through the host's file-backed store (issue #30).
+# Cycle 1: the camera is declared lost while radar and IMU/GNSS are valid;
+# the blackout DTC names them. The repeated report at 60 ms changes nothing.
+# Cycle 2 (not traced) raises nothing. Cycle 3 raises the blackout again:
+# the DTC read back from the file counts its second drive cycle.
+    0.000 N17 validity camera valid=true
+    0.000 N17 validity radar valid=true
+    0.000 N17 validity imu_gnss valid=true
+   40.000 N17 fault SENSING_BLACKOUT
+   40.000 N17 validity camera valid=false
+   40.000 N8 dtc SENSING_BLACKOUT cycles=1 alive=[radar,imu_gnss]
+   40.000 N8 verdict BLACKOUT SENSING_BLACKOUT
+   60.000 N17 fault SENSING_BLACKOUT
+   20.000 N17 cycle-3 fault SENSING_BLACKOUT
+   20.000 N8 cycle-3 dtc SENSING_BLACKOUT cycles=2 alive=[]
+   20.000 N8 cycle-3 verdict BLACKOUT SENSING_BLACKOUT
