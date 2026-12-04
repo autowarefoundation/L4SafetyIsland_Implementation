@@ -1,0 +1,13 @@
+# N8 -> N3, D1 blackout while already stopping: the camera is lost during
+# the HPC-loss stop (MRM_EXECUTE). B4 is entered from the stopping state
+# and its only exit is SAFE_STOP; MRM_COMPLETE is never reached.
+    0.000 N3 mode SELF_TEST fault NONE
+   10.000 N3 mode STANDBY fault NONE
+   20.000 N3 mode ADS_ACTIVE fault NONE
+  100.000 N2 fault HPC_LIVENESS_LOST
+  100.000 N3 mode MRM_PREPARE fault HPC_LIVENESS_LOST
+  110.000 N3 mode MRM_EXECUTE fault HPC_LIVENESS_LOST
+  200.000 N17 fault SENSING_BLACKOUT
+  200.000 N3 mode EMERGENCY_STOP fault SENSING_BLACKOUT
+  400.000 I16 standstill=true
+  400.000 N3 mode SAFE_STOP fault SENSING_BLACKOUT
