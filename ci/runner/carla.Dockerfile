@@ -1,4 +1,4 @@
-# cspell:ignore carlasim pipefail
+# cspell:ignore carlasim noninteractive pipefail
 # CARLA 1.0 with its AdditionalMaps content pack. The carlasim/carla:1.0 image cooks only
 # Town10HD_Opt, Town12 and Town15; the classic towns (Town01_Opt to Town07_Opt) come in
 # the pack, installed into CarlaUnreal/Packs/ with the package's own carla_pack.py.
