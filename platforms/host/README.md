@@ -36,7 +36,8 @@
   traces; `tests/scripted_inputs.rs` scripts every WP2 input;
   `tests/fault_code_table.rs` checks `si_core::FaultCode` against
   `FaultEvent.msg`; `tests/fault_manager.rs` scripts every source port of
-  `N8` and persists its DTCs across restarts.
+  `N8` and persists its DTCs across restarts; `tests/state_machine.rs` runs
+  `N8` into `N3` on the D1 scenarios.
 
 ## Writing a node test with the harness
 
