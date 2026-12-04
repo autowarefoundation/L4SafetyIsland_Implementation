@@ -1,3 +1,5 @@
+<!-- cspell:ignore ipfrag rmem -->
+
 # Repository setup for administrators
 
 The workflows are in the repository; the settings below are not, because they
@@ -100,16 +102,63 @@ organization has the Stale app installed; include this repository there.
 ## 5. Register the integration runner
 
 The `integration` workflow runs on a self-hosted runner and is skipped until
-one exists.
+one exists. The runner is a container per job on a Linux x86_64 host with an
+NVIDIA GPU; CARLA runs beside it in a long-lived container.
+[`ci/runner/README.md`](../../ci/runner/README.md) has the details; the
+steps below are the ones that need the host's root or the repository's
+admin. Which machine hosts the runner, and how the board's runner (`l4si-hil`)
+links to it, are still open; nothing below assumes either.
 
-1. **Settings > Actions > Runners > New self-hosted runner**: register the
-   machine with the extra label `l4si-integration`. The runner container and
-   its setup are in [`ci/`](../../ci/README.md).
-2. **Settings > Secrets and variables > Actions > Variables**: add
-   `L4SI_INTEGRATION_RUNNER` = `true`.
-3. To run it on every merge-queue batch too, add
-   `L4SI_INTEGRATION_IN_MERGE_QUEUE` = `true`, then add `integration` to
-   ruleset A's required checks once it has been green for a week.
+1. **The host, once, as root.**
+   - Docker with the compose plugin, and the NVIDIA container toolkit with
+     its runtime registered (`nvidia-ctk runtime configure --runtime=docker`,
+     then restart Docker).
+   - An account for the runner loop, in the `docker` group. That group is
+     root-equivalent on the host: give the account to nobody else.
+   - Socket buffers for the scenario side's DDS (point clouds), which a
+     container cannot raise:
+
+     ```bash
+     tee /etc/sysctl.d/99-l4si-dds.conf <<'EOF'
+     net.core.rmem_max=2147483647
+     net.ipv4.ipfrag_time=3
+     net.ipv4.ipfrag_high_thresh=134217728
+     EOF
+     sysctl --system
+     ```
+
+   - Room on Docker's data root for about 80 GB of images (CARLA 1.0, the
+     Autoware 2.1.0 base and devel images, the runner images) plus the build
+     cache.
+
+2. **The images and CARLA**, as the runner account, from a checkout of
+   `main`: `ci/runner/build.sh`, then
+   `docker compose -f ci/runner/compose.yaml up -d --wait carla`.
+3. **A token for registration.** An admin makes a fine-grained personal
+   access token with "Administration: Read and write" on this repository (or
+   "Self-hosted runners: Read and write" on the organization, for an
+   organization runner) and stores it on the host only, mode 600, in
+   `~/.config/l4si-runner/token` of the runner account. It never goes into
+   the repository, a container, a workflow or a secret.
+4. **The runner loop**, as the runner account, under a service manager (a
+   systemd user unit with lingering enabled, or tmux):
+
+   ```bash
+   export L4SI_RUNNER_REPO=autowarefoundation/L4SafetyIsland_Implementation
+   ci/runner/register.sh loop
+   ```
+
+   It keeps CARLA up and registers one just-in-time, ephemeral runner per
+   job with the labels `self-hosted,linux,x64,l4si-integration`;
+   `ci/runner/register.sh list` shows it, as does **Settings > Actions >
+   Runners**.
+
+5. **Settings > Secrets and variables > Actions > Variables**: add
+   `L4SI_INTEGRATION_RUNNER` = `true`. The nightly schedule then runs the
+   smoke suite; rollout step R1 ends when it has been green for a week.
+6. Leave `L4SI_INTEGRATION_IN_MERGE_QUEUE` unset until the island runs in
+   the loop (rollout step R3). Then set it to `true`, and add `integration`
+   to ruleset A's required checks once it has been green for a week there.
 
 A pull request runs it when a maintainer adds `run:integration` and its
 branch is in this repository; fork pull requests run it in the merge queue.

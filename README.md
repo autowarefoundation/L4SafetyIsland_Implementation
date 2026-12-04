@@ -93,7 +93,7 @@ GitHub Actions run the checks and the repository's housekeeping
 | Workflow | Runs | Does |
 | :-- | :-- | :-- |
 | [gate](.github/workflows/gate.yaml) | On pull requests, the merge queue and pushes to `main` | Every code check; the one required status check ([CONTRIBUTING.md](CONTRIBUTING.md)) |
-| [integration](.github/workflows/integration.yaml) | By hand, nightly, the merge queue, pull requests labelled `run:integration` | Autoware + island + scenario world bridge on a self-hosted runner ([docs/testing.md](docs/testing.md)) |
+| [integration](.github/workflows/integration.yaml) | By hand, nightly, the merge queue, pull requests labelled `run:integration` | Autoware + island + scensim on CARLA, on a self-hosted runner ([docs/testing.md](docs/testing.md)) |
 | [auto-arm](.github/workflows/auto-arm.yaml) | When a pull request is opened or marked ready | Arms auto-merge (squash) for a maintainer's pull request |
 | [claim](.github/workflows/claim.yaml), [claim-expiry](.github/workflows/claim-expiry.yaml) | On `/claim` and `/unclaim` comments; daily | Assigns a ready issue to the commenter; drops claims idle for 14 days |
 | [pr-labeler](.github/workflows/pr-labeler.yaml) | On pull requests | Labels by path ([labeler.yaml](.github/labeler.yaml)) |
