@@ -169,9 +169,22 @@ The stack's web UI (every process and its log) is on `L4SI_WEB_ADDR`, default
 On scenario-world-bridge (scensim's former name) c2a2879 with CARLA 0.9.16 and the
 Autoware 2.0.0 ego on Cyclone, the smoke suite passed (2026-11-15, one RTX 3090 host,
 `compose run --rm local`): `integration.sh` exit 0, `drive_to_goal` passed on its retry
-(146 s) after a cold-start `error`. The scensim, CARLA 1.0, Autoware 2.1.0 and zenoh
-configuration is the one the nightly runs; rollout step R1 ends when that nightly has
-been green for a week.
+(146 s) after a cold-start `error`.
+
+On scensim b1647478, CARLA 1.0 and the Autoware 2.1.0 ego on zenoh (2026-12-04, the
+same host) the stack comes up and becomes ready, the ego localizes on Town01_Opt, but the
+smoke suite does not pass yet:
+
+- `pose_instability_detector` exits with "cannot store a negative time point in
+  rclcpp::Time" shortly after a run starts, in most runs (an `error`);
+- in one run it survived, and `behavior_planning_container` aborted
+  (`malloc_consolidate(): unaligned fastbin chunk detected`) after the start planner's
+  freespace callback, so no trajectory came and the scenario timed out (`failed`);
+- Autoware 2.1.0's images ship parameter files (`autoware_*_config` 0.53.0) that lack
+  parameters the 0.53.2 nodes declare; the image adds the one that stopped
+  `map_based_prediction` at start, and others may matter.
+
+Rollout step R1 ends when the nightly smoke has been green for a week.
 
 ## Known gaps
 
