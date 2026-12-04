@@ -12,6 +12,8 @@
 #
 # Scope: L4SI_RUNNER_REPO=<owner>/<repo> (repository runner), or L4SI_RUNNER_ORG=<org>
 # (organization runner; L4SI_RUNNER_GROUP_ID selects the runner group, default 1).
+# CARLA: L4SI_CARLA_SERVICE, the compose service `loop` keeps up (carla, CARLA 1.0; or
+# carla-0916, the fallback, with L4SI_RUNNER_IMAGE built for 0.9.16).
 #
 # Credentials: a GitHub token that may administer the scope's runners, read from the
 # file L4SI_GH_TOKEN_FILE (default ~/.config/l4si-runner/token, mode 600) or from
@@ -24,7 +26,9 @@ here="$(cd "$(dirname "$0")" && pwd)"
 api="${GITHUB_API_URL:-https://api.github.com}"
 labels="${RUNNER_LABELS:-self-hosted,linux,x64,l4si-integration}"
 prefix="${RUNNER_PREFIX:-l4si-}"
+carla_service="${L4SI_CARLA_SERVICE:-carla}"
 compose=(docker compose -f "$here/compose.yaml")
+[ "$carla_service" = carla ] || compose+=(--profile "$carla_service")
 
 die() {
     echo "register.sh: $*" >&2
@@ -90,7 +94,7 @@ loop)
     while true; do
         # CARLA has no restart policy: (re)start it and wait for its RPC port before
         # taking a job, so a dead CARLA stops here instead of failing jobs.
-        if ! "${compose[@]}" up -d --wait --wait-timeout 600 carla; then
+        if ! "${compose[@]}" up -d --wait --wait-timeout 600 "$carla_service"; then
             echo "register.sh: CARLA is not healthy; retry in ${backoff}s" >&2
             sleep "$backoff"
             backoff=$((backoff < 300 ? backoff * 2 : 300))
@@ -110,7 +114,7 @@ loop)
     done
     ;;
 *)
-    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

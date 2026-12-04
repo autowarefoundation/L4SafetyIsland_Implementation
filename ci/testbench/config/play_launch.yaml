@@ -1,0 +1,12 @@
+# play_launch's runtime settings for the zenoh ego (testbench.yaml, play_launch_config).
+#   startup.max_concurrent  fewer processes joining the zenoh router at once
+#   stall_*                 a composable alive for 90 s at under 1 % of a core is
+#                           cancelled and loaded again: a session wedged in its
+#                           constructor gets a fresh one
+startup:
+  max_concurrent: 16
+
+composable_node_loading:
+  stall_after_secs: 90
+  stall_cpu_threshold_pct: 1.0
+  stall_action: restart

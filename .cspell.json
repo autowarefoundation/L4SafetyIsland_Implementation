@@ -32,7 +32,12 @@
     "requalified",
     "rustdoc",
     "RUSTDOCFLAGS",
+    "SCENSIM",
+    "scensim",
     "tele",
-    "xrce"
+    "testbench",
+    "xrce",
+    "zenoh",
+    "zenohd"
   ]
 }

@@ -4,22 +4,25 @@
 #   L4SI_WORK          work directory of this run (default: $L4SI_ROOT/build/integration)
 #   L4SI_ARTIFACTS     where collect-artifacts.sh puts what a run leaves
 #                      (default: $L4SI_WORK/artifacts)
-#   L4SI_PROJECT_SRC   the swb project to run (default: ci/project)
+#   L4SI_TESTBENCH_SRC the scensim testbench to run (default: ci/testbench)
 #   CARLA_HOST/PORT    the CARLA server (default: carla:2000, the compose service)
 #   L4SI_READY_TIMEOUT seconds the stack has to become ready (default 1200)
 #   L4SI_WITH_ISLAND   1: start the safety island (host build) before the stack
-#   L4SI_LOGS          swb's log root, as in its host settings (default: /var/lib/l4si/logs)
+#   L4SI_ZENOH_ROUTER  the zenoh router the ego connects to (default: tcp/localhost:7447)
+#   L4SI_ZENOH_START   1 (default): start rmw_zenohd here; 0: the router is elsewhere
+#   L4SI_LOGS          scensim's log root, as in its host settings (default: /var/lib/l4si/logs)
 #   L4SI_ENV           the environment script (default: /etc/l4si/env.sh, else ci/runner/env.sh)
 #
-# Exit codes, the same as `ros2 run swb run`: 0 passed, 1 a scenario failed, 2 the stack
+# Exit codes, the same as `scensim run`: 0 passed, 1 a scenario failed, 2 the stack
 # could not judge a run, 3 refused (bad input, no CARLA, missing asset).
 # shellcheck shell=bash disable=SC1090,SC2034 # variables for the scripts that source this
 
 L4SI_ROOT="${L4SI_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 L4SI_WORK="${L4SI_WORK:-$L4SI_ROOT/build/integration}"
 L4SI_ARTIFACTS="${L4SI_ARTIFACTS:-$L4SI_WORK/artifacts}"
-L4SI_PROJECT_SRC="${L4SI_PROJECT_SRC:-$L4SI_ROOT/ci/project}"
-L4SI_PROJECT="$L4SI_WORK/project"
+L4SI_TESTBENCH_SRC="${L4SI_TESTBENCH_SRC:-$L4SI_ROOT/ci/testbench}"
+# The staged copy; its directory name is the testbench's name in scensim's log root.
+L4SI_TESTBENCH="$L4SI_WORK/l4si"
 L4SI_STATE="$L4SI_WORK/state"
 L4SI_READY_TIMEOUT="${L4SI_READY_TIMEOUT:-1200}"
 L4SI_WITH_ISLAND="${L4SI_WITH_ISLAND:-0}"
@@ -28,9 +31,11 @@ L4SI_WEB_ADDR="${L4SI_WEB_ADDR:-127.0.0.1:8080}"
 CARLA_HOST="${CARLA_HOST:-carla}"
 CARLA_PORT="${CARLA_PORT:-2000}"
 CARLA_READY_TIMEOUT="${CARLA_READY_TIMEOUT:-300}"
+L4SI_ZENOH_ROUTER="${L4SI_ZENOH_ROUTER:-tcp/localhost:7447}"
+L4SI_ZENOH_START="${L4SI_ZENOH_START:-1}"
 
-# swb reads its user settings from here; one directory per work tree keeps runs apart.
-export SWB_CONFIG_HOME="$L4SI_STATE/swb-config"
+# scensim reads its user settings from here; one directory per work tree keeps runs apart.
+export SCENSIM_CONFIG_HOME="$L4SI_STATE/scensim-config"
 
 log() { printf '[l4si %s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 die() {
