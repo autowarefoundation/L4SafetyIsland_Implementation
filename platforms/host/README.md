@@ -30,8 +30,8 @@
     in `tests/golden/`, skipping `#` comments and blank lines, and
     `SI_BLESS_GOLDEN=1` rewrites the file from the run.
 - Tests: `tests/hpc_loss.rs` is the example, the D1 HPC-loss scenario
-  (stop, freeze, corrupt) against a placeholder heartbeat watch with golden
-  traces; `tests/scripted_inputs.rs` scripts every WP2 input;
+  (stop, freeze, link loss, corrupt, silent capability, recovery) against
+  `N2` `si_hpc_supervisor` with golden traces; `tests/scripted_inputs.rs` scripts every WP2 input;
   `tests/fault_code_table.rs` checks `si_core::FaultCode` against
   `FaultEvent.msg`.
 
