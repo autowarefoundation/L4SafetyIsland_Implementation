@@ -43,3 +43,33 @@ MRM Handler is a node to select a proper MRM from a system failure state contain
 ## Assumptions / Known limits
 
 TBD.
+
+## On the safety island
+
+This is Autoware's `mrm_handler` from autoware_universe 0.53.2 (Autoware
+2.1.0), node `I7` of the safety island, partition P0 (design V1.0 sections
+4.1 and 9.1). It runs on nano-ros's rclcpp-compatible C++ API. The bringup's
+`launch/nodes/mrm_handler.launch.xml` launches it, and
+`launch/nodes/mrm_handler.contract.yaml` states its endpoints, rates and
+age limits.
+
+### Deviations from Autoware
+
+Each change and why. nano-ros gaps are reported to nano-ros; the change
+here lasts until the gap is closed.
+
+| Change                                                                                                                                                               | Why                                                                                                                                                                                                                                                                   |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `autoware::agnocast_wrapper` replaced by `rclcpp` (`Node`, `Subscription`, `Publisher`, `TimerBase`, `create_timer`)                                                 | nano-ros has no agnocast; the wrapper without agnocast is plain `rclcpp`, which is what this writes out                                                                                                                                                               |
+| Polling subscribers are `rclcpp::PollingSubscription`, created in the constructor; `take_data()` is unchanged                                                        | nano-ros's analog of the polling subscriber; it is created through the node, so not in a member initializer                                                                                                                                                           |
+| The constructor takes `rclcpp::NodeHandle`; `RCLCPP_COMPONENTS_REGISTER_NODE` is dropped                                                                             | nano-ros's image entry constructs a component as `Class(rclcpp::NodeHandle)` (nano-ros gap: the stock `Class(const rclcpp::NodeOptions &)`)                                                                                                                           |
+| The OperateMrm clients are `rclcpp::Owned<rclcpp::PollClient<OperateMrm>>`, without callback groups                                                                  | nano-ros's `create_client(name, qos)` returns that type and has no `(name, qos, group)` overload (nano-ros gap); one executor serialises the callbacks anyway                                                                                                         |
+| `requestMrmBehavior` sends the request and returns; `checkMrmBehaviorResponses` takes the response, or the timeout, at the next ticks                                | Autoware waits for the response inside the timer callback. On one nano-ros executor the server cannot run while the client's callback waits: measured on the host, every call timed out and the handler went to `MRM_FAILED`. A failed call is handled one tick later |
+| `MrmState::_behavior_type` and `OperationModeState::_mode_type` are written `decltype(...::behavior)` and `decltype(...::mode)`                                      | nano-ros's generated messages have no `_<field>_type` aliases (nano-ros gap)                                                                                                                                                                                          |
+| `RCLCPP_*_THROTTLE(logger, clock, ms, ...)` is `RCLC_LOG_*_THROTTLE(logger, ms, ...)`                                                                                | nano-ros refuses the clock argument of the throttle macros; it throttles on its own steady clock, which the island's node clock is                                                                                                                                    |
+| `CMakeLists.txt`: `ament_cmake_auto` and `nros_components_register_node` with the literal target name, instead of `autoware_package()` and the agnocast registration | nano-ros builds ament packages; its metadata probe takes the target argument literally, so `${PROJECT_NAME}` does not work (nano-ros gap)                                                                                                                             |
+| No `launch/` and no `design/`                                                                                                                                        | The bringup launches the node (`launch/nodes/mrm_handler.launch.xml`) and its contract states the interface                                                                                                                                                           |
+
+Autoware ships no unit tests for this package at 0.53.2 (its `test_depend`
+is `ament_lint_auto` only); pre-commit runs `clang-format` and `cpplint` on
+it here.
