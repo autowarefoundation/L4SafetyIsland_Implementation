@@ -1,4 +1,4 @@
-<!-- cspell:ignore agnocast sigsegv carlasim rosbag rosdep scensim zenoh zenohd -->
+<!-- cspell:ignore agnocast fastbin malloc rtss sigsegv carlasim rosbag rosdep scensim zenoh zenohd -->
 
 # Integration tests
 
@@ -171,18 +171,35 @@ Autoware 2.0.0 ego on Cyclone, the smoke suite passed (2026-11-15, one RTX 3090 
 `compose run --rm local`): `integration.sh` exit 0, `drive_to_goal` passed on its retry
 (146 s) after a cold-start `error`.
 
-On scensim b1647478, CARLA 1.0 and the Autoware 2.1.0 ego on zenoh (2026-12-04, the
-same host) the stack comes up and becomes ready, the ego localizes on Town01_Opt, but the
-smoke suite does not pass yet:
+On scensim b1647478, CARLA 1.0 and the Autoware 2.1.0 ego on zenoh, with the ego's fix
+overlay (below), the smoke suite passed three times in a row (2026-12-04, the same host,
+`compose run --rm local` against one long-lived CARLA): `integration.sh` exit 0 each
+time, `drive_to_goal` passing in 96 s, 55 s and 65 s. Two of the three needed the
+suite's retry on `error`: the first run after CARLA started loaded Town01_Opt, whose new
+episode restarts the ego's vehicle bridge; in another, the ego's localization stayed
+initializing through a reset.
 
-- `pose_instability_detector` exits with "cannot store a negative time point in
-  rclcpp::Time" shortly after a run starts, in most runs (an `error`);
-- in one run it survived, and `behavior_planning_container` aborted
-  (`malloc_consolidate(): unaligned fastbin chunk detected`) after the start planner's
-  freespace callback, so no trajectory came and the scenario timed out (`failed`);
-- Autoware 2.1.0's images ship parameter files (`autoware_*_config` 0.53.0) that lack
-  parameters the 0.53.2 nodes declare; the image adds the one that stopped
-  `map_based_prediction` at start, and others may matter.
+Without the overlay, Autoware 2.1.0 did not pass: `pose_instability_detector` exited
+("cannot store a negative time point in rclcpp::Time"), `map_based_prediction` exited
+on parameters missing from the image's configuration, and `behavior_planning_container`
+aborted on rmw_zenoh (`malloc_consolidate(): unaligned fastbin chunk detected`,
+ros2/rclcpp#2445).
+
+### The ego's fix overlay
+
+`/opt/l4si-fixes` in the image, built by the Dockerfile's `fixes-build` stage and sourced
+last by the ego pilot (`overlays:` in `testbench.yaml`, `workspaces:` in
+`ci/runner/host.yaml`), each part pinned by commit (`/etc/l4si/versions`,
+`FIX_OVERLAY=`):
+
+- autoware_launch 0.53.1's `autoware_*_config` packages: the files Autoware 2.1.0's
+  Debian packages ship; the 0.53.0 tag the image carries lacks parameters its nodes
+  declare;
+- fixes on four Autoware packages from public forks: autoware_universe
+  `csb/rtss-fixes-0.53.0` (pose_instability_detector, blind_spot) and autoware_core
+  `csb/rtss-fixes-1.10.0` (ndt_scan_matcher, localization_util);
+- rclcpp at the image's release (16.0.21) with
+  [`ci/runner/patches/rclcpp-2445-hold-notify-guard-condition.patch`](../../ci/runner/patches/README.md).
 
 Rollout step R1 ends when the nightly smoke has been green for a week.
 
@@ -193,8 +210,9 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
   a `play_launch` wrapper first on `PATH` that adds `--parser python`
   (`L4SI_PLAY_LAUNCH_PARSER`, `ci/runner/play_launch-wrapper.sh`); drop it once
   play_launch handles 2.x.
-- **The first run after a stack start can time out** waiting for Autoware's
-  `WAITING_FOR_ROUTE`; the suites retry an `error` once.
+- **A run can end in `error` after a stack start**: a town load restarts the vehicle
+  bridge, or the ego's localization does not settle through a reset; the smoke suite
+  retries an `error` twice.
 - **zenoh start-up.** Many zenoh sessions joining at once can wedge a composable; the
   testbench uses observable container mode, a stall reload and `ZENOH_RUNTIME` (scensim
   roadmap 096, trap 3). The large latched point-cloud map was missed in some isolated
