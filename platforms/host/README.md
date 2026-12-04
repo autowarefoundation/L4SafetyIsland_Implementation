@@ -11,13 +11,22 @@
   - `Publisher`: a periodic stream whose payload is a function of the frame
     counter and the send time, with faults injected for a time window:
     `Stop` (nothing sent), `Freeze` (the last intact frame resent with its
-    counter and stamp) and `Corrupt` (a fresh frame that fails its
-    end-to-end check). Each frame carries a counter, a stamp and an
-    `intact` flag, which is what the receiver's end-to-end check sees.
+    counter and stamp), `Corrupt` (a fresh frame that fails its
+    end-to-end check), `Drop` (lost on the way), `Repeat` (delivered
+    twice), `Delay` (delivered late; past one period, reordered) and
+    `Foreign` (another interface's frame in its place). Each frame carries
+    a counter, a stamp, an `intact` flag and the Data ID the carrier
+    carries, which is what the receiver's end-to-end check sees.
+  - `E2eConfig` and `E2eCheck`: the bringup's E2E configuration (profile
+    and Data ID from `config/e2e.yaml`, rate and age limit from `N1`'s
+    contract) and the receive-side verdict on one frame: nano-ros's CRC
+    and sequence rule, then `N1`'s Data ID and age checks
+    ([e2e-configuration.md](../../docs/design/e2e-configuration.md)).
   - `Script`: samples delivered once at set times, for event inputs.
   - `HpcStub`: the HPC-to-island rows of design V1.0 section 8.1 that `H7`
     (heartbeat), `H2` (capability), `H5` (trajectory) and `H1` (forwarded
-    Autoware topics) produce, at their rates, with faults per topic or for
+    Autoware topics) produce, at the rates, age limits, profiles and Data
+    IDs of `E2eConfig`, with faults per topic or for
     the whole link (`inject_link`, an `H1` fault). It models timing and
     end-to-end state; payloads are `()`.
   - `SECTION_3_INPUTS`: every input of the WP2 nodes with its edge and
@@ -31,7 +40,9 @@
     `SI_BLESS_GOLDEN=1` rewrites the file from the run.
 - Tests: `tests/hpc_loss.rs` is the example, the D1 HPC-loss scenario
   (stop, freeze, corrupt) against a placeholder heartbeat watch with golden
-  traces; `tests/scripted_inputs.rs` scripts every WP2 input;
+  traces; `tests/e2e_threats.rs` runs every row of the section 8.4
+  threat table on every section 8.1 interface; `tests/scripted_inputs.rs`
+  scripts every WP2 input;
   `tests/fault_code_table.rs` checks `si_core::FaultCode` against
   `FaultEvent.msg`.
 

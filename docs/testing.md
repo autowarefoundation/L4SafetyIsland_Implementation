@@ -23,6 +23,7 @@ cargo clippy --workspace --exclude si-platform-host --target armv8r-none-eabihf 
 pre-commit run --all-files
 scripts/check_contracts.sh            # after building the message overlay, see getting-started.md
 python3 scripts/check_param_overrides.py
+python3 scripts/check_e2e.py
 nros build --all
 ```
 
@@ -33,8 +34,9 @@ nros build --all
   no RTOS.
 - Script a node's inputs with the WP0 harness (`si_platform_host::harness`,
   [platforms/host/README.md](../platforms/host/README.md)): publishers with
-  stop, freeze and corrupt faults, the HPC stub, a runner in simulated time,
-  and a golden trace. `SI_BLESS_GOLDEN=1 cargo test` rewrites a golden file;
+  the faults of the design's section 8.4 threat table, the HPC stub, the
+  bringup's E2E configuration and receive-side check, a runner in simulated
+  time, and a golden trace. `SI_BLESS_GOLDEN=1 cargo test` rewrites a golden file;
   review its diff like code.
 - A test for a fix must fail without the fix.
 - A ported C++ package keeps Autoware's tests (`test/`) and runs them on the
