@@ -81,6 +81,11 @@ jobs:
             board: linux
           - image: host_maximum_safety
             board: linux
+          # Host tests (launch/test/): the image prints PASS when its script
+          # has seen every expected reaction.
+          - image: host_test_mrm_handler
+            board: linux
+            pass: "mrm_handler_script: PASS"
           - image: host_freertos
             board: freertos-posix
           - image: s32z2
@@ -153,7 +158,7 @@ jobs:
       # the Rust placeholder's heartbeat, and the Rust node must run at the
       # period its branch's parameter file sets.
       - name: Run image ${{ matrix.image }}
-        if: matrix.board == 'linux'
+        if: matrix.board == 'linux' && !matrix.pass
         shell: bash
         env:
           IMAGE: ${{ matrix.image }}
@@ -165,3 +170,13 @@ jobs:
             "src/autoware_safety_island_bringup/config/$branch/si_placeholder_rust.param.yaml")
           nros run "autoware_safety_island_bringup:$IMAGE" --timeout 300 \
             --expect "si_placeholder_cpp: heartbeat" --expect "Publishing every $period ms"
+
+      - name: Run host test ${{ matrix.image }}
+        if: matrix.pass
+        shell: bash
+        env:
+          IMAGE: ${{ matrix.image }}
+          PASS: ${{ matrix.pass }}
+        run: |
+          source "/opt/ros/$ROS_EDITION/setup.bash"
+          nros run "autoware_safety_island_bringup:$IMAGE" --timeout 300 --expect "$PASS"

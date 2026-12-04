@@ -1,0 +1,64 @@
+# The scripted inputs and the I6 stub of mrm_handler_service_path.launch.xml.
+# mrm_handler's own endpoints are in ../nodes/mrm_handler.contract.yaml.
+
+rlm: v0.3.21
+version: 1
+
+nodes:
+  mrm_handler_script:
+    params: {}
+    pub:
+      availability: {}
+      island_mode: {}
+      odometry: {}
+      control_mode: {}
+      operation_mode_state: {}
+      emergency_stop_status: {}
+    sub:
+      mrm_state: { state: true }
+      hazard_lights_cmd: { state: true }
+    srv:
+      operate_emergency_stop: {}
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output:
+          [
+            availability,
+            island_mode,
+            odometry,
+            control_mode,
+            operation_mode_state,
+            emergency_stop_status,
+          ]
+
+topics:
+  /system/operation_mode/availability:
+    type: tier4_system_msgs/msg/OperationModeAvailability
+    pub: [mrm_handler_script/availability]
+  /si/internal/island_mode:
+    type: autoware_safety_island_msgs/msg/IslandMode
+    pub: [mrm_handler_script/island_mode]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    pub: [mrm_handler_script/odometry]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    pub: [mrm_handler_script/control_mode]
+  /api/operation_mode/state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    pub: [mrm_handler_script/operation_mode_state]
+  /system/mrm/emergency_stop/status:
+    type: tier4_system_msgs/msg/MrmBehaviorStatus
+    pub: [mrm_handler_script/emergency_stop_status]
+  /system/fail_safe/mrm_state:
+    type: autoware_adapi_v1_msgs/msg/MrmState
+    sub: [mrm_handler_script/mrm_state]
+  /system/emergency/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    sub: [mrm_handler_script/hazard_lights_cmd]
+
+services:
+  /system/mrm/emergency_stop/operate:
+    type: tier4_system_msgs/srv/OperateMrm
+    server: [mrm_handler_script/operate_emergency_stop]
