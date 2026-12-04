@@ -86,6 +86,9 @@ jobs:
           - image: host_test_mrm_handler
             board: linux
             pass: "mrm_handler_script: PASS"
+          - image: host_test_mrm_service_path
+            board: linux
+            pass: "mrm_service_path_script: PASS"
           - image: host_freertos
             board: freertos-posix
           - image: s32z2

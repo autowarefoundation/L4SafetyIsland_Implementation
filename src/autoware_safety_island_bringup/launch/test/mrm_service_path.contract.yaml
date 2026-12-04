@@ -1,0 +1,66 @@
+# The scripted inputs of mrm_service_path.launch.xml: I7's inputs and the
+# command I1 last sent, which I6 starts from. The nodes under test state
+# their own endpoints in ../nodes/.
+
+rlm: v0.3.21
+version: 1
+
+nodes:
+  mrm_service_path_script:
+    params:
+      update_rate: { type: integer }
+      target_acceleration: { type: double }
+      target_jerk: { type: double }
+      steering_relaxation_rate: { type: double }
+    pub:
+      availability: {}
+      island_mode: {}
+      odometry: {}
+      control_mode: {}
+      operation_mode_state: {}
+      vehicle_control_cmd: {}
+    sub:
+      mrm_state: { state: true }
+      emergency_stop_status: { state: true }
+      emergency_control_cmd: { state: true }
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output:
+          [
+            availability,
+            island_mode,
+            odometry,
+            control_mode,
+            operation_mode_state,
+            vehicle_control_cmd,
+          ]
+
+topics:
+  /system/operation_mode/availability:
+    type: tier4_system_msgs/msg/OperationModeAvailability
+    pub: [mrm_service_path_script/availability]
+  /si/internal/island_mode:
+    type: autoware_safety_island_msgs/msg/IslandMode
+    pub: [mrm_service_path_script/island_mode]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    pub: [mrm_service_path_script/odometry]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    pub: [mrm_service_path_script/control_mode]
+  /api/operation_mode/state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    pub: [mrm_service_path_script/operation_mode_state]
+  /si/command/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    pub: [mrm_service_path_script/vehicle_control_cmd]
+  /system/fail_safe/mrm_state:
+    type: autoware_adapi_v1_msgs/msg/MrmState
+    sub: [mrm_service_path_script/mrm_state]
+  /system/mrm/emergency_stop/status:
+    type: tier4_system_msgs/msg/MrmBehaviorStatus
+    sub: [mrm_service_path_script/emergency_stop_status]
+  /system/emergency/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    sub: [mrm_service_path_script/emergency_control_cmd]
