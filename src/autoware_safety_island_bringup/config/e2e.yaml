@@ -1,0 +1,93 @@
+# End-to-end protection of the island's interfaces: SI-E2E/A and /B
+# (design V1.0 section 8.4) as a configuration of nano-ros's built-in E2E
+# protocol (decision Q1, docs/design/e2e-configuration.md).
+#
+# This file is the source of two facts per interface row of design sections
+# 8.1-8.3: its profile and its Data ID. The other facts of a row have their
+# own source and are not restated here:
+#   - rate: the topic's `rate` in the contracts (launch/**/*.contract.yaml);
+#   - age limit (section 8.1): the `max_age` of the si_safety_gateway (N1)
+#     subscription in launch/nodes/si_safety_gateway.contract.yaml;
+#   - counter width, CRC, length and timestamp: the row's profile, below.
+# nano-ros's E2E is switched on for every image by `[system] features` in
+# system.toml. scripts/check_e2e.py checks this file against the contracts
+# and system.toml; the WP0 harness (platforms/host) reads it.
+#
+# Data IDs are unique over the whole file, so a frame of one interface never
+# passes as another's whatever the profile. Profile A IDs are 16-bit and
+# start at 0x0100; profile B IDs are 8-bit. PROVISIONAL values: the design
+# fixes the widths, not the numbers.
+
+profiles:
+  # Ethernet, variable length: trajectory, corridor, refuge, odometry,
+  # acceleration, mode, auxiliary commands (section 8.4).
+  A:
+    data_id_bits: 16
+    counter_bits: 8
+    length_bits: 16
+    timestamp_bits: 64 # gPTP time
+    crc: crc32
+    overhead_bytes: 17
+  # Compact status and CAN FD: heartbeat, capability vector, ODD status,
+  # actuator commands and feedback (section 8.4).
+  B:
+    data_id_bits: 8
+    counter_bits: 4
+    length_bits: 0 # implicit, fixed length
+    timestamp_bits: 32 # milliseconds
+    crc: crc8
+    overhead_bytes: 6
+
+# What nano-ros 0.6.0-nros11 puts on the wire for every message once
+# `features = ["safety"]` is set (nano-ros RFC-0028 section 7), the same for
+# both profiles. A field the profile asks for and the carrier does not
+# provide is a gap, listed in docs/design/e2e-configuration.md.
+carrier:
+  rmw: [zenoh]
+  counter_bits: 64
+  crc: crc32 # over the CDR payload, not the attachment
+  length: payload # the payload length is the frame's; the CRC covers it
+  timestamp_bits: 64 # publication time; not checked by the carrier
+  source_id_bits: 128 # the publisher GID; not checked by the carrier
+  data_id: false
+
+interfaces:
+  # Section 8.1, HPC -> island: edge A1 into N1, then the B rail.
+  hpc_to_island:
+    /planning/scenario_planning/trajectory: { edge: B1, profile: A, data_id: 0x0101 }
+    /si/in/corridor: { edge: B10, profile: A, data_id: 0x0102 }
+    /localization/kinematic_state: { edge: B9, profile: A, data_id: 0x0103 }
+    /localization/acceleration: { edge: B9, profile: A, data_id: 0x0104 }
+    /api/operation_mode/state: { edge: B2, profile: A, data_id: 0x0105 }
+    /si/in/refuge: { edge: B11, profile: A, data_id: 0x0106 }
+    /control/command/gear_cmd: { edge: B13, profile: A, data_id: 0x0107 }
+    /control/command/turn_indicators_cmd: { edge: B13, profile: A, data_id: 0x0108 }
+    /control/command/hazard_lights_cmd: { edge: B13, profile: A, data_id: 0x0109 }
+    /si/in/capability: { edge: B7, profile: B, data_id: 0x01 }
+    /si/in/odd_status: { edge: B8, profile: B, data_id: 0x02 }
+    /si/in/heartbeat: { edge: B7, profile: B, data_id: 0x03 }
+    # Optional row (section 3.5). Profile B on a variable-length list is the
+    # design's; see the open questions.
+    /perception/object_recognition/objects: { edge: B12, profile: B, data_id: 0x04 }
+
+  # Section 8.2, island -> HPC: edge F7 out of N1, badge H. Section 8.2 names
+  # no profile; A as for every Ethernet, variable-length row (PROVISIONAL).
+  island_to_hpc:
+    /si/out/state: { edge: F7, profile: A, data_id: 0x0201 }
+    /si/out/safety_world: { edge: F7, profile: A, data_id: 0x0202 }
+    /si/out/sensor_health: { edge: F7, profile: A, data_id: 0x0203 }
+    /si/out/odd_verdict: { edge: F7, profile: A, data_id: 0x0204 }
+    /si/out/fallback_availability: { edge: F7, profile: A, data_id: 0x0205 }
+    /system/fail_safe/mrm_state: { edge: F7, profile: A, data_id: 0x0206 }
+    /si/out/constraints: { edge: F7, profile: A, data_id: 0x0207 }
+    /control/command/control_cmd: { edge: F7, profile: A, data_id: 0x0208 }
+    /vehicle/status/velocity_status: { edge: F7, profile: A, data_id: 0x0209 }
+    /vehicle/status/steering_status: { edge: F7, profile: A, data_id: 0x020A }
+    /vehicle/status/gear_status: { edge: F7, profile: A, data_id: 0x020B }
+    /vehicle/status/control_mode: { edge: F7, profile: A, data_id: 0x020C }
+
+  # Section 8.3, island <-> actuator gateway on CAN FD: F4 out, A13 back.
+  # Not a zenoh link, so the carrier above does not reach it.
+  actuator_gateway:
+    /si/can/actuation_cmd: { edge: F4, profile: B, data_id: 0x21 }
+    /si/can/actuator_feedback: { edge: A13, profile: B, data_id: 0x22 }

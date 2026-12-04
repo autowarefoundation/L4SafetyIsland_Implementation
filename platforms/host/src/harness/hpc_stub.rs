@@ -14,7 +14,8 @@
 
 //! The HPC stub: the HPC-to-island traffic of `H1`, `H2`, `H5` and `H7`
 //! (design V1.0 section 8.1, PLAN-S32Z2.md section 3.3) at its design rates,
-//! with faults injectable per topic or for the whole link.
+//! with faults injectable per topic or for the whole link. Each row's rate,
+//! age limit, profile and Data ID come from the bringup ([`E2eConfig`]).
 //!
 //! The stub models the frames' timing and end-to-end state, not their
 //! content: a frame's payload is `()`. A test that needs content (a
@@ -25,16 +26,7 @@ use core::time::Duration;
 
 use si_hal::Instant;
 
-use super::{Delivery, Fault, Publisher};
-
-/// End-to-end protection profile of a link row (design V1.0 section 8.4).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum E2eProfile {
-    /// SI-E2E/A.
-    A,
-    /// SI-E2E/B.
-    B,
-}
+use super::{Delivery, E2eConfig, E2eInterface, E2eProfile, Fault, Publisher};
 
 /// A row of design V1.0 section 8.1 that `H1`, `H2`, `H5` or `H7` produces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -106,49 +98,35 @@ impl HpcTopic {
         }
     }
 
-    /// The publication period of section 8.1.
+    /// The row of the topic in the bringup's E2E configuration.
+    ///
+    /// # Panics
+    ///
+    /// If the configuration has no section 8.1 row for the topic.
     #[must_use]
-    pub const fn period(self) -> Duration {
-        match self {
-            Self::Heartbeat => Duration::from_millis(10),
-            Self::KinematicState | Self::Acceleration => Duration::from_millis(20),
-            Self::Capability
-            | Self::Trajectory
-            | Self::OperationModeState
-            | Self::GearCommand
-            | Self::TurnIndicatorsCommand
-            | Self::HazardLightsCommand => Duration::from_millis(100),
-        }
+    pub fn interface(self) -> &'static E2eInterface {
+        E2eConfig::bringup()
+            .interface(self.topic())
+            .filter(|row| row.period.is_some() && row.age_limit.is_some())
+            .unwrap_or_else(|| panic!("no section 8.1 row for {}", self.topic()))
     }
 
-    /// The age limit of section 8.1.
+    /// The publication period: the topic's rate in the `N1` contract.
     #[must_use]
-    pub const fn age_limit(self) -> Duration {
-        match self {
-            Self::Heartbeat => Duration::from_millis(20),
-            Self::KinematicState | Self::Acceleration => Duration::from_millis(60),
-            Self::Capability
-            | Self::Trajectory
-            | Self::OperationModeState
-            | Self::GearCommand
-            | Self::TurnIndicatorsCommand
-            | Self::HazardLightsCommand => Duration::from_millis(300),
-        }
+    pub fn period(self) -> Duration {
+        self.interface().period.unwrap_or_default()
     }
 
-    /// The end-to-end profile of section 8.1.
+    /// The age limit: `N1`'s `max_age` for the topic.
     #[must_use]
-    pub const fn profile(self) -> E2eProfile {
-        match self {
-            Self::Heartbeat | Self::Capability => E2eProfile::B,
-            Self::Trajectory
-            | Self::KinematicState
-            | Self::Acceleration
-            | Self::OperationModeState
-            | Self::GearCommand
-            | Self::TurnIndicatorsCommand
-            | Self::HazardLightsCommand => E2eProfile::A,
-        }
+    pub fn age_limit(self) -> Duration {
+        self.interface().age_limit.unwrap_or_default()
+    }
+
+    /// The end-to-end profile of the row.
+    #[must_use]
+    pub fn profile(self) -> E2eProfile {
+        self.interface().profile
     }
 }
 
@@ -185,9 +163,10 @@ impl HpcStub {
         let publishers = topics
             .iter()
             .map(|&topic| {
+                let data_id = E2eConfig::bringup().carried_data_id(topic.interface());
                 (
                     topic,
-                    Publisher::new(topic.topic(), topic.period(), |_, _| ()),
+                    Publisher::new(topic.topic(), topic.period(), |_, _| ()).with_data_id(data_id),
                 )
             })
             .collect();

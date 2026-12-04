@@ -13,6 +13,11 @@
 // limitations under the License.
 
 //! A scripted periodic publisher with injectable faults.
+//!
+//! The faults cover the threats of design V1.0 section 8.4 that a sender or
+//! the network causes: silence, a frozen sender, corruption, loss,
+//! repetition, delay (and the reordering a delay longer than one period
+//! causes), and a frame of another interface in this one's place.
 
 use core::time::Duration;
 
@@ -28,8 +33,21 @@ pub enum Fault {
     /// Resend the last intact frame unchanged: same counter, same stamp,
     /// same payload (a stale resend).
     Freeze,
-    /// Publish a fresh frame whose end-to-end check fails.
+    /// Publish a fresh frame whose end-to-end check fails: corrupted or
+    /// truncated on the way, so its CRC does not match its payload.
     Corrupt,
+    /// Publish a fresh frame that the network loses: the counter advances,
+    /// nothing is delivered.
+    Drop,
+    /// Deliver the fresh frame twice.
+    Repeat,
+    /// Deliver the fresh frame this much later, with its send-time stamp.
+    /// A delay longer than one period delivers it after the next frame.
+    Delay(Duration),
+    /// Deliver, in the fresh frame's place, a frame of the interface with
+    /// this Data ID (a masquerading sender or an addressing error): its
+    /// counter, stamp and CRC are those the receiver expects.
+    Foreign(u16),
 }
 
 /// One publication as the receiver's end-to-end check sees it.
@@ -41,6 +59,8 @@ pub struct Frame<T> {
     pub stamp: Instant,
     /// False when the end-to-end check of the frame fails.
     pub intact: bool,
+    /// The Data ID the frame carries, when the carrier carries one.
+    pub data_id: Option<u16>,
     /// The sample.
     pub payload: T,
 }
@@ -79,6 +99,8 @@ pub struct Publisher<T> {
     payload: Box<dyn FnMut(u32, Instant) -> T>,
     faults: Vec<FaultWindow>,
     last_intact: Option<Frame<T>>,
+    data_id: Option<u16>,
+    in_flight: Vec<Delivery<T>>,
 }
 
 impl<T: Clone> Publisher<T> {
@@ -104,7 +126,17 @@ impl<T: Clone> Publisher<T> {
             payload: Box::new(payload),
             faults: Vec::new(),
             last_intact: None,
+            data_id: None,
+            in_flight: Vec::new(),
         }
+    }
+
+    /// The same publisher, its frames carrying `data_id` (`None`: the
+    /// carrier carries no Data ID).
+    #[must_use]
+    pub fn with_data_id(mut self, data_id: Option<u16>) -> Self {
+        self.data_id = data_id;
+        self
     }
 
     /// The same publisher, first sending at `start`.
@@ -133,16 +165,20 @@ impl<T: Clone> Publisher<T> {
         self.faults.push(FaultWindow { fault, from, until });
     }
 
-    /// Every delivery due at or before `now`, oldest first.
+    /// Every delivery due at or before `now`, oldest first; deliveries due
+    /// at the same time keep their send order.
     pub fn due(&mut self, now: Instant) -> Vec<Delivery<T>> {
-        let mut deliveries = Vec::new();
         while self.next_due <= now {
             let at = self.next_due;
             self.next_due = after(at, self.period);
-            if let Some(frame) = self.publish(at) {
-                deliveries.push(Delivery { at, frame });
-            }
+            self.publish(at);
         }
+        let (mut deliveries, later): (Vec<_>, Vec<_>) = self
+            .in_flight
+            .drain(..)
+            .partition(|delivery| delivery.at <= now);
+        self.in_flight = later;
+        deliveries.sort_by_key(|delivery| delivery.at);
         deliveries
     }
 
@@ -153,16 +189,40 @@ impl<T: Clone> Publisher<T> {
             .map(|window| window.fault)
     }
 
-    fn publish(&mut self, at: Instant) -> Option<Frame<T>> {
-        match self.active_fault(at) {
-            None => {
+    fn publish(&mut self, at: Instant) {
+        let fault = self.active_fault(at);
+        let frame = match fault {
+            Some(Fault::Stop) => return,
+            Some(Fault::Freeze) => match self.last_intact.clone() {
+                Some(frame) => frame,
+                None => return,
+            },
+            Some(Fault::Corrupt) => self.fresh_frame(at, false),
+            Some(Fault::Foreign(data_id)) => {
+                let mut frame = self.fresh_frame(at, true);
+                frame.data_id = self.data_id.map(|_| data_id);
+                frame
+            }
+            None | Some(Fault::Drop | Fault::Repeat | Fault::Delay(_)) => {
                 let frame = self.fresh_frame(at, true);
                 self.last_intact = Some(frame.clone());
-                Some(frame)
+                frame
             }
-            Some(Fault::Stop) => None,
-            Some(Fault::Freeze) => self.last_intact.clone(),
-            Some(Fault::Corrupt) => Some(self.fresh_frame(at, false)),
+        };
+        match fault {
+            Some(Fault::Drop) => {}
+            Some(Fault::Repeat) => {
+                self.in_flight.push(Delivery {
+                    at,
+                    frame: frame.clone(),
+                });
+                self.in_flight.push(Delivery { at, frame });
+            }
+            Some(Fault::Delay(delay)) => self.in_flight.push(Delivery {
+                at: after(at, delay),
+                frame,
+            }),
+            _ => self.in_flight.push(Delivery { at, frame }),
         }
     }
 
@@ -172,6 +232,7 @@ impl<T: Clone> Publisher<T> {
             counter: self.counter,
             stamp: at,
             intact,
+            data_id: self.data_id,
             payload: (self.payload)(self.counter, at),
         }
     }
@@ -261,6 +322,65 @@ mod tests {
         assert_eq!(
             counters(&mut publisher, 20),
             vec![(0, 1, true), (10, 2, false), (20, 1, true)]
+        );
+    }
+
+    #[test]
+    fn drop_loses_the_frame_and_the_counter_advances() {
+        let mut publisher = ten_ms();
+        publisher.inject(Fault::Drop, millis(10), Some(millis(20)));
+        assert_eq!(
+            counters(&mut publisher, 20),
+            vec![(0, 1, true), (20, 3, true)]
+        );
+    }
+
+    #[test]
+    fn repeat_delivers_the_fresh_frame_twice() {
+        let mut publisher = ten_ms();
+        publisher.inject(Fault::Repeat, millis(10), Some(millis(20)));
+        assert_eq!(
+            counters(&mut publisher, 20),
+            vec![(0, 1, true), (10, 2, true), (10, 2, true), (20, 3, true)]
+        );
+    }
+
+    #[test]
+    fn a_delay_longer_than_a_period_reorders() {
+        let mut publisher = ten_ms();
+        publisher.inject(
+            Fault::Delay(Duration::from_millis(15)),
+            millis(10),
+            Some(millis(20)),
+        );
+        assert_eq!(
+            counters(&mut publisher, 24),
+            vec![(0, 1, true), (20, 3, true)]
+        );
+        assert_eq!(counters(&mut publisher, 25), vec![(25, 2, true)]);
+    }
+
+    #[test]
+    fn a_foreign_frame_carries_the_other_data_id() {
+        let mut publisher = ten_ms().with_data_id(Some(7));
+        publisher.inject(Fault::Foreign(9), millis(10), Some(millis(20)));
+        let ids: Vec<_> = publisher
+            .due(millis(20))
+            .iter()
+            .map(|d| (d.frame.counter, d.frame.data_id))
+            .collect();
+        assert_eq!(ids, vec![(1, Some(7)), (2, Some(9)), (3, Some(7))]);
+    }
+
+    #[test]
+    fn without_a_carried_data_id_a_foreign_frame_carries_none() {
+        let mut publisher = ten_ms();
+        publisher.inject(Fault::Foreign(9), millis(0), None);
+        assert!(
+            publisher
+                .due(millis(20))
+                .iter()
+                .all(|d| d.frame.data_id.is_none())
         );
     }
 

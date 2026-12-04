@@ -64,3 +64,28 @@ acknowledged:
       Node-level cycles through the feedback edges F5/F6 (I16 and I1 to N9 to
       N8) and through N1, whose ingress and egress are separate paths; no path
       feeds itself (docs/WP0-WP3-SafetyFloor.md section 5).
+  - rule: dangling-entity
+    at: topics./si/verified/trajectory
+    reason: >-
+      N1 verifies every design V1.0 section 8.1 row, so its contract holds
+      every age limit; this row's consumers come with later work packages.
+  - rule: dangling-entity
+    at: topics./si/verified/corridor
+    reason: >-
+      N1 verifies every design V1.0 section 8.1 row, so its contract holds
+      every age limit; this row's consumers come with later work packages.
+  - rule: dangling-entity
+    at: topics./si/verified/operation_mode_state
+    reason: >-
+      N1 verifies every design V1.0 section 8.1 row, so its contract holds
+      every age limit; this row's consumers come with later work packages.
+  - rule: dangling-entity
+    at: topics./si/verified/refuge
+    reason: >-
+      N1 verifies every design V1.0 section 8.1 row, so its contract holds
+      every age limit; this row's consumers come with later work packages.
+  - rule: dangling-entity
+    at: topics./si/verified/objects
+    reason: >-
+      N1 verifies every design V1.0 section 8.1 row, so its contract holds
+      every age limit; this row's consumers come with later work packages.

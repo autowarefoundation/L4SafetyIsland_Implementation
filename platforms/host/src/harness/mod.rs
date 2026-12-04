@@ -22,6 +22,7 @@
 //!
 //! Time is simulated: a run is deterministic and measures no timing.
 
+mod e2e;
 mod golden;
 mod hpc_stub;
 mod inputs;
@@ -34,8 +35,9 @@ use core::time::Duration;
 
 use si_hal::Instant;
 
+pub use e2e::{Direction, E2eCheck, E2eConfig, E2eInterface, E2eProfile, Rejection};
 pub use golden::{GoldenMismatch, assert_golden, compare_with_golden};
-pub use hpc_stub::{E2eProfile, HpcFrame, HpcStub, HpcTopic};
+pub use hpc_stub::{HpcFrame, HpcStub, HpcTopic};
 pub use inputs::{InputSpec, Rate, SECTION_3_INPUTS, inputs_of};
 pub use publisher::{Delivery, Fault, Frame, Publisher};
 pub use runner::{Rig, Runner};
