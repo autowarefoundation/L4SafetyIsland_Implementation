@@ -1,0 +1,10 @@
+# The heartbeat stops from 1105 ms to 1205 ms. N2 declares the loss once,
+# qualifies the HPC again from its first fresh heartbeat and offers autonomous
+# only after the qualification window. Verdicts only, no frames.
+# Format: <time ms> <source> <event>. Regenerate: SI_BLESS_GOLDEN=1 cargo test.
+    0.000 N2 qualifying autonomous=false
+ 1000.000 N2 available autonomous=true
+ 1130.000 N2 lost autonomous=false
+ 1130.000 N2 fault HPC_LIVENESS_LOST
+ 1210.000 N2 qualifying autonomous=false
+ 2210.000 N2 available autonomous=true
