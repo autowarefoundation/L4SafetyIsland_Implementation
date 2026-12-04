@@ -9,12 +9,12 @@
         "update_rate": {
           "type": "integer",
           "description": "Timer callback period.",
-          "default": 10
+          "default": 100
         },
         "timeout_operation_mode_availability": {
           "type": "number",
           "description": "If the input `operation_mode_availability` topic cannot be received for more than `timeout_operation_mode_availability`, vehicle will make an emergency stop.",
-          "default": 0.5
+          "default": 0.03
         },
         "timeout_call_mrm_behavior": {
           "type": "number",
