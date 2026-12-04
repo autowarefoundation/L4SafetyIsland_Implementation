@@ -20,12 +20,9 @@
 #include <optional>
 #include <string>
 #include <variant>
+#include <vector>
 
 // Autoware
-#include <autoware/agnocast_wrapper/autoware_agnocast_wrapper.hpp>
-#include <autoware/agnocast_wrapper/node.hpp>
-#include <autoware/agnocast_wrapper/polling_subscriber.hpp>
-
 #include <autoware_adapi_v1_msgs/msg/mrm_state.hpp>
 #include <autoware_adapi_v1_msgs/msg/operation_mode_state.hpp>
 #include <autoware_vehicle_msgs/msg/control_mode_report.hpp>
@@ -71,92 +68,81 @@ struct Param
   TurnIndicatorPolicy turning_indicator_on{};
 };
 
-class MrmHandler : public autoware::agnocast_wrapper::Node
+class MrmHandler : public rclcpp::Node
 {
 public:
-  explicit MrmHandler(const rclcpp::NodeOptions & options);
+  explicit MrmHandler(rclcpp::NodeHandle handle);
 
 private:
   // type
   enum RequestType { CALL, CANCEL };
 
   // Subscribers with callback
-  AUTOWARE_SUBSCRIPTION_PTR(tier4_system_msgs::msg::OperationModeAvailability)
-  sub_operation_mode_availability_;
+  rclcpp::Subscription<tier4_system_msgs::msg::OperationModeAvailability>::SharedPtr
+    sub_operation_mode_availability_;
   // Subscribers without callback
-  autoware::agnocast_wrapper::polling::PollingSubscriber<nav_msgs::msg::Odometry>::SharedPtr
-    sub_odom_ =
-      autoware::agnocast_wrapper::polling::create_polling_subscriber<nav_msgs::msg::Odometry>(
-        this, "~/input/odometry");
-  autoware::agnocast_wrapper::polling::PollingSubscriber<
-    autoware_vehicle_msgs::msg::ControlModeReport>::SharedPtr sub_control_mode_ =
-    autoware::agnocast_wrapper::polling::create_polling_subscriber<
-      autoware_vehicle_msgs::msg::ControlModeReport>(this, "~/input/control_mode");
-  autoware::agnocast_wrapper::polling::PollingSubscriber<
-    tier4_system_msgs::msg::MrmBehaviorStatus>::SharedPtr sub_mrm_pull_over_status_ =
-    autoware::agnocast_wrapper::polling::create_polling_subscriber<
-      tier4_system_msgs::msg::MrmBehaviorStatus>(this, "~/input/mrm/pull_over/status");
-  autoware::agnocast_wrapper::polling::PollingSubscriber<
-    tier4_system_msgs::msg::MrmBehaviorStatus>::SharedPtr sub_mrm_comfortable_stop_status_ =
-    autoware::agnocast_wrapper::polling::create_polling_subscriber<
-      tier4_system_msgs::msg::MrmBehaviorStatus>(this, "~/input/mrm/comfortable_stop/status");
-  autoware::agnocast_wrapper::polling::PollingSubscriber<
-    tier4_system_msgs::msg::MrmBehaviorStatus>::SharedPtr sub_mrm_emergency_stop_status_ =
-    autoware::agnocast_wrapper::polling::create_polling_subscriber<
-      tier4_system_msgs::msg::MrmBehaviorStatus>(this, "~/input/mrm/emergency_stop/status");
-  autoware::agnocast_wrapper::polling::PollingSubscriber<
-    autoware_adapi_v1_msgs::msg::OperationModeState>::SharedPtr sub_operation_mode_state_ =
-    autoware::agnocast_wrapper::polling::create_polling_subscriber<
-      autoware_adapi_v1_msgs::msg::OperationModeState>(this, "~/input/api/operation_mode/state");
-  autoware::agnocast_wrapper::polling::PollingSubscriber<
-    autoware_vehicle_msgs::msg::GearCommand>::SharedPtr sub_gear_cmd_ =
-    autoware::agnocast_wrapper::polling::create_polling_subscriber<
-      autoware_vehicle_msgs::msg::GearCommand>(this, "~/input/gear");
+  rclcpp::PollingSubscription<nav_msgs::msg::Odometry> sub_odom_;
+  rclcpp::PollingSubscription<autoware_vehicle_msgs::msg::ControlModeReport> sub_control_mode_;
+  rclcpp::PollingSubscription<tier4_system_msgs::msg::MrmBehaviorStatus> sub_mrm_pull_over_status_;
+  rclcpp::PollingSubscription<tier4_system_msgs::msg::MrmBehaviorStatus>
+    sub_mrm_comfortable_stop_status_;
+  rclcpp::PollingSubscription<tier4_system_msgs::msg::MrmBehaviorStatus>
+    sub_mrm_emergency_stop_status_;
+  rclcpp::PollingSubscription<autoware_adapi_v1_msgs::msg::OperationModeState>
+    sub_operation_mode_state_;
+  rclcpp::PollingSubscription<autoware_vehicle_msgs::msg::GearCommand> sub_gear_cmd_;
 
-  AUTOWARE_MESSAGE_CONST_SHARED_PTR(tier4_system_msgs::msg::OperationModeAvailability)
-  operation_mode_availability_;
+  tier4_system_msgs::msg::OperationModeAvailability::ConstSharedPtr operation_mode_availability_;
 
   void onOperationModeAvailability(
-    const AUTOWARE_MESSAGE_CONST_SHARED_PTR(tier4_system_msgs::msg::OperationModeAvailability) &
-    msg);
+    const tier4_system_msgs::msg::OperationModeAvailability::ConstSharedPtr & msg);
 
   // Publisher
 
   // rclcpp::Publisher<tier4_vehicle_msgs::msg::ShiftStamped>::SharedPtr pub_shift_;
   // rclcpp::Publisher<tier4_vehicle_msgs::msg::TurnSignal>::SharedPtr pub_turn_signal_;
-  AUTOWARE_PUBLISHER_PTR(autoware_vehicle_msgs::msg::TurnIndicatorsCommand) pub_turn_indicator_cmd_;
-  AUTOWARE_PUBLISHER_PTR(autoware_vehicle_msgs::msg::HazardLightsCommand) pub_hazard_cmd_;
-  AUTOWARE_PUBLISHER_PTR(autoware_vehicle_msgs::msg::GearCommand) pub_gear_cmd_;
+  rclcpp::Publisher<autoware_vehicle_msgs::msg::TurnIndicatorsCommand>::SharedPtr
+    pub_turn_indicator_cmd_;
+  rclcpp::Publisher<autoware_vehicle_msgs::msg::HazardLightsCommand>::SharedPtr pub_hazard_cmd_;
+  rclcpp::Publisher<autoware_vehicle_msgs::msg::GearCommand>::SharedPtr pub_gear_cmd_;
 
   void publishTurnIndicatorCmd();
   void publishHazardCmd();
   void publishGearCmd();
 
-  AUTOWARE_PUBLISHER_PTR(autoware_adapi_v1_msgs::msg::MrmState) pub_mrm_state_;
+  rclcpp::Publisher<autoware_adapi_v1_msgs::msg::MrmState>::SharedPtr pub_mrm_state_;
 
   autoware_adapi_v1_msgs::msg::MrmState mrm_state_;
   void publishMrmState();
 
-  AUTOWARE_PUBLISHER_PTR(tier4_system_msgs::msg::EmergencyHoldingState) pub_emergency_holding_;
+  rclcpp::Publisher<tier4_system_msgs::msg::EmergencyHoldingState>::SharedPtr
+    pub_emergency_holding_;
   void publishEmergencyHolding();
 
   // Clients
-  rclcpp::CallbackGroup::SharedPtr client_mrm_pull_over_group_;
-  AUTOWARE_CLIENT_PTR(tier4_system_msgs::srv::OperateMrm) client_mrm_pull_over_;
-  rclcpp::CallbackGroup::SharedPtr client_mrm_comfortable_stop_group_;
-  AUTOWARE_CLIENT_PTR(tier4_system_msgs::srv::OperateMrm) client_mrm_comfortable_stop_;
-  rclcpp::CallbackGroup::SharedPtr client_mrm_emergency_stop_group_;
-  AUTOWARE_CLIENT_PTR(tier4_system_msgs::srv::OperateMrm) client_mrm_emergency_stop_;
+  using OperateMrmClient = rclcpp::Owned<rclcpp::PollClient<tier4_system_msgs::srv::OperateMrm>>;
+  mutable OperateMrmClient client_mrm_pull_over_;
+  mutable OperateMrmClient client_mrm_comfortable_stop_;
+  mutable OperateMrmClient client_mrm_emergency_stop_;
 
   bool requestMrmBehavior(
-    const autoware_adapi_v1_msgs::msg::MrmState::_behavior_type & mrm_behavior,
+    const decltype(autoware_adapi_v1_msgs::msg::MrmState::behavior) & mrm_behavior,
     RequestType request_type) const;
+  struct PendingMrmRequest
+  {
+    rclcpp::PollClient<tier4_system_msgs::srv::OperateMrm>::SharedFutureAndRequestId future;
+    rclcpp::Time deadline;
+    decltype(autoware_adapi_v1_msgs::msg::MrmState::behavior) behavior;
+    bool operate;
+  };
+  mutable std::vector<PendingMrmRequest> pending_mrm_requests_;
+  void checkMrmBehaviorResponses();
   void logMrmCallingResult(
     const tier4_system_msgs::srv::OperateMrm::Response & result, const std::string & behavior,
     bool is_call) const;
 
   // Timer
-  AUTOWARE_TIMER_PTR timer_;
+  rclcpp::TimerBase::SharedPtr timer_;
 
   // Parameters
   Param param_;
@@ -177,7 +163,7 @@ private:
   void updateMrmState();
   void operateMrm();
   void handleFailedRequest();
-  autoware_adapi_v1_msgs::msg::MrmState::_behavior_type getCurrentMrmBehavior();
+  decltype(autoware_adapi_v1_msgs::msg::MrmState::behavior) getCurrentMrmBehavior();
   bool isStopped();
   bool isEmergency();
   bool isControlModeAutonomous();
@@ -186,7 +172,7 @@ private:
   bool isEmergencyStopStatusAvailable();
   bool isArrivedAtGoal();
   bool isAvailableCurrentOperationMode();
-  autoware_adapi_v1_msgs::msg::OperationModeState::_mode_type getCurrentOperationMode();
+  decltype(autoware_adapi_v1_msgs::msg::OperationModeState::mode) getCurrentOperationMode();
 };
 
 }  // namespace autoware::mrm_handler
