@@ -1,4 +1,8 @@
 <?xml version="1.0"?>
 <launch>
-  <node pkg="autoware_si_hpc_supervisor" exec="si_hpc_supervisor" name="si_hpc_supervisor"/>
+  <!-- Design branch: least_cost or maximum_safety (ARCHITECTURE.md section 2). -->
+  <arg name="branch" default="least_cost"/>
+  <node pkg="autoware_si_hpc_supervisor" exec="si_hpc_supervisor" name="si_hpc_supervisor">
+    <param from="$(dirname)/../../config/$(var branch)/si_hpc_supervisor.param.yaml"/>
+  </node>
 </launch>

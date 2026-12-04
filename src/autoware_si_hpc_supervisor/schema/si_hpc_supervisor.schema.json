@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parameters for si_hpc_supervisor",
+  "type": "object",
+  "definitions": {
+    "si_hpc_supervisor": {
+      "type": "object",
+      "properties": {
+        "heartbeat_timeout_ms": {
+          "type": "integer",
+          "description": "Silence after the last fresh heartbeat that declares the HPC lost (design V1.0 section 9.2: three missed 100 Hz heartbeats). The contract checks it against the hpc_loss budget.",
+          "default": 30,
+          "minimum": 1
+        },
+        "heartbeat_max_latency_ms": {
+          "type": "integer",
+          "description": "Latency budget of a heartbeat, stamp to arrival (design V1.0 section 8.1 age limit). A heartbeat over it does not refresh liveness.",
+          "default": 20,
+          "minimum": 1
+        },
+        "capability_max_gap_ms": {
+          "type": "integer",
+          "description": "Longest silence of the capability vector before it is out of contract: its minimum rate.",
+          "default": 300,
+          "minimum": 1
+        },
+        "capability_max_latency_ms": {
+          "type": "integer",
+          "description": "Latency budget of a capability vector, stamp to arrival (design V1.0 section 8.1 age limit).",
+          "default": 300,
+          "minimum": 1
+        },
+        "qualification_window_ms": {
+          "type": "integer",
+          "description": "How long the HPC must stay alive and in contract before autonomous is offered, at boot and after a loss. PROVISIONAL: the confirmation window is open decision 14 of design V1.0.",
+          "default": 1000,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "heartbeat_timeout_ms",
+        "heartbeat_max_latency_ms",
+        "capability_max_gap_ms",
+        "capability_max_latency_ms",
+        "qualification_window_ms"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/si_hpc_supervisor"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}
