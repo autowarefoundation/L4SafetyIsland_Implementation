@@ -1,74 +1,86 @@
-<!-- cspell:ignore carlasim cuda ipfrag jitconfig rmem -->
+<!-- cspell:ignore carlasim cuda ipfrag jitconfig rmem scensim zenoh zenohd -->
 
 # Integration runner
 
-The self-hosted GitHub Actions runner for the integration tests: Autoware 2.0.0 + the
-safety island + [scenario-world-bridge](https://github.com/NEWSLabNTU/scenario-world-bridge)
-(swb) on CARLA 0.9.16. What the tests do and how to run them without a runner:
-[docs/testing/integration.md](../../docs/testing/integration.md).
+The self-hosted GitHub Actions runner for the integration tests: Autoware 2.1.0 on
+zenoh + the safety island + [scensim](https://github.com/NEWSLabNTU/scensim) on CARLA 1.0
+(0.9.16 as a fallback). What the tests do and how to run them without a runner:
+[docs/testing/integration.md](../../docs/testing/integration.md). The one-time steps an
+administrator takes are in [docs/ci/repository-setup.md](../../docs/ci/repository-setup.md),
+section 5.
 
-| File                  |                                                                                               |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| `Dockerfile`          | the images: `stack` (Autoware + swb + toolchains) and `runner` (`stack` + the Actions runner) |
-| `build.sh`            | builds both images                                                                            |
-| `compose.yaml`        | the host's services: `carla`, `runner`, `local`                                               |
-| `register.sh`         | registration and the runner loop (admin, on the runner host)                                  |
-| `entrypoint.sh`       | the runner container's command                                                                |
-| `host.yaml`, `env.sh` | swb's host settings and the step environment, baked into the images                           |
+| File                  |                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `Dockerfile`          | the images: `stack` (Autoware + scensim + toolchains) and `runner` (`stack` + the Actions runner) |
+| `build.sh`            | builds both images                                                                                |
+| `compose.yaml`        | the host's services: `carla` (1.0), `carla-0916` (fallback), `runner`, `local`                    |
+| `register.sh`         | registration and the runner loop (admin, on the runner host)                                      |
+| `entrypoint.sh`       | the runner container's command                                                                    |
+| `host.yaml`, `env.sh` | scensim's host settings and the step environment, baked into the images                           |
+
+## Versions
+
+| Part     | Version                                                                         | Where                                                     |
+| -------- | ------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Autoware | 2.1.0 (`ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0`)             | `Dockerfile` `AUTOWARE_VERSION`                           |
+| CARLA    | 1.0 (`carlasim/carla:1.0`); fallback 0.9.16                                     | `compose.yaml`; `Dockerfile` `CARLA_VERSION` must match   |
+| scensim  | `b1647478` (main: v0.2.1 + the pilot middleware keys of its roadmap 096)        | `Dockerfile` `SCENSIM_REF`                                |
+| HPC RMW  | `rmw_zenoh_cpp` (ROS 2 Humble's), one `rmw_zenohd` router per job               | `ci/testbench/testbench.yaml`, `host.yaml`, `stack-up.sh` |
+| Others   | play_launch 0.42.0, Rust 1.99.0, just 1.59.0, nros 0.6.0-nros11, runner 2.338.2 | `Dockerfile`                                              |
+
+Autoware 2.0.0, the release the design targets, and 2.1.0 have byte-identical messages
+for everything L4 uses; 2.1.0 is the release the lab's MRM scenarios pass on.
 
 ## Images
 
 One Dockerfile, two images built from it:
 
-| Image            | Base                                                                  | Adds                                                                                                                                                                                  | Size    |
-| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `l4si-ci-stack`  | `ghcr.io/autowarefoundation/autoware:universe-humble-2.0.0` (runtime) | swb (built in `universe-devel-humble-2.0.0`, copied to `/opt/swb-ws/install`), its runtime deps, play_launch, the CARLA client, Rust (the repository's channel), just, the `nros` CLI | 9.5 GB  |
-| `l4si-ci-runner` | `l4si-ci-stack`                                                       | the Actions runner (pinned version and checksum), its entrypoint; no sudo                                                                                                             | 10.3 GB |
+| Image            | Base                                                                  | Adds                                                                                                                                                                                                               | Size        |
+| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| `l4si-ci-stack`  | `ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0` (runtime) | scensim (built in `universe-devel-humble-2.1.0` for one CARLA version, copied to `/opt/scensim-ws/install`), its runtime deps, `rmw_zenoh_cpp`, play_launch, Rust (the repository's channel), just, the `nros` CLI | about 10 GB |
+| `l4si-ci-runner` | `l4si-ci-stack`                                                       | the Actions runner (pinned version and checksum), its entrypoint; no sudo                                                                                                                                          | + 0.8 GB    |
 
 Why a base and a layer rather than one image: the `stack` image is everything a run
 needs and holds no runner and no credentials, so a developer runs the same scripts in it
 on a workstation (`compose run local`), and a runner version bump rebuilds one thin layer.
-Why not more layers: Autoware, swb and the toolchain change together (swb is built
-against that Autoware), so splitting them buys nothing.
+Why not more layers: Autoware, scensim and the toolchain change together (scensim is
+built against that Autoware and that CARLA), so splitting them buys nothing.
 
-Not in the images: CARLA (its own container, `carlasim/carla:0.9.16`, long-lived, the
-only one with a GPU), and no CUDA/TensorRT: the integration profile uses swb's default
-lidar detector (`clustering`) and the simulator's traffic lights, which need neither.
+Not in the images: CARLA (its own container, long-lived, the only one with a GPU), and no
+CUDA/TensorRT: the ego uses the default lidar detector and the simulator's traffic
+lights, which need neither. CARLA 1.0 has no Python client on PyPI, so the 1.0 images
+lack `carla_poses` and the `carla_basic` pilot; the 0.9.16 images have them.
 
 ```bash
-ci/runner/build.sh                 # l4si-ci-stack:dev and l4si-ci-runner:dev
-L4SI_BUILD_ARGS="--build-arg SWB_REF=<commit>" ci/runner/build.sh nightly
+ci/runner/build.sh                                  # l4si-ci-{stack,runner}:dev, CARLA 1.0
+L4SI_CARLA_VERSION=0.9.16 ci/runner/build.sh        # :dev-carla-0916, the fallback
+L4SI_BUILD_ARGS="--build-arg SCENSIM_REF=<commit>" ci/runner/build.sh nightly
 ```
 
-Build arguments: `AUTOWARE_VERSION` (2.0.0), `SWB_REF` (a scenario-world-bridge commit),
-`PLAY_LAUNCH_VERSION`, `CARLA_VERSION`, `NROS_VERSION`, `RUST_TOOLCHAIN`,
-`RUNNER_VERSION` + `RUNNER_SHA256`. `/etc/l4si/versions` in the image lists what was
-built; every run uploads it.
+Build arguments: `AUTOWARE_VERSION` (2.1.0), `CARLA_VERSION` (1.0; `build.sh` sets it from
+`L4SI_CARLA_VERSION`), `SCENSIM_REF` (a scensim commit), `PLAY_LAUNCH_VERSION`,
+`NROS_VERSION`, `RUST_TOOLCHAIN`, `RUNNER_VERSION` + `RUNNER_SHA256`. `/etc/l4si/versions`
+in the image lists what was built; every run uploads it.
 
 Keep Docker's data root on a fast disk with room: the devel base image is large and the
-swb build keeps its `build/` tree in a BuildKit cache (`id=l4si-swb-build`), so a rebuild
-after an swb bump is incremental. A cold build takes about 30 minutes, most of it
-scenario_simulator_v2.
+scensim build keeps its `build/` tree in a BuildKit cache per CARLA version
+(`id=l4si-scensim-build-<version>`), so a rebuild after a scensim bump is incremental. A
+cold build takes about 30 minutes, most of it scenario_simulator_v2.
 
 ## The host
 
 - Linux x86_64, Docker with the compose plugin and the NVIDIA container toolkit
-  (`nvidia` runtime). An NVIDIA GPU with about 4 GB free for CARLA on Town01.
-- No `--privileged`, no host network, no Docker socket in any container. The `carla`,
-  `runner` and `local` services share a private bridge network; swb's DDS runs on each
-  container's own loopback (its localhost profile), so two hosts' stacks, or the host's
-  own ROS processes, never see each other.
-- DDS socket buffers: point clouds need the kernel's `net.core.rmem_max` raised, which a
-  container cannot do. Once per host (needs root):
-
-  ```bash
-  sudo tee /etc/sysctl.d/99-l4si-dds.conf <<'EOF'
-  net.core.rmem_max=2147483647
-  net.ipv4.ipfrag_time=3
-  net.ipv4.ipfrag_high_thresh=134217728
-  EOF
-  sudo sysctl --system
-  ```
+  (`nvidia` runtime). An NVIDIA GPU with room for CARLA on Town01: about 4 GB for 0.9.16;
+  CARLA 1.0 with the ego's sensor set measured 11 GB at Epic and 8.5 GB at Low on another
+  host (scensim roadmap 083). The host runs one job at a time.
+- No `--privileged`, no host network, no Docker socket in any container. The CARLA,
+  `runner` and `local` services share a private bridge network; scensim's scenario side
+  runs Cyclone DDS on each container's own loopback (its localhost profile), and the ego's
+  zenoh router runs inside the job's container, so two hosts' stacks, or the host's own
+  ROS processes, never see each other.
+- DDS socket buffers: the scenario side's Cyclone needs the kernel's `net.core.rmem_max`
+  raised, which a container cannot do. Once per host, as root:
+  [docs/ci/repository-setup.md](../../docs/ci/repository-setup.md), section 5.
 
 ## Register the runner
 
@@ -105,12 +117,21 @@ export L4SI_RUNNER_REPO=autowarefoundation/L4SafetyIsland_Implementation
 ci/runner/register.sh loop
 ```
 
-`loop` starts the `carla` service, then forever: asks GitHub for a just-in-time runner
-config (`generate-jitconfig`: name `l4si-<host>-<time>`, labels
-`self-hosted,linux,x64,l4si-integration`), runs `docker compose run --rm runner` with it,
-and waits for that one job to finish. Run it under a service manager (a systemd user
-unit, tmux) on the host. Stop it with Ctrl-C; a runner that was idle unregisters itself
-when its config expires.
+`loop` starts the CARLA service (`L4SI_CARLA_SERVICE`, default `carla`), then forever:
+asks GitHub for a just-in-time runner config (`generate-jitconfig`: name
+`l4si-<host>-<time>`, labels `self-hosted,linux,x64,l4si-integration`), runs
+`docker compose run --rm runner` with it, and waits for that one job to finish. Run it
+under a service manager (a systemd user unit, tmux) on the host. Stop it with Ctrl-C; a
+runner that was idle unregisters itself when its config expires.
+
+The fallback, CARLA 0.9.16, with images built for it:
+
+```bash
+L4SI_CARLA_VERSION=0.9.16 ci/runner/build.sh
+docker compose -f ci/runner/compose.yaml stop carla
+L4SI_CARLA_SERVICE=carla-0916 L4SI_RUNNER_IMAGE=l4si-ci-runner:dev-carla-0916 \
+    ci/runner/register.sh loop
+```
 
 Without the loop, a single registration:
 
@@ -135,10 +156,11 @@ In the repository's settings, Actions variables:
 | Variable                               |                                                                                                                     |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `L4SI_INTEGRATION_RUNNER=true`         | the `integration` job runs (without it, it is skipped: forks and repositories without the runner never queue a job) |
-| `L4SI_INTEGRATION_IN_MERGE_QUEUE=true` | also on the merge queue (`merge_group`)                                                                             |
+| `L4SI_INTEGRATION_IN_MERGE_QUEUE=true` | also on the merge queue (`merge_group`); leave it unset until rollout step R3 (the island in the loop)              |
 | `L4SI_HIL_RUNNER=true`                 | the reserved `hil` job, once a board runner labelled `l4si-hil` exists                                              |
 
-Labels: `run:integration` on a pull request runs the job for that PR (branches of this
+With the first variable set, the nightly schedule runs the smoke suite. Labels:
+`run:integration` on a pull request runs the job for that PR (branches of this
 repository only).
 
 ### Upkeep
@@ -147,6 +169,7 @@ repository only).
 ci/runner/register.sh list     # the scope's self-hosted runners
 ci/runner/register.sh prune    # remove offline ones named l4si-*
 docker compose -f ci/runner/compose.yaml restart carla   # a CARLA that stopped answering
+docker compose -f ci/runner/compose.yaml stop carla      # free the GPU between campaigns
 docker volume rm l4si-integration_l4si-cache             # drop the cached maps
 ```
 
@@ -159,4 +182,7 @@ has no sudo in the image; the container has `SYS_NICE` and no other added capabi
 
 The S32Z2 board will sit on its own runner labelled `l4si-hil` (the reserved `hil` job in
 `.github/workflows/integration.yaml`, and `L4SI_ISLAND_TARGET=hil` in
-`ci/scripts/island-up.sh`). Not wired yet.
+`ci/scripts/island-up.sh`). Which host carries it, and the island's link to the HPC side,
+are open; the board's zenoh traffic reaches the job's router through
+`L4SI_ZENOH_ROUTER` (or `L4SI_ZENOH_START=0` and a router on the board host). Not wired
+yet.
