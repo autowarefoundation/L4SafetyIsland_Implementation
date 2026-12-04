@@ -3,8 +3,8 @@
 # One integration run, end to end: stack up, suite, artifacts, stack down.
 #   integration.sh [suite]          default: suites/smoke.yaml, or suites/island.yaml
 #                                   when L4SI_WITH_ISLAND=1
-# The exit code is the verdict: 0 passed, 1 a scenario failed, 2 the stack could not
-# judge a run, 3 refused. The same script runs in CI and on a workstation.
+# The exit code is the verdict, scensim's: 0 passed, 1 a scenario failed, 2 the stack
+# could not judge a run, 3 refused. The same script runs in CI and on a workstation.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/lib.sh"

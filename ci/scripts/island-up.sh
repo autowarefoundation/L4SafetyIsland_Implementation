@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# cspell:ignore setsid
+# cspell:ignore scensim setsid
 # shellcheck disable=SC1091 # lib.sh is sourced by path
 # Start the safety island next to the stack (L4SI_WITH_ISLAND=1).
 #
 # The island here is the host build of this repository (platforms/host, nano-ros POSIX).
-# It joins the ego's ROS domain (seat 0's first pilot domain) with swb's DDS profile, so
-# it sees the ego Autoware's topics as a separate ECU would.
+# It joins the ego's middleware (zenoh, the router of the host settings, the ego pilot's
+# domain), so it sees the ego Autoware's topics as a separate ECU would.
 #
 #   L4SI_ISLAND_TARGET  host (default) | qemu | external | hil
 #                       external is an island another repository builds: it brings its
@@ -55,9 +55,9 @@ if [ -z "$cmd" ]; then
     cmd="$target_dir/release/$bin"
 fi
 
-# The ego's domain and swb's DDS profile (the same exports `swb seat env 0` gives a shell).
-eval "$(ros2 run swb seat env 0)"
-log "starting the island: $cmd (ROS_DOMAIN_ID=$ROS_DOMAIN_ID)"
+# The ego's middleware: RMW, domain and zenoh router, as `scensim seat env ego` gives a shell.
+eval "$(scensim seat env ego)"
+log "starting the island: $cmd ($RMW_IMPLEMENTATION, ROS_DOMAIN_ID=$ROS_DOMAIN_ID)"
 L4SI_STATE="$L4SI_STATE" setsid bash -c "exec $cmd" >"$L4SI_STATE/island.log" 2>&1 </dev/null &
 echo $! >"$L4SI_STATE/island.pid"
 sleep 2

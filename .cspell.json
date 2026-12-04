@@ -37,10 +37,15 @@
     "requalified",
     "rustdoc",
     "RUSTDOCFLAGS",
+    "SCENSIM",
+    "scensim",
     "tele",
+    "testbench",
     "tomli",
     "unassigns",
     "untriaged",
-    "xrce"
+    "xrce",
+    "zenoh",
+    "zenohd"
   ]
 }

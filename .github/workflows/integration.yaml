@@ -1,14 +1,15 @@
-# Integration lane: Autoware on the HPC side, the safety island and the
-# scenario world bridge, on a self-hosted runner. Not part of the merge gate
-# yet. ci/ holds its runner setup and suite (ci/runner/README.md,
+# Integration lane: Autoware on the HPC side, the safety island and scensim
+# on CARLA, on a self-hosted runner. Not part of the merge gate yet. ci/ holds
+# its runner setup and testbench (ci/runner/README.md,
 # docs/testing/integration.md).
 #
 # The job runs only where an administrator registered a runner with the
 # `l4si-integration` label and set the repository variable
 # L4SI_INTEGRATION_RUNNER to `true`; everywhere else (forks included) it is
-# skipped, instead of waiting for a runner that never comes. Set
-# L4SI_INTEGRATION_IN_MERGE_QUEUE to `true` as well to run it on queued
-# batches. docs/ci/repository-setup.md describes both.
+# skipped, instead of waiting for a runner that never comes. The nightly
+# schedule runs the smoke suite. L4SI_INTEGRATION_IN_MERGE_QUEUE stays unset
+# until the island runs in the loop (rollout step R3); set to `true`, it also
+# runs on queued batches. docs/ci/repository-setup.md describes them.
 #
 # On a pull request it runs only with the run:integration label, checked
 # with Autoware's require-label workflow, and only for a branch of this
@@ -22,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: swb suite or scenario, relative to ci/project
+        description: scensim suite or scenario, relative to ci/testbench
         default: ""
         type: string
       with_island:

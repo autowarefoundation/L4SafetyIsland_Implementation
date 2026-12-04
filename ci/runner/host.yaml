@@ -1,11 +1,15 @@
-# swb's host settings inside the CI images (/etc/swb/host.yaml).
-# ci/scripts/stack-up.sh writes the per-run part (CARLA's address) to the user file,
-# which overrides this one key by key.
+# scensim's host settings inside the CI images (/etc/scensim/host.yaml).
+# ci/scripts/stack-up.sh writes the per-run part (CARLA's address, the zenoh router) to
+# the user file, which overrides this one key by key.
 logs: /var/lib/l4si/logs
 cache: /var/lib/l4si/cache
+launcher: play_launch
 autoware: { setup: /opt/autoware/setup.bash }
 # CARLA runs in its own container and outlives every job: never start or stop it.
 carla: { host: carla, port: 2000, start: external }
+# The router ci/scripts/stack-up.sh starts in the job's container, for the zenoh ego.
+# ZENOH_RUNTIME's 8 workers: scensim roadmap 096, trap 3 (zenoh join churn).
+zenoh: { router: tcp/localhost:7447, runtime: "(net: (worker_threads: 8))" }
 # One stack per container: seat 0 only, the GPU the container was given.
 seat: 0
 seats:
