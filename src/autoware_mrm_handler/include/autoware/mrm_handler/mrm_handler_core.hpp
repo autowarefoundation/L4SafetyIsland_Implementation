@@ -134,7 +134,7 @@ private:
     RequestType request_type) const;
   struct PendingMrmRequest
   {
-    rclcpp::PollClient<tier4_system_msgs::srv::OperateMrm>::SharedFutureAndRequestId future;
+    rclcpp::PollClient<tier4_system_msgs::srv::OperateMrm>::FutureAndRequestId future;
     rclcpp::Time deadline;
     decltype(autoware_adapi_v1_msgs::msg::MrmState::behavior) behavior;
     bool operate;
