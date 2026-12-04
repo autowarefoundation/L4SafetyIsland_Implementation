@@ -108,10 +108,13 @@ gh label delete "$old" --repo "$repo" --yes
 ## 4. Organization App secrets
 
 `sync-files` and `update-codeowners-from-packages` open their pull requests
-with a GitHub App token, as in every Autoware repository, and skip until it
-exists. Ask the organization's administrators to install the Autoware bot App
-on this repository (contents and pull requests: write) and to make the
-organization secrets `APP_ID` and `PRIVATE_KEY` available to it. Their pull
+with a GitHub App token, as in every Autoware repository. They skip while the
+organization secrets `APP_ID` and `PRIVATE_KEY` are not available to this
+repository. Once the secrets are available but the App is not installed on
+this repository, they fail at "Generate token" with HTTP 404 on every
+scheduled run. Ask the organization's administrators to install the Autoware
+bot App on this repository (contents and pull requests: write) and to make
+the two secrets available to it. Their pull
 requests carry `tag:bot` and arm auto-merge themselves; ruleset B makes them
 wait for a code owner's approval.
 
