@@ -21,6 +21,8 @@
 
 #![no_std]
 
+pub mod hpc_supervisor;
+
 use si_hal::Instant;
 
 /// One node's logic: inputs and the current time in, outputs out.
