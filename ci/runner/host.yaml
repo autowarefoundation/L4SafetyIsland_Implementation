@@ -5,6 +5,8 @@ logs: /var/lib/l4si/logs
 cache: /var/lib/l4si/cache
 launcher: play_launch
 autoware: { setup: /opt/autoware/setup.bash }
+# The ego's fix overlay (Dockerfile, fixes-build), for testbench.yaml's overlays:.
+workspaces: { l4si-fixes: /opt/l4si-fixes }
 # CARLA runs in its own container and outlives every job: never start or stop it.
 carla: { host: carla, port: 2000, start: external }
 # The router ci/scripts/stack-up.sh starts in the job's container, for the zenoh ego.

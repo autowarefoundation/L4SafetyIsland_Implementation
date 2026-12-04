@@ -1,10 +1,12 @@
-# cspell:ignore agnocast colcon cuda DBUILD DCMAKE dpkg esac installdependencies libz networkx noninteractive nopasswd passwordless pipefail pkgxml procps psmisc rclcpp rosdep rosdistro runasroot rustup scensim startswith tlsv yamale zenoh zstd
+# cspell:ignore agnocast colcon librclcpp rclcpp venv cuda DBUILD DCMAKE dpkg esac installdependencies libz networkx noninteractive nopasswd passwordless pipefail pkgxml procps psmisc rclcpp rosdep rosdistro runasroot rustup scensim startswith tlsv yamale zenoh zstd
 # L4 Safety Island integration-test images.
 #
 # One Dockerfile, three stages; two of them are images you use:
 #
 #   scensim-build  (throw-away) Autoware's devel image; builds scensim from source
 #                  against Autoware and CARLA_VERSION into /opt/scensim-ws/install.
+#   fixes-build    (throw-away) Autoware's devel image; builds the ego's fix overlay
+#                  (/opt/l4si-fixes): Autoware 2.1.0's fixes and a patched rclcpp.
 #   stack          Autoware's runtime image + scensim's install + play_launch + the zenoh
 #                  router + the Rust/nano-ros toolchain. Everything an integration run
 #                  needs, and nothing that talks to GitHub. Run ci/scripts/* in it locally.
@@ -116,6 +118,74 @@ RUN --mount=type=cache,target=/opt/scensim-ws/build,id=l4si-scensim-build-${CARL
     && test -f install/setup.bash
 
 # ---------------------------------------------------------------------------
+# fixes-build: the overlay the ego pilot sources last (testbench.yaml, overlays:), so its
+# packages and librclcpp come first for Autoware only. Each part is pinned by commit:
+#   - Autoware 2.1.0's configuration as its Debian packages ship it: the five
+#     autoware_*_config packages of autoware_launch 0.53.1 (the 0.53.0 tag the image
+#     carries lacks parameters its nodes declare, such as map_based_prediction's
+#     lane_change_path_suppression.*);
+#   - fixes on Autoware 2.1.0's own packages, from public forks of autoware_universe
+#     (0.53.0: pose_instability_detector's negative time point, blind_spot's right-turn
+#     passage order) and autoware_core (1.10.0: ndt_scan_matcher's step bound,
+#     localization_util's pose buffer);
+#   - rclcpp at the installed release with patches/rclcpp-2445-*.patch (ros2/rclcpp#2445:
+#     the executor holds a callback group's notify guard condition until it leaves the
+#     wait set; behavior_path_planner on rmw_zenoh aborted on the freed one).
+# ---------------------------------------------------------------------------
+FROM ${AUTOWARE_IMAGE}:universe-devel-${ROS_DISTRO}-${AUTOWARE_VERSION} AS fixes-build
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+USER root
+ARG ROS_DISTRO
+ARG AUTOWARE_LAUNCH_REPO=https://github.com/autowarefoundation/autoware_launch.git
+ARG AUTOWARE_LAUNCH_REF=5214c4e855dc4ba6b58f0ccd3ae318a5a0f44c4d
+ARG AUTOWARE_UNIVERSE_FIX_REPO=https://github.com/NEWSLabNTU/autoware_universe.git
+ARG AUTOWARE_UNIVERSE_FIX_REF=e962bdb98f9b7ebab8148ba95e09d37655574117
+ARG AUTOWARE_CORE_FIX_REPO=https://github.com/NEWSLabNTU/autoware_core.git
+ARG AUTOWARE_CORE_FIX_REF=9efe2419186baa75ca7fb9a884393fdaa046927f
+ARG RCLCPP_REPO=https://github.com/ros2/rclcpp.git
+COPY patches /tmp/patches
+# sparse_checkout DIR REPO REF PATH...: those paths of REPO at REF, into DIR.
+RUN sparse_checkout() { \
+        local dir="$1" repo="$2" ref="$3"; shift 3; \
+        git init -q "$dir" && git -C "$dir" remote add origin "$repo" \
+        && git -C "$dir" sparse-checkout set --no-cone "$@" \
+        && git -C "$dir" fetch -q --depth 1 --filter=blob:none origin "$ref" \
+        && git -C "$dir" checkout -q FETCH_HEAD; \
+    } \
+    && mkdir -p /opt/l4si-fixes/src && cd /opt/l4si-fixes/src \
+    && sparse_checkout autoware_launch "${AUTOWARE_LAUNCH_REPO}" "${AUTOWARE_LAUNCH_REF}" \
+        /autoware_universe_launch/autoware_control_config \
+        /autoware_universe_launch/autoware_localization_config \
+        /autoware_universe_launch/autoware_map_config \
+        /autoware_universe_launch/autoware_perception_config \
+        /autoware_universe_launch/autoware_planning_config \
+    && sparse_checkout autoware_universe "${AUTOWARE_UNIVERSE_FIX_REPO}" "${AUTOWARE_UNIVERSE_FIX_REF}" \
+        /localization/autoware_pose_instability_detector \
+        /planning/behavior_velocity_planner/autoware_behavior_velocity_blind_spot_module \
+    && sparse_checkout autoware_core "${AUTOWARE_CORE_FIX_REPO}" "${AUTOWARE_CORE_FIX_REF}" \
+        /localization/autoware_ndt_scan_matcher \
+        /localization/autoware_localization_util \
+    && rclcpp_version="$(dpkg-query -W -f '${Version}' "ros-${ROS_DISTRO}-rclcpp" | cut -d- -f1)" \
+    && git clone -q --depth 1 --branch "${rclcpp_version}" "${RCLCPP_REPO}" rclcpp \
+    && git -C rclcpp apply /tmp/patches/rclcpp-2445-hold-notify-guard-condition.patch \
+    && touch rclcpp/rclcpp_action/COLCON_IGNORE rclcpp/rclcpp_components/COLCON_IGNORE \
+        rclcpp/rclcpp_lifecycle/COLCON_IGNORE \
+    && for d in autoware_launch autoware_universe autoware_core; do \
+         printf '%s %s %s\n' "$d" "$(git -C "$d" remote get-url origin)" "$(git -C "$d" rev-parse HEAD)"; \
+       done > /opt/l4si-fixes/SOURCES \
+    && echo "rclcpp ${RCLCPP_REPO} ${rclcpp_version} + rclcpp-2445-hold-notify-guard-condition.patch" \
+        >> /opt/l4si-fixes/SOURCES
+WORKDIR /opt/l4si-fixes
+RUN source "/opt/ros/${ROS_DISTRO}/setup.bash" \
+    && source /opt/autoware/setup.bash \
+    && colcon build --merge-install --base-paths src \
+        --event-handlers console_direct- console_cohesion- console_stderr+ status- \
+        --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+    && cp SOURCES install/ \
+    && find install -name '*.so*' -type f -exec strip --strip-unneeded {} + \
+    && test -f install/lib/librclcpp.so
+
+# ---------------------------------------------------------------------------
 # stack: what a run needs. No GitHub runner, no credentials.
 # ---------------------------------------------------------------------------
 FROM ${AUTOWARE_IMAGE}:universe-${ROS_DISTRO}-${AUTOWARE_VERSION} AS stack
@@ -166,6 +236,7 @@ RUN pip3 install --no-cache-dir \
     && test "$(pip3 show play_launch | sed -n "s/^Version: //p")" = "${PLAY_LAUNCH_VERSION}"
 
 COPY --from=scensim-build /opt/scensim-ws/install /opt/scensim-ws/install
+COPY --from=fixes-build /opt/l4si-fixes/install /opt/l4si-fixes/install
 
 # play_launch's default (Rust) launch parser cannot evaluate Autoware 2.x's
 # agnocast_env.launch.py (`EnvironmentVariable` has no `perform`), and scensim's stack
@@ -203,19 +274,8 @@ RUN mkdir -p /var/lib/l4si/logs /var/lib/l4si/cache /home/aw/autoware_data \
         "SCENSIM_REF=$(cat /opt/scensim-ws/install/SCENSIM_REF)" \
         "PLAY_LAUNCH_VERSION=${PLAY_LAUNCH_VERSION}" "CARLA_VERSION=${CARLA_VERSION}" \
         "RMW_ZENOH_CPP=$(dpkg-query -W -f '${Version}' "ros-${ROS_DISTRO}-rmw-zenoh-cpp")" \
-        "NROS_VERSION=${NROS_VERSION}" "RUST_TOOLCHAIN=${RUST_TOOLCHAIN}" > /etc/l4si/versions
-
-# Autoware 2.1.0's images: map_based_prediction (universe 0.53.2) declares
-# lane_change_path_suppression.*, which the parameter file its launch passes
-# (autoware_perception_config 0.53.0) lacks, so the node exits at start ("expected [bool]
-# got [not set]"). Add the node's own defaults where the key is missing; a release whose
-# file has it is left as it is.
-ARG MAP_BASED_PREDICTION_PARAMS=/opt/autoware/autoware_perception_config/share/autoware_perception_config/config/object_recognition/prediction/map_based_prediction.param.yaml
-RUN f="${MAP_BASED_PREDICTION_PARAMS}" \
-    && if [ -f "$f" ] && ! grep -q lane_change_path_suppression "$f"; then \
-         sed -i 's/^\(    \)lane_change_detection:$/\1lane_change_path_suppression:\n\1  enable: true\n\1  keep_when_lane_ends: true\n\1  lane_end_rescue_time_horizon: 5.0\n\1lane_change_detection:/' "$f" \
-         && grep -q lane_change_path_suppression "$f"; \
-       fi
+        "NROS_VERSION=${NROS_VERSION}" "RUST_TOOLCHAIN=${RUST_TOOLCHAIN}" > /etc/l4si/versions \
+    && sed 's/^/FIX_OVERLAY=/' /opt/l4si-fixes/install/SOURCES >> /etc/l4si/versions
 
 # Autoware's entrypoint stays: it sources ROS and Autoware and drops to the aw user.
 WORKDIR /home/aw
