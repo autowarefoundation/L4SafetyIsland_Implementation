@@ -69,6 +69,23 @@ runs the handler's step at once, so the OperateMrm call does not wait for
 the next tick (the `call_mrm` path of the contract); the availability's
 timeout is still checked on the tick.
 
+### Parameters
+
+`config/mrm_handler.param.yaml` holds the island's values; two differ from
+Autoware's:
+
+| Parameter                             | Autoware | Island | Why                                                                                                                                                                                                                                                         |
+| :------------------------------------ | :------- | :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `timeout_operation_mode_availability` | 0.5 s    | 0.03 s | Autoware's value gives 500 ms detection + 40 ms reaction = 540 ms against the 70 ms FTTI of `hpc_loss` (design V1.0 section 9.2). 0.03 s is three missed 100 Hz availability messages, the section 9.2 heartbeat rule. PROVISIONAL: the plan names no value |
+| `update_rate`                         | 10 Hz    | 100 Hz | The P0 cycle (design V1.0 section 9.1); the availability age is checked on the tick, so a 10 Hz tick alone adds 100 ms                                                                                                                                      |
+
+The contract checker proves the first against the budget: the bringup's
+`safety_floor.contract.yaml` takes the timeout from this file and accepts
+it, and `safety_floor.expect` runs the same check on Autoware's stock file
+(`launch/expect/mrm_handler.autoware.param.yaml`) and requires the
+`fault-reaction-time` refusal (`scripts/check_contracts.sh`, the
+`contract-check` job).
+
 ### Deviations from Autoware
 
 Each change and why. nano-ros gaps are reported to nano-ros; the change
@@ -85,6 +102,7 @@ here lasts until the gap is closed.
 | `RCLCPP_*_THROTTLE(logger, clock, ms, ...)` is `RCLC_LOG_*_THROTTLE(logger, ms, ...)`                                                                                | nano-ros refuses the clock argument of the throttle macros; it throttles on its own steady clock, which the island's node clock is                                                                                                                                    |
 | `CMakeLists.txt`: `ament_cmake_auto` and `nros_components_register_node` with the literal target name, instead of `autoware_package()` and the agnocast registration | nano-ros builds ament packages; its metadata probe takes the target argument literally, so `${PROJECT_NAME}` does not work (nano-ros gap)                                                                                                                             |
 | The `IslandMode` input, `isMrmRequested`, `isEmergencyStopRequested` and `callMrmOnArrival`                                                                          | The island's MRM request (D16) and the on-arrival path, above                                                                                                                                                                                                         |
+| `config/` and the schema's defaults: `update_rate` 100, `timeout_operation_mode_availability` 0.03                                                                   | Parameters, above                                                                                                                                                                                                                                                     |
 | No `launch/` and no `design/`                                                                                                                                        | The bringup launches the node (`launch/nodes/mrm_handler.launch.xml`) and its contract states the interface                                                                                                                                                           |
 
 Autoware ships no unit tests for this package at 0.53.2 (its `test_depend`

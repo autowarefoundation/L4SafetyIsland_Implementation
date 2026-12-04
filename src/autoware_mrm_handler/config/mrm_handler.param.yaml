@@ -1,9 +1,11 @@
-# Default configuration for mrm handler
+# Parameters of mrm_handler on the safety island. Changed from Autoware's
+# file: update_rate (10 -> 100) and timeout_operation_mode_availability
+# (0.5 -> 0.03); README.md, "Parameters", says why.
 ---
 /**:
   ros__parameters:
-    update_rate: 10
-    timeout_operation_mode_availability: 0.5
+    update_rate: 100
+    timeout_operation_mode_availability: 0.03
     timeout_call_mrm_behavior: 0.01
     timeout_cancel_mrm_behavior: 0.01
     use_emergency_holding: false
