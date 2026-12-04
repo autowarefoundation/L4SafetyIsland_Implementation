@@ -4,6 +4,10 @@
 # failure becomes a FaultEvent for N8. Runs per message: no timer.
 # The age limits are section 8.1's column; the rates are on the topics in
 # ../safety_floor.contract.yaml.
+# Every section 8.1 row is here, so this contract is the one source of each
+# age limit (config/e2e.yaml); the verified trajectory, corridor, operation
+# mode, refuge and object list have no consumer in the safety floor yet
+# (I9, I8, N5, N7, N10, N18, N20 come with later work packages).
 
 rlm: v0.3.21
 version: 1
@@ -19,6 +23,12 @@ nodes:
       gear_cmd: { max_age: 300ms }
       turn_indicators_cmd: { max_age: 300ms }
       hazard_lights_cmd: { max_age: 300ms }
+      trajectory: { max_age: 300ms }
+      corridor: { max_age: 300ms }
+      operation_mode_state: { max_age: 300ms }
+      refuge: { max_age: 2s }
+      # Optional row (design V1.0 section 3.5).
+      objects: { max_age: 300ms }
       # A3 from N12: a lost time base invalidates every age check above.
       time_base: { state: true }
       island_state: {}
@@ -32,6 +42,11 @@ nodes:
       verified_gear_cmd: {}
       verified_turn_indicators_cmd: {}
       verified_hazard_lights_cmd: {}
+      verified_trajectory: {}
+      verified_corridor: {}
+      verified_operation_mode_state: {}
+      verified_refuge: {}
+      verified_objects: {}
       fault_event: { aperiodic: true }
       out_state: {}
       out_sensor_health: {}
@@ -60,6 +75,21 @@ nodes:
       forward_hazard_lights_cmd:
         trigger: { input: [hazard_lights_cmd] }
         output: [verified_hazard_lights_cmd, fault_event]
+      forward_trajectory:
+        trigger: { input: [trajectory] }
+        output: [verified_trajectory, fault_event]
+      forward_corridor:
+        trigger: { input: [corridor] }
+        output: [verified_corridor, fault_event]
+      forward_operation_mode_state:
+        trigger: { input: [operation_mode_state] }
+        output: [verified_operation_mode_state, fault_event]
+      forward_refuge:
+        trigger: { input: [refuge] }
+        output: [verified_refuge, fault_event]
+      forward_objects:
+        trigger: { input: [objects] }
+        output: [verified_objects, fault_event]
       egress_state:
         trigger: { input: [island_state] }
         output: [out_state]
@@ -132,6 +162,46 @@ topics:
   /si/verified/hazard_lights_cmd:
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
     pub: [si_safety_gateway/verified_hazard_lights_cmd]
+  /planning/scenario_planning/trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    external: pub
+    rate: 10Hz
+    sub: [si_safety_gateway/trajectory]
+  /si/in/corridor:
+    type: autoware_safety_island_msgs/msg/SafetyCorridor
+    external: pub
+    rate: 10Hz
+    sub: [si_safety_gateway/corridor]
+  /api/operation_mode/state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    external: pub
+    rate: 10Hz
+    sub: [si_safety_gateway/operation_mode_state]
+  /si/in/refuge:
+    type: autoware_safety_island_msgs/msg/PullOverRefuge
+    external: pub
+    rate: 2Hz
+    sub: [si_safety_gateway/refuge]
+  /perception/object_recognition/objects:
+    type: autoware_perception_msgs/msg/PredictedObjects
+    external: pub
+    rate: 10Hz
+    sub: [si_safety_gateway/objects]
+  /si/verified/trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    pub: [si_safety_gateway/verified_trajectory]
+  /si/verified/corridor:
+    type: autoware_safety_island_msgs/msg/SafetyCorridor
+    pub: [si_safety_gateway/verified_corridor]
+  /si/verified/operation_mode_state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    pub: [si_safety_gateway/verified_operation_mode_state]
+  /si/verified/refuge:
+    type: autoware_safety_island_msgs/msg/PullOverRefuge
+    pub: [si_safety_gateway/verified_refuge]
+  /si/verified/objects:
+    type: autoware_perception_msgs/msg/PredictedObjects
+    pub: [si_safety_gateway/verified_objects]
   /si/internal/time_base:
     # PROVISIONAL type: A3 has no message in autoware_safety_island_msgs yet.
     type: std_msgs/msg/Bool

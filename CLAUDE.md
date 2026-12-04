@@ -49,6 +49,7 @@ section 5). Edit the source, regenerate, never patch the generated side:
 - deployments: `src/autoware_safety_island_bringup/system.toml` and its launch
   file; a branch is a launch argument, never a `cfg` or `#ifdef`;
 - rates, budgets, FTTIs, priorities, monitors: the bringup's contract;
+- E2E profile and Data ID per interface: the bringup's `config/e2e.yaml`;
 - toolchains: `rust-toolchain.toml`, `nros-toolchain.toml`.
 
 Never commit `build/`, `generated/`, `.cargo/` or `src/*/metadata/`; nano-ros

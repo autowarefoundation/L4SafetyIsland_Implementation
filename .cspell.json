@@ -33,6 +33,7 @@
     "rustdoc",
     "RUSTDOCFLAGS",
     "tele",
+    "tomli",
     "xrce"
   ]
 }
