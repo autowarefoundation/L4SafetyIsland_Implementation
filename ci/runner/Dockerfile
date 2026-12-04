@@ -1,4 +1,4 @@
-# cspell:ignore agnocast colcon cuda DBUILD DCMAKE dpkg esac installdependencies libz networkx noninteractive nopasswd passwordless pipefail pkgxml procps psmisc rclcpp rosdep rosdistro runasroot rustup scensim setuptools startswith tlsv yamale zenoh zstd
+# cspell:ignore agnocast colcon cuda DBUILD DCMAKE dpkg esac installdependencies libz networkx noninteractive nopasswd passwordless pipefail pkgxml procps psmisc rclcpp rosdep rosdistro runasroot rustup scensim startswith tlsv yamale zenoh zstd
 # L4 Safety Island integration-test images.
 #
 # One Dockerfile, three stages; two of them are images you use:
@@ -79,18 +79,31 @@ RUN source "/opt/ros/${ROS_DISTRO}/setup.bash" \
 
 # build/ (CMake trees, cargo targets) is a BuildKit cache, one per CARLA version: a
 # rebuild after a scensim bump is incremental. Only install/ lands in the image.
-# CARLA_VERSION selects carla-rust's LibCarla for acb_bridge and scensim_carla_world.
+# The CARLA clients pick their LibCarla by a cargo feature (carla-0916, the default, or
+# carla-10), which colcon passes to every cargo package alike: they build in a pass of
+# their own, after their dependencies and before the packages that depend on them.
+ARG CARLA_PACKAGES="acb_bridge carla_manual_control carla_pcd_gen scensim_carla_world"
 RUN --mount=type=cache,target=/opt/scensim-ws/build,id=l4si-scensim-build-${CARLA_VERSION} \
     source "/opt/ros/${ROS_DISTRO}/setup.bash" \
     && source /opt/autoware/setup.bash \
     && unset CARLA_DIR \
     && export CARLA_VERSION \
     && export CMAKE_POLICY_VERSION_MINIMUM=3.5 \
-    && colcon build \
-        --base-paths src --continue-on-error \
+    && case "${CARLA_VERSION}" in \
+         1.0) carla_feature=carla-10 ;; \
+         0.9.16) carla_feature=carla-0916 ;; \
+         *) echo "CARLA_VERSION ${CARLA_VERSION}: 1.0 or 0.9.16" >&2; exit 1 ;; \
+       esac \
+    && read -r -a carla_packages <<<"${CARLA_PACKAGES}" \
+    && colcon_args=(--base-paths src --continue-on-error \
         --event-handlers console_direct- console_cohesion- console_stderr+ status- \
-        --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
-        --cargo-args --release \
+        --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF) \
+    && { colcon build "${colcon_args[@]}" --packages-up-to "${carla_packages[@]}" \
+            --packages-skip "${carla_packages[@]}" --cargo-args --release \
+         && colcon build "${colcon_args[@]}" --packages-select "${carla_packages[@]}" \
+            --cargo-args --release --no-default-features --features "${carla_feature}" \
+         && colcon build "${colcon_args[@]}" --packages-skip "${carla_packages[@]}" \
+            --cargo-args --release; } \
        || { for f in log/latest_build/*/stdout_stderr.log; do [ -s "$f" ] || continue; \
               grep -q '^error' "$f" || continue; echo "=== $f"; grep -E -A30 '^error' "$f" | tr -s ' ' | fold -w 300 | grep -vE '^ *"?-' | tail -c 6000; done; exit 1; } \
     ; cp .scensim_ref install/SCENSIM_REF \
@@ -141,16 +154,15 @@ RUN apt-get update \
         --skip-keys "python-yamale-pip $(ls /opt/autoware | tr '\n' ' ')" \
     && rm -rf /var/lib/apt/lists/* /tmp/scensim-pkgxml
 
-# Python tools: play_launch (the launcher scensim drives) and, where PyPI has the release,
-# the CARLA client (carla_poses and carla_basic pilots; the stack itself needs none).
-# CARLA 1.0 has no wheel on PyPI, so its image has no client. The system setuptools must
-# stay first (colcon, scensim's check).
+# Python tools, into Autoware's venv (/opt/autoware-venv, first on PATH, the Python
+# scensim was built with): play_launch (the launcher scensim drives) and, where PyPI has
+# the release, the CARLA client (carla_poses and carla_basic pilots; the stack itself
+# needs none). CARLA 1.0 has no wheel on PyPI, so its image has no client.
 RUN pip3 install --no-cache-dir \
         "play_launch==${PLAY_LAUNCH_VERSION}" networkx shapely yamale \
     && case "${CARLA_VERSION}" in \
          0.9.*) pip3 install --no-cache-dir "carla==${CARLA_VERSION}" ;; \
        esac \
-    && python3 -c 'import setuptools,sys; sys.exit(0 if setuptools.__file__.startswith("/usr/lib/python3/") else 1)' \
     && test "$(pip3 show play_launch | sed -n "s/^Version: //p")" = "${PLAY_LAUNCH_VERSION}"
 
 COPY --from=scensim-build /opt/scensim-ws/install /opt/scensim-ws/install
