@@ -20,6 +20,16 @@ pkg = "autoware_si_placeholder_cpp"
 class = "autoware_si_placeholder_cpp::Placeholder"
 name = "si_placeholder_cpp"
 
+[[component]]
+pkg = "autoware_mrm_handler"
+class = "autoware::mrm_handler::MrmHandler"
+name = "mrm_handler"
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::MrmHandlerScript"
+name = "mrm_handler_script"
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"
@@ -31,6 +41,10 @@ launch = "system.launch.xml"
 out = "maximum_safety_model.yaml"
 args = { branch = "maximum_safety" }
 
+[[model]]
+launch = "test/mrm_handler_service_path.launch.xml"
+out = "mrm_handler_service_path_model.yaml"
+
 # Host, Linux process: software in the loop, both branches.
 [image.host]
 board = "linux"
@@ -39,6 +53,11 @@ args = { branch = "least_cost" }
 [image.host_maximum_safety]
 board = "linux"
 args = { branch = "maximum_safety" }
+
+# Host tests: one launch file of launch/test/ each, run with `nros run`.
+[image.host_test_mrm_handler]
+board = "linux"
+launch = "test/mrm_handler_service_path.launch.xml"
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]

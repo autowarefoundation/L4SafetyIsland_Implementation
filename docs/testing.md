@@ -42,6 +42,12 @@ nros build --all
 - A test for a fix must fail without the fix.
 - A ported C++ package keeps Autoware's tests (`test/`) and runs them on the
   host image.
+- A ported C++ node is tested in a host image of its own: a launch file in
+  the bringup's `launch/test/`, an `[image.host_test_*]` row in
+  `system.toml` and a script component in
+  `src/autoware_safety_island_test_harness` that prints `PASS` or `FAIL`
+  ([its README](../src/autoware_safety_island_test_harness/README.md)).
+  `build-and-test` runs each with `nros run --expect`.
 - Timing claims come from contracts (stated) or from the target trace (#23,
   measured). A host run measures no timing.
 
