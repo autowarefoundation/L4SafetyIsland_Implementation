@@ -205,6 +205,18 @@ RUN mkdir -p /var/lib/l4si/logs /var/lib/l4si/cache /home/aw/autoware_data \
         "RMW_ZENOH_CPP=$(dpkg-query -W -f '${Version}' "ros-${ROS_DISTRO}-rmw-zenoh-cpp")" \
         "NROS_VERSION=${NROS_VERSION}" "RUST_TOOLCHAIN=${RUST_TOOLCHAIN}" > /etc/l4si/versions
 
+# Autoware 2.1.0's images: map_based_prediction (universe 0.53.2) declares
+# lane_change_path_suppression.*, which the parameter file its launch passes
+# (autoware_perception_config 0.53.0) lacks, so the node exits at start ("expected [bool]
+# got [not set]"). Add the node's own defaults where the key is missing; a release whose
+# file has it is left as it is.
+ARG MAP_BASED_PREDICTION_PARAMS=/opt/autoware/autoware_perception_config/share/autoware_perception_config/config/object_recognition/prediction/map_based_prediction.param.yaml
+RUN f="${MAP_BASED_PREDICTION_PARAMS}" \
+    && if [ -f "$f" ] && ! grep -q lane_change_path_suppression "$f"; then \
+         sed -i 's/^\(    \)lane_change_detection:$/\1lane_change_path_suppression:\n\1  enable: true\n\1  keep_when_lane_ends: true\n\1  lane_end_rescue_time_horizon: 5.0\n\1lane_change_detection:/' "$f" \
+         && grep -q lane_change_path_suppression "$f"; \
+       fi
+
 # Autoware's entrypoint stays: it sources ROS and Autoware and drops to the aw user.
 WORKDIR /home/aw
 CMD ["/bin/bash"]

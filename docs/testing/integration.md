@@ -41,8 +41,8 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   bridge SSv2 talks to, the agent relay, and the ego pilot: Autoware with the Tesla
   Model 3 of `sim_vehicle_spec`, on the simulator's lidar and cameras.
   `ci/testbench/testbench.yaml` declares the ego: Autoware 2.1.0, `rmw: zenoh`,
-  `domain: 0` (the island's), play_launch's observable container mode and a paced start
-  (`config/play_launch.yaml`). The scenario side stays on scensim's Cyclone profile and
+  `domain: 0` (the island's), play_launch's observable container mode and a reload of a wedged
+  composable (`config/play_launch.yaml`). The scenario side stays on scensim's Cyclone profile and
   meets the ego over the relay's TCP port.
 - **The zenoh router** (`rmw_zenohd`) is started by `stack-up.sh` in the job's container;
   `ci/runner/host.yaml` names it to scensim (`zenoh.router`), with `ZENOH_RUNTIME`'s 8
@@ -183,7 +183,7 @@ been green for a week.
 - **The first run after a stack start can time out** waiting for Autoware's
   `WAITING_FOR_ROUTE`; the suites retry an `error` once.
 - **zenoh start-up.** Many zenoh sessions joining at once can wedge a composable; the
-  testbench uses observable container mode, a paced start and `ZENOH_RUNTIME` (scensim
+  testbench uses observable container mode, a stall reload and `ZENOH_RUNTIME` (scensim
   roadmap 096, trap 3). The large latched point-cloud map was missed in some isolated
   starts there (trap 5); watch for `/autoware/map` errors.
 - **CARLA quality.** At `-quality-level=Low` CARLA 0.9.16 crashes (SIGSEGV after
