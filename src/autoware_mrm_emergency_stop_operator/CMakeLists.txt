@@ -1,21 +1,20 @@
 cmake_minimum_required(VERSION 3.14)
 project(autoware_mrm_emergency_stop_operator)
 
-find_package(autoware_cmake REQUIRED)
-autoware_package()
+find_package(ament_cmake_auto REQUIRED)
+ament_auto_find_build_dependencies()
 
-ament_auto_add_library(${PROJECT_NAME}_component SHARED
+ament_auto_add_library(autoware_mrm_emergency_stop_operator_component SHARED
   src/mrm_emergency_stop_operator_core.cpp
 )
+target_include_directories(autoware_mrm_emergency_stop_operator_component PUBLIC src)
 
-autoware_agnocast_wrapper_register_node(${PROJECT_NAME}_component
+nros_components_register_node(autoware_mrm_emergency_stop_operator_component
   PLUGIN "autoware::mrm_emergency_stop_operator::MrmEmergencyStopOperator"
-  EXECUTABLE ${PROJECT_NAME}_node
-  AGNOCAST_EXECUTOR AgnocastOnlyCallbackIsolatedExecutor
-  ROS2_EXECUTOR SingleThreadedExecutor
+  EXECUTABLE mrm_emergency_stop_operator
+  HEADER mrm_emergency_stop_operator_core.hpp
 )
 
 ament_auto_package(INSTALL_TO_SHARE
-  launch
   config
 )
