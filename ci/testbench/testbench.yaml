@@ -8,10 +8,12 @@ assets:
     take: [Town01]
 pilots:
   # Autoware 2.1.0. The images' Autoware is /opt/autoware, a path that names no release,
-  # so the pilot names it.
+  # so the pilot names it. scensim's profile: traffic lights from the simulator, the CPU
+  # clustering lidar detector (no ML models, no GPU beside CARLA), simulated-car tuning.
   ego:
     kind: autoware
     vehicle: tesla_model3
+    autoware_profile: scensim
     args: { autoware_release: 2.1.0 }
     # The HPC side on zenoh, through the host settings' router (zenoh.router); the
     # scenario side stays on scensim's Cyclone profile. The domain is the island's:
@@ -19,7 +21,7 @@ pilots:
     rmw: zenoh
     domain: 0
     # One process per container: about 80 zenoh sessions instead of about 200, and a
-    # paced start that reloads a wedged composable (scensim roadmap 096, trap 3).
+    # wedged composable reloaded (scensim roadmap 096, trap 3).
     container_mode: observable
     play_launch_config: config/play_launch.yaml
 # The runs record the ego's key topics (a small rosbag); a passed run keeps its logs

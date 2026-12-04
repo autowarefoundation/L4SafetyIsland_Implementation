@@ -1,3 +1,5 @@
 # smoke: the stack drives at all. Autoware only, no safety island.
+# Two retries on error: on a CARLA that serves another town, the first run loads Town01
+# and its new episode restarts the ego's vehicle bridge, which ends that run as error.
 scenarios: [scenarios/drive_to_goal.xosc]
-retry: { on: error, times: 1 }
+retry: { on: error, times: 2 }

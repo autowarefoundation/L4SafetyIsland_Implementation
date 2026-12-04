@@ -8,6 +8,8 @@
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
+# A fresh state and artifact directory: nothing of an earlier run in the same work tree.
+rm -rf "$L4SI_STATE" "$L4SI_ARTIFACTS"
 mkdir -p "$L4SI_WORK" "$L4SI_STATE" "$SCENSIM_CONFIG_HOME"
 l4si_env
 
