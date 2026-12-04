@@ -1,0 +1,12 @@
+# D1 HPC loss of the whole link (an H1 fault): heartbeat and capability stop
+# at 1105 ms. N2 reports HPC_LIVENESS_LOST only; the silent capability vector
+# of a lost HPC is not a second fault.
+# Format: <time ms> <source> <event>. Regenerate: SI_BLESS_GOLDEN=1 cargo test.
+    0.000 N2 qualifying autonomous=false
+ 1000.000 N2 available autonomous=true
+ 1080.000 H7 heartbeat counter=109 stamp=1080.000
+ 1090.000 H7 heartbeat counter=110 stamp=1090.000
+ 1100.000 H7 heartbeat counter=111 stamp=1100.000
+ 1100.000 H2 capability counter=12 stamp=1100.000
+ 1130.000 N2 lost autonomous=false
+ 1130.000 N2 fault HPC_LIVENESS_LOST

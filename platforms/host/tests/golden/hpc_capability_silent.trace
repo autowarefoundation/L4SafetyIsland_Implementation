@@ -1,0 +1,18 @@
+# The capability vector stops at 1105 ms while the heartbeat goes on. Its
+# last frame came at 1100 ms; once its gap budget has passed, N2 declares the
+# HPC invalid (HPC_COMMAND_INVALID) and withdraws autonomous.
+# Format: <time ms> <source> <event>. Regenerate: SI_BLESS_GOLDEN=1 cargo test.
+    0.000 N2 qualifying autonomous=false
+ 1000.000 N2 available autonomous=true
+ 1400.000 N2 invalid autonomous=false
+ 1400.000 N2 fault HPC_COMMAND_INVALID
+ 1410.000 H7 heartbeat counter=142 stamp=1410.000
+ 1420.000 H7 heartbeat counter=143 stamp=1420.000
+ 1430.000 H7 heartbeat counter=144 stamp=1430.000
+ 1440.000 H7 heartbeat counter=145 stamp=1440.000
+ 1450.000 H7 heartbeat counter=146 stamp=1450.000
+ 1460.000 H7 heartbeat counter=147 stamp=1460.000
+ 1470.000 H7 heartbeat counter=148 stamp=1470.000
+ 1480.000 H7 heartbeat counter=149 stamp=1480.000
+ 1490.000 H7 heartbeat counter=150 stamp=1490.000
+ 1500.000 H7 heartbeat counter=151 stamp=1500.000
