@@ -30,6 +30,11 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::MrmHandlerScript"
 name = "mrm_handler_script"
 
+[[component]]
+pkg = "autoware_mrm_emergency_stop_operator"
+class = "autoware::mrm_emergency_stop_operator::MrmEmergencyStopOperator"
+name = "mrm_emergency_stop_operator"
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"

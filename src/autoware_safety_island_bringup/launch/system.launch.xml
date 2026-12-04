@@ -7,4 +7,7 @@
     <param from="$(dirname)/../config/$(var branch)/si_placeholder_rust.param.yaml"/>
   </node>
   <node pkg="autoware_si_placeholder_cpp" exec="si_placeholder_cpp" name="si_placeholder_cpp"/>
+  <!-- The ported nodes as they land; their contracts are under nodes/. -->
+  <include file="$(dirname)/nodes/mrm_handler.launch.xml"/>
+  <include file="$(dirname)/nodes/mrm_emergency_stop_operator.launch.xml"/>
 </launch>

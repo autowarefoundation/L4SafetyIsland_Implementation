@@ -1,16 +1,29 @@
-# I6 mrm_emergency_stop_operator (Autoware, C++, already ported in the
-# evaluation island): partition P0 (design V1.0 sections 4.1, 9.1).
-# Serves OperateMrm (D12); the emergency-stop command to I1 at 100 Hz (E8).
+# I6 mrm_emergency_stop_operator (Autoware autoware_universe 0.53.2, C++
+# port): partition P0 (design V1.0 sections 4.1, 9.1). Serves OperateMrm
+# (D12); the emergency-stop command to I1 at 100 Hz (E8), the braking path of
+# B4. It starts from the command I1 last sent to the vehicle.
+#
+# Every endpoint and parameter the node creates is declared: nano-ros sizes
+# the image's pools and parameter store from this file.
 #
 # on_operate publishes the first braking command in the request's callback:
-# the evaluation island's port added that direct path; stock Autoware waits
-# for its update_rate timer.
+# the port adds that direct path; stock Autoware waits for its update_rate
+# timer.
 
 rlm: v0.3.21
 version: 1
 
 nodes:
   mrm_emergency_stop_operator:
+    # autoware_mrm_emergency_stop_operator's schema states them; its config/
+    # sets them.
+    params:
+      update_rate: { type: integer }
+      target_acceleration: { type: double }
+      target_jerk: { type: double }
+      steering_relaxation_rate: { type: double }
+    sub:
+      control_cmd_in: { state: true }
     srv:
       operate: {}
     pub:
@@ -26,6 +39,9 @@ nodes:
         output: [control_cmd, status]
 
 topics:
+  /si/command/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    sub: [mrm_emergency_stop_operator/control_cmd_in]
   /system/mrm/emergency_stop/status:
     type: tier4_system_msgs/msg/MrmBehaviorStatus
     pub: [mrm_emergency_stop_operator/status]
