@@ -14,19 +14,20 @@ section 5.
 | `Dockerfile`          | the images: `stack` (Autoware + scensim + toolchains) and `runner` (`stack` + the Actions runner) |
 | `build.sh`            | builds both images                                                                                |
 | `compose.yaml`        | the host's services: `carla` (1.0), `carla-0916` (fallback), `runner`, `local`                    |
+| `carla.Dockerfile`    | CARLA 1.0 with its AdditionalMaps pack (the classic towns), the image of the `carla` service      |
 | `register.sh`         | registration and the runner loop (admin, on the runner host)                                      |
 | `entrypoint.sh`       | the runner container's command                                                                    |
 | `host.yaml`, `env.sh` | scensim's host settings and the step environment, baked into the images                           |
 
 ## Versions
 
-| Part     | Version                                                                         | Where                                                     |
-| -------- | ------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Autoware | 2.1.0 (`ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0`)             | `Dockerfile` `AUTOWARE_VERSION`                           |
-| CARLA    | 1.0 (`carlasim/carla:1.0`); fallback 0.9.16                                     | `compose.yaml`; `Dockerfile` `CARLA_VERSION` must match   |
-| scensim  | `b1647478` (main: v0.2.1 + the pilot middleware keys of its roadmap 096)        | `Dockerfile` `SCENSIM_REF`                                |
-| HPC RMW  | `rmw_zenoh_cpp` (ROS 2 Humble's), one `rmw_zenohd` router per job               | `ci/testbench/testbench.yaml`, `host.yaml`, `stack-up.sh` |
-| Others   | play_launch 0.42.0, Rust 1.99.0, just 1.59.0, nros 0.6.0-nros11, runner 2.338.2 | `Dockerfile`                                              |
+| Part     | Version                                                                          | Where                                                                       |
+| -------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Autoware | 2.1.0 (`ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0`)              | `Dockerfile` `AUTOWARE_VERSION`                                             |
+| CARLA    | 1.0 (`carlasim/carla:1.0` + AdditionalMaps pack, sha256-pinned); fallback 0.9.16 | `carla.Dockerfile`, `compose.yaml`; `Dockerfile` `CARLA_VERSION` must match |
+| scensim  | `b1647478` (main: v0.2.1 + the pilot middleware keys of its roadmap 096)         | `Dockerfile` `SCENSIM_REF`                                                  |
+| HPC RMW  | `rmw_zenoh_cpp` (ROS 2 Humble's), one `rmw_zenohd` router per job                | `ci/testbench/testbench.yaml`, `host.yaml`, `stack-up.sh`                   |
+| Others   | play_launch 0.42.0, Rust 1.99.0, just 1.59.0, nros 0.6.0-nros11, runner 2.338.2  | `Dockerfile`                                                                |
 
 Autoware 2.0.0, the release the design targets, and 2.1.0 have byte-identical messages
 for everything L4 uses; 2.1.0 is the release the lab's MRM scenarios pass on.

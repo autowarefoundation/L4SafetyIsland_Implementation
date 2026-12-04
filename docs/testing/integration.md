@@ -16,7 +16,7 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
 ```text
  runner host (GPU)
  +----------------------------------------------------------------------------+
- |  carla container (carlasim/carla:1.0, GPU, long-lived)                     |
+ |  carla container (l4si-carla:1.0 = carlasim/carla:1.0 + AdditionalMaps)    |
  |     CARLA server :2000 (RPC), :2001.. (sensor streams)                     |
  |          ^                                                                 |
  |          | CARLA protocol (private bridge network "l4si")                  |
@@ -34,8 +34,9 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
 
 - **CARLA** owns the world and the ego's physics. It runs in its own container for the
   life of the host: starting it takes minutes, and scensim is built to reuse one.
-  CARLA 1.0 has the classic towns only by their `_Opt` names; scensim maps the
-  scenarios' `Town01` to `Town01_Opt`.
+  CARLA 1.0 has the classic towns only by their `_Opt` names, in its AdditionalMaps
+  content pack, which `ci/runner/carla.Dockerfile` installs into the image (about 7 GB to
+  download, once); scensim maps the scenarios' `Town01` to `Town01_Opt`.
 - **The stack** (scensim's `scensim.launch.xml`) brings up CARLA's world server, the
   bridge SSv2 talks to, the agent relay, and the ego pilot: Autoware with the Tesla
   Model 3 of `sim_vehicle_spec`, on the simulator's lidar and cameras.
@@ -103,6 +104,7 @@ NVIDIA container toolkit and a GPU:
 
 ```bash
 ci/runner/build.sh                                            # once
+docker compose -f ci/runner/compose.yaml build carla          # once: CARLA 1.0 + pack
 docker compose -f ci/runner/compose.yaml up -d --wait carla   # CARLA 1.0, healthy
 docker compose -f ci/runner/compose.yaml run --rm local       # the smoke suite
 L4SI_WITH_ISLAND=1 docker compose -f ci/runner/compose.yaml run --rm local
