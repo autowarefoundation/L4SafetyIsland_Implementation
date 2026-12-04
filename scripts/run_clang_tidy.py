@@ -27,13 +27,15 @@ SKIPPED_DIRS = {".git", "target", "node_modules"}
 
 def sources():
     """Return the tracked C++ sources to analyze, relative to the root."""
-    out = subprocess.run(
+    git = subprocess.run(
         ["git", "ls-files", "--", "src/*.cpp", "platforms/*.cpp"],
         cwd=ROOT,
-        check=True,
         capture_output=True,
         text=True,
-    ).stdout.split()
+    )
+    if git.returncode != 0:
+        sys.exit(f"clang-tidy: git ls-files failed:\n{git.stderr.strip()}")
+    out = git.stdout.split()
     return [s for s in out if not fnmatch.fnmatch("./" + s, "*/test/*")]
 
 

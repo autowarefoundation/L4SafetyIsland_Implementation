@@ -157,9 +157,13 @@ jobs:
 
       # autoware_core's .clang-tidy-ci on every C++ source the host image
       # compiles; a source it does not compile fails the step.
+      # The container runs as root on a checkout the runner owns, so git
+      # refuses the repository until it is marked safe.
       - name: Run clang-tidy
         if: matrix.image == 'host'
-        run: python3 -B scripts/run_clang_tidy.py
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 -B scripts/run_clang_tidy.py
 
       # Run a host image: the C++ placeholder must receive
       # the Rust placeholder's heartbeat, and the Rust node must run at the
