@@ -21,8 +21,29 @@
 namespace autoware::mrm_handler
 {
 
-MrmHandler::MrmHandler(const rclcpp::NodeOptions & options)
-: autoware::agnocast_wrapper::Node("mrm_handler", options)
+namespace
+{
+const char * behavior2string(const int behavior)
+{
+  using autoware_adapi_v1_msgs::msg::MrmState;
+  if (behavior == MrmState::NONE) {
+    return "NONE";
+  }
+  if (behavior == MrmState::PULL_OVER) {
+    return "PULL_OVER";
+  }
+  if (behavior == MrmState::COMFORTABLE_STOP) {
+    return "COMFORTABLE_STOP";
+  }
+  if (behavior == MrmState::EMERGENCY_STOP) {
+    return "EMERGENCY_STOP";
+  }
+  const auto msg = "invalid behavior: " + std::to_string(behavior);
+  throw std::runtime_error(msg);
+}
+}  // namespace
+
+MrmHandler::MrmHandler(rclcpp::NodeHandle handle) : rclcpp::Node(handle, "mrm_handler")
 {
   // Parameter
   param_.update_rate = declare_parameter<int>("update_rate", 10);
@@ -48,6 +69,19 @@ MrmHandler::MrmHandler(const rclcpp::NodeOptions & options)
       "~/input/operation_mode_availability", rclcpp::QoS{1},
       std::bind(&MrmHandler::onOperationModeAvailability, this, _1));
 
+  // Subscribers without callback
+  create_polling_subscription(sub_odom_, "~/input/odometry", rclcpp::QoS{1});
+  create_polling_subscription(sub_control_mode_, "~/input/control_mode", rclcpp::QoS{1});
+  create_polling_subscription(
+    sub_mrm_pull_over_status_, "~/input/mrm/pull_over/status", rclcpp::QoS{1});
+  create_polling_subscription(
+    sub_mrm_comfortable_stop_status_, "~/input/mrm/comfortable_stop/status", rclcpp::QoS{1});
+  create_polling_subscription(
+    sub_mrm_emergency_stop_status_, "~/input/mrm/emergency_stop/status", rclcpp::QoS{1});
+  create_polling_subscription(
+    sub_operation_mode_state_, "~/input/api/operation_mode/state", rclcpp::QoS{1});
+  create_polling_subscription(sub_gear_cmd_, "~/input/gear", rclcpp::QoS{1});
+
   // Publisher
   pub_turn_indicator_cmd_ = create_publisher<autoware_vehicle_msgs::msg::TurnIndicatorsCommand>(
     "~/output/turn_indicators", rclcpp::QoS{1});
@@ -61,33 +95,28 @@ MrmHandler::MrmHandler(const rclcpp::NodeOptions & options)
     "~/output/emergency_holding", rclcpp::QoS{1});
 
   // Clients
-  client_mrm_pull_over_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
   client_mrm_pull_over_ = create_client<tier4_system_msgs::srv::OperateMrm>(
-    "~/output/mrm/pull_over/operate", rclcpp::ServicesQoS(), client_mrm_pull_over_group_);
-  client_mrm_comfortable_stop_group_ =
-    create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+    "~/output/mrm/pull_over/operate", rclcpp::ServicesQoS());
   client_mrm_comfortable_stop_ = create_client<tier4_system_msgs::srv::OperateMrm>(
-    "~/output/mrm/comfortable_stop/operate", rclcpp::ServicesQoS(),
-    client_mrm_comfortable_stop_group_);
-  client_mrm_emergency_stop_group_ =
-    create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+    "~/output/mrm/comfortable_stop/operate", rclcpp::ServicesQoS());
   client_mrm_emergency_stop_ = create_client<tier4_system_msgs::srv::OperateMrm>(
-    "~/output/mrm/emergency_stop/operate", rclcpp::ServicesQoS(), client_mrm_emergency_stop_group_);
+    "~/output/mrm/emergency_stop/operate", rclcpp::ServicesQoS());
 
   // Initialize
   mrm_state_.stamp = this->now();
   mrm_state_.state = autoware_adapi_v1_msgs::msg::MrmState::NORMAL;
   mrm_state_.behavior = autoware_adapi_v1_msgs::msg::MrmState::NONE;
   is_operation_mode_availability_timeout = false;
+  pending_mrm_requests_.reserve(3);
 
   // Timer
   const auto update_period_ns = rclcpp::Rate(param_.update_rate).period();
-  timer_ = autoware::agnocast_wrapper::create_timer(
+  timer_ = rclcpp::create_timer(
     this, get_clock(), update_period_ns, std::bind(&MrmHandler::onTimer, this));
 }
 
 void MrmHandler::onOperationModeAvailability(
-  const AUTOWARE_MESSAGE_CONST_SHARED_PTR(tier4_system_msgs::msg::OperationModeAvailability) & msg)
+  const tier4_system_msgs::msg::OperationModeAvailability::ConstSharedPtr & msg)
 {
   stamp_operation_mode_availability_ = this->now();
   operation_mode_availability_ = msg;
@@ -157,7 +186,7 @@ void MrmHandler::publishGearCmd()
       (param_.use_parking_after_stopped && isStopped()) ? GearCommand::PARK : last_gear_command_;
   } else {
     // use the same gear as the input gear
-    auto gear = sub_gear_cmd_->take_data();
+    auto gear = sub_gear_cmd_.take_data();
     msg.command = (!gear) ? last_gear_command_ : gear->command;
     last_gear_command_ = msg.command;
   }
@@ -235,7 +264,7 @@ void MrmHandler::handleFailedRequest()
 }
 
 bool MrmHandler::requestMrmBehavior(
-  const autoware_adapi_v1_msgs::msg::MrmState::_behavior_type & mrm_behavior,
+  const decltype(autoware_adapi_v1_msgs::msg::MrmState::behavior) & mrm_behavior,
   RequestType request_type) const
 {
   using autoware_adapi_v1_msgs::msg::MrmState;
@@ -252,94 +281,107 @@ bool MrmHandler::requestMrmBehavior(
   const auto duration = std::chrono::duration<double, std::ratio<1>>(
     operate ? param_.timeout_call_mrm_behavior : param_.timeout_cancel_mrm_behavior);
 
-  const auto behavior2string = [](const int behavior) {
-    if (behavior == MrmState::NONE) {
-      return "NONE";
-    }
-    if (behavior == MrmState::PULL_OVER) {
-      return "PULL_OVER";
-    }
-    if (behavior == MrmState::COMFORTABLE_STOP) {
-      return "COMFORTABLE_STOP";
-    }
-    if (behavior == MrmState::EMERGENCY_STOP) {
-      return "EMERGENCY_STOP";
-    }
-    const auto msg = "invalid behavior: " + std::to_string(behavior);
-    throw std::runtime_error(msg);
-  };
-
-  AUTOWARE_CLIENT_PTR(tier4_system_msgs::srv::OperateMrm) client;
+  OperateMrmClient * client = nullptr;
   switch (mrm_behavior) {
     case MrmState::NONE:
       RCLCPP_DEBUG(this->get_logger(), "MRM behavior is None. Do nothing.");
       return true;
     case MrmState::PULL_OVER:
-      client = client_mrm_pull_over_;
+      client = &client_mrm_pull_over_;
       break;
     case MrmState::COMFORTABLE_STOP:
-      client = client_mrm_comfortable_stop_;
+      client = &client_mrm_comfortable_stop_;
       break;
     case MrmState::EMERGENCY_STOP:
-      client = client_mrm_emergency_stop_;
+      client = &client_mrm_emergency_stop_;
       break;
     default:
       RCLCPP_ERROR(this->get_logger(), "invalid behavior: %d", mrm_behavior);
       return false;
   }
 
-  auto request = ALLOCATE_OUTPUT_SERVICE_REQUEST(client);
+  auto request = std::make_shared<tier4_system_msgs::srv::OperateMrm::Request>();
   request->operate = operate;
-  auto future = client->async_send_request(std::move(request)).share();
-
-  if (future.wait_for(duration) == std::future_status::ready) {
-    const auto result = future.get();
-    if (result->response.success == true) {
-      RCLCPP_WARN(
-        this->get_logger(), operate ? "%s is operated." : "%s is canceled.",
-        behavior2string(mrm_behavior));
-      return true;
-    } else {
-      RCLCPP_ERROR(
-        this->get_logger(), operate ? "%s failed to operate." : "%s failed to cancel.",
-        behavior2string(mrm_behavior));
-      return false;
-    }
-  } else {
+  auto future = (*client)->async_send_request(std::move(request)).share();
+  if (!future.valid()) {
     RCLCPP_ERROR(
-      this->get_logger(), operate ? "%s call timed out." : "%s cancel timed out.",
+      this->get_logger(), operate ? "%s call was not sent." : "%s cancel was not sent.",
       behavior2string(mrm_behavior));
     return false;
+  }
+
+  // Island: the response is taken by checkMrmBehaviorResponses() on a later
+  // tick instead of waiting here; README.md, "Deviations", says why.
+  pending_mrm_requests_.push_back(
+    PendingMrmRequest{
+      future, this->now() + rclcpp::Duration::from_seconds(duration.count()), mrm_behavior,
+      operate});
+  return true;
+}
+
+void MrmHandler::checkMrmBehaviorResponses()
+{
+  using autoware_adapi_v1_msgs::msg::MrmState;
+
+  for (auto it = pending_mrm_requests_.begin(); it != pending_mrm_requests_.end();) {
+    const PendingMrmRequest pending = *it;
+    bool succeeded = false;
+    if (pending.future.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+      const auto result = pending.future.get();
+      succeeded = result && result->response.success;
+      if (succeeded) {
+        RCLCPP_WARN(
+          this->get_logger(), pending.operate ? "%s is operated." : "%s is canceled.",
+          behavior2string(pending.behavior));
+      } else {
+        RCLCPP_ERROR(
+          this->get_logger(), pending.operate ? "%s failed to operate." : "%s failed to cancel.",
+          behavior2string(pending.behavior));
+      }
+    } else if (this->now() > pending.deadline) {
+      RCLCPP_ERROR(
+        this->get_logger(), pending.operate ? "%s call timed out." : "%s cancel timed out.",
+        behavior2string(pending.behavior));
+    } else {
+      ++it;
+      continue;
+    }
+    it = pending_mrm_requests_.erase(it);
+    if (succeeded) {
+      continue;
+    }
+    if (pending.operate && pending.behavior == MrmState::EMERGENCY_STOP) {
+      transitionTo(MrmState::MRM_FAILED);
+      mrm_state_.behavior = MrmState::EMERGENCY_STOP;
+    } else {
+      handleFailedRequest();
+    }
   }
 }
 
 bool MrmHandler::isDataReady()
 {
   if (!operation_mode_availability_) {
-    RCLCPP_INFO_THROTTLE(
-      this->get_logger(), *this->get_clock(), std::chrono::milliseconds(5000).count(),
-      "waiting for operation_mode_availability msg...");
+    RCLC_LOG_INFO_THROTTLE(
+      this->get_logger(), 5000, "waiting for operation_mode_availability msg...");
     return false;
   }
 
   if (param_.use_pull_over && !isPullOverStatusAvailable()) {
-    RCLCPP_INFO_THROTTLE(
-      this->get_logger(), *this->get_clock(), std::chrono::milliseconds(5000).count(),
-      "waiting for mrm pull over to become available...");
+    RCLC_LOG_INFO_THROTTLE(
+      this->get_logger(), 5000, "waiting for mrm pull over to become available...");
     return false;
   }
 
   if (param_.use_comfortable_stop && !isComfortableStopStatusAvailable()) {
-    RCLCPP_INFO_THROTTLE(
-      this->get_logger(), *this->get_clock(), std::chrono::milliseconds(5000).count(),
-      "waiting for mrm comfortable stop to become available...");
+    RCLC_LOG_INFO_THROTTLE(
+      this->get_logger(), 5000, "waiting for mrm comfortable stop to become available...");
     return false;
   }
 
   if (!isEmergencyStopStatusAvailable()) {
-    RCLCPP_INFO_THROTTLE(
-      this->get_logger(), *this->get_clock(), std::chrono::milliseconds(5000).count(),
-      "waiting for mrm emergency stop to become available...");
+    RCLC_LOG_INFO_THROTTLE(
+      this->get_logger(), 5000, "waiting for mrm emergency stop to become available...");
     return false;
   }
 
@@ -352,9 +394,7 @@ void MrmHandler::checkOperationModeAvailabilityTimeout()
     (this->now() - stamp_operation_mode_availability_).seconds() >
     param_.timeout_operation_mode_availability) {
     is_operation_mode_availability_timeout = true;
-    RCLCPP_WARN_THROTTLE(
-      this->get_logger(), *this->get_clock(), std::chrono::milliseconds(1000).count(),
-      "operation_mode_availability is timeout");
+    RCLC_LOG_WARN_THROTTLE(this->get_logger(), 1000, "operation_mode_availability is timeout");
   } else {
     is_operation_mode_availability_timeout = false;
   }
@@ -368,6 +408,9 @@ void MrmHandler::onTimer()
 
   // Check whether operation_mode_availability is timeout
   checkOperationModeAvailabilityTimeout();
+
+  // Take the responses of earlier MRM requests
+  checkMrmBehaviorResponses();
 
   // Update Emergency State
   updateMrmState();
@@ -464,7 +507,7 @@ void MrmHandler::updateMrmState()
   }
 }
 
-autoware_adapi_v1_msgs::msg::MrmState::_behavior_type MrmHandler::getCurrentMrmBehavior()
+decltype(autoware_adapi_v1_msgs::msg::MrmState::behavior) MrmHandler::getCurrentMrmBehavior()
 {
   using autoware_adapi_v1_msgs::msg::MrmState;
   using tier4_system_msgs::msg::OperationModeAvailability;
@@ -547,7 +590,7 @@ autoware_adapi_v1_msgs::msg::MrmState::_behavior_type MrmHandler::getCurrentMrmB
 
 bool MrmHandler::isStopped()
 {
-  auto odom = sub_odom_->take_data();
+  auto odom = sub_odom_.take_data();
   if (!odom) return false;
   constexpr auto th_stopped_velocity = 0.001;
   return (std::abs(odom->twist.twist.linear.x) < th_stopped_velocity);
@@ -562,28 +605,28 @@ bool MrmHandler::isEmergency()
 bool MrmHandler::isControlModeAutonomous()
 {
   using autoware_vehicle_msgs::msg::ControlModeReport;
-  auto mode = sub_control_mode_->take_data();
+  auto mode = sub_control_mode_.take_data();
   if (!mode) return false;
   return mode->mode == ControlModeReport::AUTONOMOUS;
 }
 
 bool MrmHandler::isPullOverStatusAvailable()
 {
-  auto status = sub_mrm_pull_over_status_->take_data();
+  auto status = sub_mrm_pull_over_status_.take_data();
   if (!status) return false;
   return status->state != tier4_system_msgs::msg::MrmBehaviorStatus::NOT_AVAILABLE;
 }
 
 bool MrmHandler::isComfortableStopStatusAvailable()
 {
-  auto status = sub_mrm_comfortable_stop_status_->take_data();
+  auto status = sub_mrm_comfortable_stop_status_.take_data();
   if (!status) return false;
   return status->state != tier4_system_msgs::msg::MrmBehaviorStatus::NOT_AVAILABLE;
 }
 
 bool MrmHandler::isEmergencyStopStatusAvailable()
 {
-  auto status = sub_mrm_emergency_stop_status_->take_data();
+  auto status = sub_mrm_emergency_stop_status_.take_data();
   if (!status) return false;
   return status->state != tier4_system_msgs::msg::MrmBehaviorStatus::NOT_AVAILABLE;
 }
@@ -591,7 +634,7 @@ bool MrmHandler::isEmergencyStopStatusAvailable()
 bool MrmHandler::isArrivedAtGoal()
 {
   using autoware_adapi_v1_msgs::msg::OperationModeState;
-  auto state = sub_operation_mode_state_->take_data();
+  auto state = sub_operation_mode_state_.take_data();
   if (!state) return false;
   return state->mode == OperationModeState::STOP;
 }
@@ -616,14 +659,12 @@ bool MrmHandler::isAvailableCurrentOperationMode()
   }
 }
 
-autoware_adapi_v1_msgs::msg::OperationModeState::_mode_type MrmHandler::getCurrentOperationMode()
+decltype(autoware_adapi_v1_msgs::msg::OperationModeState::mode)
+MrmHandler::getCurrentOperationMode()
 {
-  auto state = sub_operation_mode_state_->take_data();
+  auto state = sub_operation_mode_state_.take_data();
   if (!state) return autoware_adapi_v1_msgs::msg::OperationModeState::UNKNOWN;
   return state->mode;
 }
 
 }  // namespace autoware::mrm_handler
-
-#include <rclcpp_components/register_node_macro.hpp>
-RCLCPP_COMPONENTS_REGISTER_NODE(autoware::mrm_handler::MrmHandler)
