@@ -17,6 +17,7 @@ version = "0.1.0"
 name = "si-nodes"
 version = "0.1.0"
 dependencies = [
+ "si-core",
  "si-hal",
 ]
 

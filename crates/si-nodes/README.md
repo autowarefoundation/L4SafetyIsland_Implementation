@@ -6,7 +6,10 @@ Node logic of the new island nodes (`N*`) as pure step functions.
 
 ## Contents
 
-The `StepNode` trait: `step(&mut self, input, now) -> output`.
+- The `StepNode` trait: `step(&mut self, input, now) -> output`.
+- `fault_manager`: `N8` `si_fault_manager`, the single fault verdict, its
+  source ports, fault tree and reaction table
+  ([src/autoware_si_fault_manager](../../src/autoware_si_fault_manager/README.md)).
 
 ## Design notes
 
