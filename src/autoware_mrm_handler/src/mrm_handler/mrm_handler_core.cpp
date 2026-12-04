@@ -68,6 +68,8 @@ MrmHandler::MrmHandler(rclcpp::NodeHandle handle) : rclcpp::Node(handle, "mrm_ha
     create_subscription<tier4_system_msgs::msg::OperationModeAvailability>(
       "~/input/operation_mode_availability", rclcpp::QoS{1},
       std::bind(&MrmHandler::onOperationModeAvailability, this, _1));
+  sub_island_mode_ = create_subscription<autoware_safety_island_msgs::msg::IslandMode>(
+    "~/input/island_mode", rclcpp::QoS{1}, std::bind(&MrmHandler::onIslandMode, this, _1));
 
   // Subscribers without callback
   create_polling_subscription(sub_odom_, "~/input/odometry", rclcpp::QoS{1});
@@ -123,11 +125,13 @@ void MrmHandler::onOperationModeAvailability(
   const bool skip_emergency_holding_check = !param_.use_emergency_holding || is_emergency_holding_;
 
   if (skip_emergency_holding_check) {
+    callMrmOnArrival();
     return;
   }
 
   if (isAvailableCurrentOperationMode()) {
     stamp_current_operation_mode_become_unavailable_.reset();
+    callMrmOnArrival();
     return;
   }
 
@@ -142,6 +146,55 @@ void MrmHandler::onOperationModeAvailability(
   const auto emergency_duration =
     (this->now() - stamp_current_operation_mode_become_unavailable_.value()).seconds();
   is_emergency_holding_ = (emergency_duration > param_.timeout_emergency_recovery);
+  callMrmOnArrival();
+}
+
+void MrmHandler::onIslandMode(
+  const autoware_safety_island_msgs::msg::IslandMode::ConstSharedPtr & msg)
+{
+  island_mode_ = msg;
+  callMrmOnArrival();
+}
+
+// Island: act on the input that makes the emergency, not on the next tick
+// (design V1.0 section 9.2; the call_mrm path of mrm_handler.contract.yaml).
+void MrmHandler::callMrmOnArrival()
+{
+  if (!isDataReady()) {
+    return;
+  }
+  const bool is_emergency = isEmergency();
+  const bool became_emergency = is_emergency && !was_emergency_on_arrival_;
+  was_emergency_on_arrival_ = is_emergency;
+  if (became_emergency) {
+    onTimer();
+  }
+}
+
+// Island: the MRM request of N3 (D16) is its mode. EMERGENCY_STOP (B4) and its
+// successor SAFE_STOP force the emergency stop; MRM_EXECUTE and MRM_COMPLETE
+// leave the behaviour to the availability, as Autoware selects it.
+bool MrmHandler::isMrmRequested() const
+{
+  using autoware_safety_island_msgs::msg::IslandMode;
+  if (!island_mode_) return false;
+  switch (island_mode_->mode) {
+    case IslandMode::MODE_MRM_EXECUTE:
+    case IslandMode::MODE_MRM_COMPLETE:
+    case IslandMode::MODE_EMERGENCY_STOP:
+    case IslandMode::MODE_SAFE_STOP:
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool MrmHandler::isEmergencyStopRequested() const
+{
+  using autoware_safety_island_msgs::msg::IslandMode;
+  if (!island_mode_) return false;
+  return island_mode_->mode == IslandMode::MODE_EMERGENCY_STOP ||
+         island_mode_->mode == IslandMode::MODE_SAFE_STOP;
 }
 
 void MrmHandler::publishTurnIndicatorCmd()
@@ -512,6 +565,10 @@ decltype(autoware_adapi_v1_msgs::msg::MrmState::behavior) MrmHandler::getCurrent
   using autoware_adapi_v1_msgs::msg::MrmState;
   using tier4_system_msgs::msg::OperationModeAvailability;
 
+  if (isEmergencyStopRequested()) {
+    return MrmState::EMERGENCY_STOP;
+  }
+
   // State machine
   if (mrm_state_.behavior == MrmState::NONE) {
     if (is_operation_mode_availability_timeout) {
@@ -599,7 +656,7 @@ bool MrmHandler::isStopped()
 bool MrmHandler::isEmergency()
 {
   return !isAvailableCurrentOperationMode() || is_emergency_holding_ ||
-         is_operation_mode_availability_timeout;
+         is_operation_mode_availability_timeout || isMrmRequested();
 }
 
 bool MrmHandler::isControlModeAutonomous()
