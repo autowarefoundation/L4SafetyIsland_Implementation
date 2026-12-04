@@ -36,9 +36,10 @@ using tier4_system_msgs::srv::OperateMrm;
 
 struct Parameters
 {
-  int update_rate;             // [Hz]
-  double target_acceleration;  // [m/s^2]
-  double target_jerk;          // [m/s^3]
+  int update_rate;                  // [Hz]
+  double target_acceleration;       // [m/s^2]
+  double target_jerk;               // [m/s^3]
+  double steering_relaxation_rate;  // [rad/s]
 };
 
 class MrmEmergencyStopOperator : public rclcpp::Node
@@ -80,6 +81,7 @@ private:
 
   // Algorithm
   Control calcTargetAcceleration(const Control & prev_control_cmd) const;
+  void relaxSteering(Control & control_cmd, double dt) const;
 };
 
 }  // namespace autoware::mrm_emergency_stop_operator
