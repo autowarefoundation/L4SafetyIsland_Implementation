@@ -1,5 +1,6 @@
 # Build and test the workspace: the Rust crates on the host and for the
-# Cortex-R52 target, and the nano-ros images of the bringup.
+# Cortex-R52 target, and the nano-ros images of the bringup. The host image's
+# build also exports its compilation database for clang-tidy.
 
 name: build-and-test
 
@@ -100,6 +101,9 @@ jobs:
           if [ "$RMW" = zenoh ]; then
             apt-get install -y -qq --no-install-recommends "ros-$ROS_EDITION-rmw-zenoh-cpp" >/dev/null
           fi
+          if [ "${{ matrix.image }}" = host ]; then
+            apt-get install -y -qq --no-install-recommends clang-tidy >/dev/null
+          fi
 
       - name: Check out repository
         uses: actions/checkout@v4
@@ -145,9 +149,17 @@ jobs:
 
       - name: Build image ${{ matrix.image }}
         shell: bash
+        env:
+          CMAKE_EXPORT_COMPILE_COMMANDS: ${{ matrix.image == 'host' && 'ON' || '' }}
         run: |
           source "/opt/ros/$ROS_EDITION/setup.bash"
           nros build ${{ matrix.image }}
+
+      # autoware_core's .clang-tidy-ci on every C++ source the host image
+      # compiles; a source it does not compile fails the step.
+      - name: Run clang-tidy
+        if: matrix.image == 'host'
+        run: python3 -B scripts/run_clang_tidy.py
 
       # Run a host image: the C++ placeholder must receive
       # the Rust placeholder's heartbeat, and the Rust node must run at the

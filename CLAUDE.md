@@ -17,7 +17,7 @@ CONTRIBUTING.md wins and this file is out of date.
   `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`,
   the Cortex-R52 clippy line of [docs/testing.md](docs/testing.md),
   `pre-commit run --all-files`, `scripts/run_cppcheck.sh`, and `nros build --all`
-  when `src/` changed.
+  and the clang-tidy line of [docs/testing.md](docs/testing.md) when `src/` changed.
 - Never sign off as yourself and add no `Co-authored-by` or session trailer
   for an AI tool. Add the operator's sign-off (`git commit -s` with the
   operator's git identity) only when the operator instructs it; the

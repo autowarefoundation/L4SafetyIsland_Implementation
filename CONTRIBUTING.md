@@ -39,7 +39,7 @@ passes:
 | `pre-commit`               | A formatting or lint hook (`pre-commit run --all-files` locally)                                            |
 | `json-schema-check`        | A `config/*.param.yaml` that does not match its `schema/*.schema.json`                                      |
 | `cppcheck`                 | A cppcheck finding in a C or C++ source (`scripts/run_cppcheck.sh` locally)                                 |
-| `build-and-test`           | clippy (`-D warnings`), a test, rustdoc, cargo-deny, or an image that does not build                        |
+| `build-and-test`           | clippy (`-D warnings`), a test, rustdoc, cargo-deny, an image that does not build, or a clang-tidy finding  |
 | `contract-check`           | `play_launch check --locked --strict` on a contract, or a deployment parameter file against its node schema |
 
 ## Commits and titles
