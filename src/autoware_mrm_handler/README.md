@@ -53,6 +53,22 @@ This is Autoware's `mrm_handler` from autoware_universe 0.53.2 (Autoware
 `launch/nodes/mrm_handler.contract.yaml` states its endpoints, rates and
 age limits.
 
+### Island inputs
+
+| Name                                  | Type                                                | Edge | Description                                                       |
+| :------------------------------------ | :-------------------------------------------------- | :--- | :---------------------------------------------------------------- |
+| `/system/operation_mode/availability` | `tier4_system_msgs::msg::OperationModeAvailability` | D1   | From `N2` si_hpc_supervisor, island-local, not from the HPC       |
+| `/si/internal/island_mode`            | `autoware_safety_island_msgs::msg::IslandMode`      | D16  | The MRM request of `N3` si_state_machine; added on the island     |
+| `/system/mrm/pull_over_manager/*`     | `OperateMrm`, `MrmBehaviorStatus`                   | D11  | Kept for `N18` (WP6); `use_pull_over` stays false until it exists |
+
+`N3`'s mode is the MRM request (D16): `MRM_EXECUTE` and `MRM_COMPLETE`
+request an MRM and leave the behaviour to the availability, as Autoware
+selects it; `EMERGENCY_STOP` (B4) and its successor `SAFE_STOP` force the
+emergency stop. An input that turns the handler's state into an emergency
+runs the handler's step at once, so the OperateMrm call does not wait for
+the next tick (the `call_mrm` path of the contract); the availability's
+timeout is still checked on the tick.
+
 ### Deviations from Autoware
 
 Each change and why. nano-ros gaps are reported to nano-ros; the change
@@ -68,6 +84,7 @@ here lasts until the gap is closed.
 | `MrmState::_behavior_type` and `OperationModeState::_mode_type` are written `decltype(...::behavior)` and `decltype(...::mode)`                                      | nano-ros's generated messages have no `_<field>_type` aliases (nano-ros gap)                                                                                                                                                                                          |
 | `RCLCPP_*_THROTTLE(logger, clock, ms, ...)` is `RCLC_LOG_*_THROTTLE(logger, ms, ...)`                                                                                | nano-ros refuses the clock argument of the throttle macros; it throttles on its own steady clock, which the island's node clock is                                                                                                                                    |
 | `CMakeLists.txt`: `ament_cmake_auto` and `nros_components_register_node` with the literal target name, instead of `autoware_package()` and the agnocast registration | nano-ros builds ament packages; its metadata probe takes the target argument literally, so `${PROJECT_NAME}` does not work (nano-ros gap)                                                                                                                             |
+| The `IslandMode` input, `isMrmRequested`, `isEmergencyStopRequested` and `callMrmOnArrival`                                                                          | The island's MRM request (D16) and the on-arrival path, above                                                                                                                                                                                                         |
 | No `launch/` and no `design/`                                                                                                                                        | The bringup launches the node (`launch/nodes/mrm_handler.launch.xml`) and its contract states the interface                                                                                                                                                           |
 
 Autoware ships no unit tests for this package at 0.53.2 (its `test_depend`

@@ -25,6 +25,7 @@
 // Autoware
 #include <autoware_adapi_v1_msgs/msg/mrm_state.hpp>
 #include <autoware_adapi_v1_msgs/msg/operation_mode_state.hpp>
+#include <autoware_safety_island_msgs/msg/island_mode.hpp>
 #include <autoware_vehicle_msgs/msg/control_mode_report.hpp>
 #include <autoware_vehicle_msgs/msg/gear_command.hpp>
 #include <autoware_vehicle_msgs/msg/hazard_lights_command.hpp>
@@ -80,6 +81,7 @@ private:
   // Subscribers with callback
   rclcpp::Subscription<tier4_system_msgs::msg::OperationModeAvailability>::SharedPtr
     sub_operation_mode_availability_;
+  rclcpp::Subscription<autoware_safety_island_msgs::msg::IslandMode>::SharedPtr sub_island_mode_;
   // Subscribers without callback
   rclcpp::PollingSubscription<nav_msgs::msg::Odometry> sub_odom_;
   rclcpp::PollingSubscription<autoware_vehicle_msgs::msg::ControlModeReport> sub_control_mode_;
@@ -93,9 +95,11 @@ private:
   rclcpp::PollingSubscription<autoware_vehicle_msgs::msg::GearCommand> sub_gear_cmd_;
 
   tier4_system_msgs::msg::OperationModeAvailability::ConstSharedPtr operation_mode_availability_;
+  autoware_safety_island_msgs::msg::IslandMode::ConstSharedPtr island_mode_;
 
   void onOperationModeAvailability(
     const tier4_system_msgs::msg::OperationModeAvailability::ConstSharedPtr & msg);
+  void onIslandMode(const autoware_safety_island_msgs::msg::IslandMode::ConstSharedPtr & msg);
 
   // Publisher
 
@@ -149,6 +153,8 @@ private:
 
   bool isDataReady();
   void onTimer();
+  void callMrmOnArrival();
+  bool was_emergency_on_arrival_ = false;
 
   // Heartbeat
   rclcpp::Time stamp_operation_mode_availability_;
@@ -166,6 +172,8 @@ private:
   decltype(autoware_adapi_v1_msgs::msg::MrmState::behavior) getCurrentMrmBehavior();
   bool isStopped();
   bool isEmergency();
+  bool isMrmRequested() const;
+  bool isEmergencyStopRequested() const;
   bool isControlModeAutonomous();
   bool isPullOverStatusAvailable();
   bool isComfortableStopStatusAvailable();
