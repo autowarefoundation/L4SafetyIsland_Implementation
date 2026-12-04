@@ -114,7 +114,29 @@ source build/install/setup.bash
 scripts/check_contracts.sh
 ```
 
-## 7. Install the commit hooks
+## 7. Check the C++ sources
+
+cppcheck and clang-tidy run on the C++ sources with autoware_core's
+configuration. `scripts/run_cppcheck.sh` needs cppcheck 2.13 or later;
+Ubuntu 22.04 ships 2.7, so run it there in an Ubuntu 24.04 container:
+
+```bash
+scripts/run_cppcheck.sh   # Ubuntu 24.04: sudo apt-get install -y cppcheck
+docker run --rm -v "$PWD":/w -w /w ubuntu:24.04 bash -c \
+  'apt-get update -qq && apt-get install -y -qq cppcheck git >/dev/null &&
+   git config --global --add safe.directory /w && scripts/run_cppcheck.sh'
+```
+
+clang-tidy reads the compilation database of the `host` image:
+
+```bash
+sudo apt-get install -y clang-tidy
+source /opt/ros/humble/setup.bash
+CMAKE_EXPORT_COMPILE_COMMANDS=ON nros build host
+python3 scripts/run_clang_tidy.py
+```
+
+## 8. Install the commit hooks
 
 ```bash
 pip install pre-commit
