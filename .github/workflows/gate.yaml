@@ -63,6 +63,9 @@ jobs:
   json-schema-check:
     uses: ./.github/workflows/json-schema-check.yaml
 
+  cppcheck:
+    uses: ./.github/workflows/cppcheck.yaml
+
   build-and-test:
     needs: system
     uses: ./.github/workflows/build-and-test.yaml
@@ -85,6 +88,7 @@ jobs:
       - system
       - pre-commit
       - json-schema-check
+      - cppcheck
       - build-and-test
       - contract-check
     runs-on: ubuntu-24.04

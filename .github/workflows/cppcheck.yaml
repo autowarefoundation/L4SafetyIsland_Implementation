@@ -1,0 +1,31 @@
+# cppcheck on the C and C++ sources (scripts/run_cppcheck.sh), with the flags
+# and suppressions of autoware_core's cppcheck workflow. Autoware runs it on
+# the packages a pull request changes; here it runs on every source, because
+# a merge group has no pull request diff and the tree is small.
+
+name: cppcheck
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  cppcheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install cppcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends cppcheck >/dev/null
+
+      - name: Set up the cppcheck problem matcher
+        run: echo "::add-matcher::.github/cppcheck-problem-matcher.json"
+
+      - name: Run cppcheck
+        run: scripts/run_cppcheck.sh

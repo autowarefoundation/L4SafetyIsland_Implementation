@@ -5,14 +5,14 @@ says where each level lives and which CI lane runs it.
 
 ## Levels
 
-| Level                    | What                                                                                               | Where                                                                                                 | Lane                                           |
-| :----------------------- | :------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :--------------------------------------------- |
-| Unit (T1)                | Node logic as pure step functions; HAL types                                                       | `#[cfg(test)]` in `crates/*`, `platforms/host/tests/`                                                 | `build-and-test` (hosted)                      |
-| Static                   | Message bounds, parameter files against schemas, contract rates and budgets                        | `src/*/msg`, `src/*/schema`, `src/*_bringup/launch/**/*.contract.yaml`                                | `json-schema-check`, `contract-check` (hosted) |
-| Image build              | Every image of the bringup builds and links, host and S32Z2                                        | `src/autoware_safety_island_bringup/system.toml`                                                      | `build-and-test` (hosted)                      |
-| Host integration (T2/T3) | Node step functions against scripted publishers and the HPC stub; golden traces (WP0 harness, #19) | `si_platform_host::harness`, `platforms/host/tests/`, golden traces in `platforms/host/tests/golden/` | `build-and-test` (hosted)                      |
-| System integration       | Autoware on the HPC side + the island + the scenario world bridge                                  | `ci/`                                                                                                 | `integration` (self-hosted)                    |
-| HIL (T4)                 | S32Z280-400EVB + HPC PC + CAN FD vehicle simulator (#23)                                           | `ci/`                                                                                                 | `integration` (self-hosted, board attached)    |
+| Level                    | What                                                                                                           | Where                                                                                                 | Lane                                                       |
+| :----------------------- | :------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
+| Unit (T1)                | Node logic as pure step functions; HAL types                                                                   | `#[cfg(test)]` in `crates/*`, `platforms/host/tests/`                                                 | `build-and-test` (hosted)                                  |
+| Static                   | Message bounds, parameter files against schemas, contract rates and budgets; cppcheck on the C and C++ sources | `src/*/msg`, `src/*/schema`, `src/*_bringup/launch/**/*.contract.yaml`, `src/**/*.cpp`                | `json-schema-check`, `contract-check`, `cppcheck` (hosted) |
+| Image build              | Every image of the bringup builds and links, host and S32Z2                                                    | `src/autoware_safety_island_bringup/system.toml`                                                      | `build-and-test` (hosted)                                  |
+| Host integration (T2/T3) | Node step functions against scripted publishers and the HPC stub; golden traces (WP0 harness, #19)             | `si_platform_host::harness`, `platforms/host/tests/`, golden traces in `platforms/host/tests/golden/` | `build-and-test` (hosted)                                  |
+| System integration       | Autoware on the HPC side + the island + the scenario world bridge                                              | `ci/`                                                                                                 | `integration` (self-hosted)                                |
+| HIL (T4)                 | S32Z280-400EVB + HPC PC + CAN FD vehicle simulator (#23)                                                       | `ci/`                                                                                                 | `integration` (self-hosted, board attached)                |
 
 ## Running the fast lane locally
 
@@ -21,6 +21,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --workspace --exclude si-platform-host --target armv8r-none-eabihf -- -D warnings
 pre-commit run --all-files
+scripts/run_cppcheck.sh               # cppcheck 2.13 or later (Ubuntu 24.04)
 scripts/check_contracts.sh            # after building the message overlay, see getting-started.md
 python3 scripts/check_param_overrides.py
 nros build --all
