@@ -1,0 +1,4 @@
+# hpc_loss: the HPC (Autoware) freezes while the ego drives; the safety island must detect
+# it, stop the ego in lane and keep it stopped after the HPC comes back. No retry: a failed
+# judge is a finding, and a run that ends in error says why (case/README.md).
+scenarios: [scenarios/hpc_loss_town01.xosc]

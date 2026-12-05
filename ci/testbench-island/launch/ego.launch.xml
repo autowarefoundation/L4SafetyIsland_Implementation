@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The ego of the island testbench: scensim's autoware pilot (CARLA bridge, vehicle agent,
+     Autoware's scensim profile) with the bridge's command inputs moved off Autoware's topics.
+     The rules name the node (acb_bridge:), so no Autoware node is remapped: Autoware keeps
+     publishing /control/command/*, which the island reads, and the bridge takes
+     /vehicle/arbiter/*, which only the vehicle gate publishes (ci/testbench-island/case). -->
+<launch>
+  <set_remap from="acb_bridge:/control/command/control_cmd" to="/vehicle/arbiter/control_cmd"/>
+  <set_remap from="acb_bridge:/control/command/gear_cmd" to="/vehicle/arbiter/gear_cmd"/>
+  <set_remap from="acb_bridge:/control/command/turn_indicators_cmd" to="/vehicle/arbiter/turn_indicators_cmd"/>
+  <set_remap from="acb_bridge:/control/command/hazard_lights_cmd" to="/vehicle/arbiter/hazard_lights_cmd"/>
+  <set_remap from="acb_bridge:/control/command/emergency_cmd" to="/vehicle/arbiter/emergency_cmd"/>
+  <!-- The pilot's arguments are global launch configurations and reach the include; the
+       one it requires must be given by name. -->
+  <arg name="map_path"/>
+  <include file="$(find-pkg-share scensim_launch)/launch/pilots/autoware.launch.xml">
+    <arg name="map_path" value="$(var map_path)"/>
+  </include>
+</launch>

@@ -165,6 +165,12 @@ links to it, are still open; nothing below assumes either.
 A pull request runs it when a maintainer adds `run:integration` and its
 branch is in this repository; fork pull requests run it in the merge queue.
 
+The fault cases (`.github/workflows/scenario.yaml`) run on the same runner
+under the same variable: dispatch it with the island's tier, or add
+`run:scenario` to a pull request. `L4SI_SCENARIO_IN_MERGE_QUEUE` = `true`
+also runs them on the merge queue; leave it unset until the island's nodes
+for the first case are in the image.
+
 ## 6. Code owners and DCO
 
 - [`.github/CODEOWNERS`](../../.github/CODEOWNERS) is generated from the

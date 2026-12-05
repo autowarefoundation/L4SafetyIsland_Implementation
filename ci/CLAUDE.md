@@ -12,6 +12,8 @@ Overview: `docs/testing/integration.md`; runner admin: `ci/runner/README.md`.
   `entrypoint.sh`, `host.yaml` (scensim host settings), `env.sh` (step environment).
 - `ci/scripts/`: `integration.sh` = `stack-up.sh` + `run-scenarios.sh` +
   `collect-artifacts.sh` + `stack-down.sh`; `island-up.sh`/`island-down.sh` the island hook.
+- `ci/testbench-island/`: the fault-case testbench; `case/` holds its processes and judges,
+  `ci/scripts/scenario.sh` runs it.
 - `ci/testbench/`: the scensim testbench (project directory form): `testbench.yaml`,
   `scensim.lock`, `config/`, `scenarios/`, `suites/`.
 

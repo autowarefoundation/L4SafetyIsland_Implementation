@@ -55,10 +55,16 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   is not restarted per scenario.
 - **No retries.** A run that ends in `error` is the job's verdict. The causes seen so far
   are checked before or during the run instead, each with a bound (below, Readiness).
-- **The island**, with `L4SI_WITH_ISLAND=1`, is built from this checkout
-  (`platforms/host`) and started before the stack on the ego's middleware
-  (`scensim seat env ego`: `rmw_zenoh_cpp`, its domain, the router), so it sees
-  Autoware's topics as a separate ECU would.
+- **The island**, with `L4SI_WITH_ISLAND=1`, is built from this checkout with the nros
+  CLI and started before the stack on the ego's middleware (`rmw_zenoh_cpp`, the
+  bringup's domain, the job's router), so it sees Autoware's topics as a separate ECU
+  would. `L4SI_ISLAND_TARGET` picks the tier: `host` (`nros run host`), `emulator`
+  (`nros run host_freertos`), `board` (`nros flash --monitor`, not wired: refused) or
+  `external`.
+- **Fault cases** run on a second testbench, `ci/testbench-island`, where Autoware's
+  commands reach the car only through the island: `ci/scripts/scenario.sh` and
+  `.github/workflows/scenario.yaml`. The first is HPC loss
+  ([ci/testbench-island/case/README.md](../../ci/testbench-island/case/README.md)).
 
 The pieces and their versions are in `/etc/l4si/versions` of the image and in every
 run's `versions.txt` artifact; [ci/runner/README.md](../../ci/runner/README.md) lists
@@ -81,7 +87,7 @@ where each is pinned.
 | `run-scenarios.sh [suite]`       | `scensim run <suite> --wait --ready-timeout`: waits for the stack, runs the suite; each run waits for its pilots                                                                     |
 | `collect-artifacts.sh`           | summary, merged JUnit, run directories, stack, router and island logs, versions into `$L4SI_WORK/artifacts`                                                                          |
 | `stack-down.sh`                  | stops the stack's process group, the island and the router; CARLA stays                                                                                                              |
-| `island-up.sh`, `island-down.sh` | the island hook (`L4SI_ISLAND_TARGET=host`, `qemu`, `external`; `hil` reserved)                                                                                                      |
+| `island-up.sh`, `island-down.sh` | the island through the nros CLI (`L4SI_ISLAND_TARGET=host`, `emulator`, `external`; `board` refused)                                                                                 |
 
 Settings are environment variables (`ci/scripts/lib.sh` lists them): `L4SI_WORK`,
 `CARLA_HOST`, `CARLA_PORT`, `L4SI_READY_TIMEOUT`, `L4SI_PILOT_TIMEOUT`, `L4SI_MAP`,
@@ -264,8 +270,10 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
 - **GPU access.** The compose file uses the NVIDIA container runtime
   (`runtime: nvidia`); on a host whose Docker takes `--gpus` instead, use a device
   reservation (see the comment in `ci/runner/compose.yaml`).
-- The island's host binary does not exist yet: with `L4SI_WITH_ISLAND=1` and the `host`
-  target the run is refused (exit 3) until `platforms/host` builds one.
-- No MRM scenario, fault injector or vehicle command gate yet, and the island's checks
-  are a shell hook (`L4SI_ISLAND_CHECK`), not scensim judges: rollout step R2.
+- The island image holds only what `system.launch.xml` launches (the placeholders until
+  nros12): the HPC-loss case's island judges report "not available" until N2, N3, N8, I6,
+  I7 and I1 are in it, and an I1 stand-in carries Autoware's commands to the car
+  meanwhile (ci/testbench-island/case/README.md).
+- The island's ready line is polled from its console (`session open`); nros13's
+  `nros run --ready-expect` replaces that.
 - The board (`l4si-hil`) is reserved, not wired.

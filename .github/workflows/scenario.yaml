@@ -1,0 +1,118 @@
+# Fault cases with the safety island in the loop: Autoware on the HPC side, the island on
+# one of three tiers, scensim on CARLA, on the self-hosted integration runner. The first
+# case is HPC loss (ci/testbench-island/case/README.md). Not part of the merge gate.
+#
+# Inputs (dispatch): `island` picks the island's tier (ci/scripts/island-up.sh): host (the
+# bringup's host image, `nros run`), emulator (host_freertos, `nros run`) or board (the
+# S32Z2 EVB, `nros flash --monitor`; not wired yet, the job says why and fails).
+#
+# Same gating as integration.yaml: the job runs only where the repository variable
+# L4SI_INTEGRATION_RUNNER is `true` (a runner labelled `l4si-integration` exists), and on
+# a pull request only with the run:scenario label and only for a branch of this
+# repository, so a fork's code never reaches the self-hosted runner before review. Fork
+# pull requests are tested in the merge queue, once L4SI_SCENARIO_IN_MERGE_QUEUE is `true`.
+
+name: scenario
+
+on:
+  workflow_dispatch:
+    inputs:
+      island:
+        description: the island's tier
+        type: choice
+        options: [host, emulator, board]
+        default: host
+      suite:
+        description: scensim suite or scenario, relative to ci/testbench-island
+        type: string
+        default: suites/hpc_loss.yaml
+  merge_group:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  require-label:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      pull-requests: read
+    uses: autowarefoundation/autoware-github-actions/.github/workflows/require-label.yaml@v1
+    with:
+      label: run:scenario
+      run-condition: ${{ contains(github.event.pull_request.labels.*.name, 'run:scenario') }}
+
+  scenario:
+    needs: require-label
+    if: >-
+      !cancelled() &&
+      vars.L4SI_INTEGRATION_RUNNER == 'true' &&
+      (inputs.island || 'host') != 'board' &&
+      (
+        (github.event_name == 'pull_request' && needs.require-label.outputs.result == 'true') ||
+        (github.event_name == 'merge_group' && vars.L4SI_SCENARIO_IN_MERGE_QUEUE == 'true') ||
+        github.event_name == 'workflow_dispatch'
+      )
+    runs-on: [self-hosted, l4si-integration]
+    timeout-minutes: 90
+    env:
+      L4SI_ISLAND_TARGET: ${{ inputs.island || 'host' }}
+      L4SI_SUITE: ${{ inputs.suite || 'suites/hpc_loss.yaml' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Versions
+        run: |
+          echo "L4SI_WORK=$RUNNER_TEMP/l4si-scenario" >> "$GITHUB_ENV"
+          cat /etc/l4si/versions
+
+      # The exit code is the verdict: 0 passed, 1 failed (the scenario or a judge), 2 error
+      # (the stack could not judge the run), 3 refused. The script writes the run page
+      # (verdict table and timeline) into the job summary. No retry: a failed judge is a
+      # finding, and an error says why in the artifacts.
+      - name: Run the scenario
+        run: ci/scripts/scenario.sh "$L4SI_SUITE"
+
+      - name: Summary when the run left no report
+        if: always()
+        run: |
+          if [ ! -f "$L4SI_WORK/artifacts/report.md" ]; then
+            {
+              echo "### scenario (${L4SI_ISLAND_TARGET}): no report"
+              echo '```'
+              tail -n 40 "$L4SI_WORK/state/stack.log" 2>/dev/null || echo "no stack log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scenario-${{ env.L4SI_ISLAND_TARGET }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.L4SI_WORK }}/artifacts
+          retention-days: 14
+          if-no-files-found: warn
+
+  # The board tier needs the S32Z2 EVB on a runner labelled l4si-hil and nano-ros's s32z270
+  # flash and console entries. Until both exist this job says so and fails, without
+  # queueing on a runner that does not exist.
+  board:
+    if: github.event_name == 'workflow_dispatch' && inputs.island == 'board'
+    runs-on: ubuntu-latest
+    steps:
+      - name: The board tier is not wired
+        run: |
+          msg="island=board needs the S32Z2 EVB on a runner labelled l4si-hil and nano-ros's s32z270 [board.flash] and [board.console] entries (nros flash --monitor s32z2); neither exists yet"
+          echo "### scenario (board): not run" >> "$GITHUB_STEP_SUMMARY"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::$msg"
+          exit 3

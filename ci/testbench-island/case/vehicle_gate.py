@@ -1,0 +1,160 @@
+# cspell:ignore caselog
+"""Vehicle side: the gate between the island and the simulated car (the car's VCU input).
+
+The CARLA bridge takes its commands on /vehicle/arbiter/* (launch/ego.launch.xml) and this
+gate is the only publisher there. Its inputs are the island's outputs only: the island's
+command on /si/command/* (I1's output in the design) and the island's mode on
+/si/internal/island_mode (N3), plus the car's own status. It never reads Autoware's
+/control/command/*.
+
+- Forwards /si/command/* to /vehicle/arbiter/* as they arrive.
+- Arms once the car reports AUTONOMOUS and the island reports ADS_ACTIVE, both held for
+  ARM_HOLD_S: the island's start-up modes and a short blip after engagement never latch.
+- Armed, an island MRM mode latches the gate for the run: the island's control command
+  passes restamped, hazards are on, and the gear is DRIVE until the island reports
+  MRM_COMPLETE, then PARK.
+- When nothing arrives on /si/command/control_cmd, it publishes nothing: the bridge's own
+  command timeout (1.0 s, then 2.5 m/s^2 with hazards) is the last resort (RFC 5.3).
+"""
+
+import sys
+import time
+
+from autoware_control_msgs.msg import Control
+from autoware_vehicle_msgs.msg import ControlModeReport
+from autoware_vehicle_msgs.msg import GearCommand
+from autoware_vehicle_msgs.msg import HazardLightsCommand
+from autoware_vehicle_msgs.msg import TurnIndicatorsCommand
+from caselog import EventLog
+import rclpy
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from rclpy.qos import QoSProfile
+from rclpy.qos import ReliabilityPolicy
+
+from autoware_safety_island_msgs.msg import IslandMode
+
+ARM_HOLD_S = 3.0
+SILENT_S = 0.3
+MRM_MODES = {
+    IslandMode.MODE_MRM_PREPARE,
+    IslandMode.MODE_MRM_EXECUTE,
+    IslandMode.MODE_MRM_COMPLETE,
+    IslandMode.MODE_EMERGENCY_STOP,
+    IslandMode.MODE_SAFE_STOP,
+}
+COMMANDS = {
+    "control_cmd": Control,
+    "gear_cmd": GearCommand,
+    "turn_indicators_cmd": TurnIndicatorsCommand,
+    "hazard_lights_cmd": HazardLightsCommand,
+}
+
+
+class Gate(Node):
+    def __init__(self, log):
+        super().__init__(
+            "l4si_vehicle_gate", parameter_overrides=[Parameter("use_sim_time", value=True)]
+        )
+        self.log = log
+        qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE)
+        self.out = {
+            n: self.create_publisher(t, f"/vehicle/arbiter/{n}", qos) for n, t in COMMANDS.items()
+        }
+        for name, typ in COMMANDS.items():
+            self.create_subscription(
+                typ, f"/si/command/{name}", lambda m, n=name: self.on_command(n, m), qos
+            )
+        self.create_subscription(IslandMode, "/si/internal/island_mode", self.on_mode, qos)
+        self.create_subscription(
+            ControlModeReport, "/vehicle/status/control_mode", self.on_control_mode, qos
+        )
+        self.island_mode = None
+        self.autonomous = False
+        self.arm_since = None
+        self.armed = False
+        self.latched = False
+        self.parked = False
+        self.first = set()
+        self.first_after_latch = False
+        self.last_control = None
+        self.control_silent = False
+        self.create_timer(0.1, self.tick)
+        log.write("started", inputs="/si/command/*, /si/internal/island_mode")
+
+    def on_command(self, name, msg):
+        if name not in self.first:
+            self.first.add(name)
+            self.log.write("first_forward", topic=name)
+        if name == "control_cmd":
+            now = time.monotonic()
+            if self.control_silent:
+                self.log.write("input_resumed", topic=name, silent_s=now - self.last_control)
+            self.control_silent = False
+            self.last_control = now
+        if not self.latched:
+            self.out[name].publish(msg)
+            return
+        if name == "control_cmd":
+            msg.stamp = self.get_clock().now().to_msg()
+            self.out[name].publish(msg)
+            if not self.first_after_latch:
+                self.first_after_latch = True
+                self.log.write("first_forward_after_latch", topic=name)
+
+    def on_mode(self, msg):
+        if msg.mode != self.island_mode:
+            self.log.write("island_mode", mode=int(msg.mode))
+        self.island_mode = msg.mode
+        if self.armed and not self.latched and msg.mode in MRM_MODES:
+            self.latched = True
+            self.log.write("latched", island_mode=int(msg.mode))
+        if self.latched and not self.parked and msg.mode == IslandMode.MODE_MRM_COMPLETE:
+            self.parked = True
+            self.log.write("gear_park", island_mode=int(msg.mode))
+
+    def on_control_mode(self, msg):
+        autonomous = msg.mode == ControlModeReport.AUTONOMOUS
+        if autonomous != self.autonomous:
+            self.log.write("control_mode", mode=int(msg.mode))
+        self.autonomous = autonomous
+
+    def tick(self):
+        now = time.monotonic()
+        if self.last_control is not None and not self.control_silent:
+            if now - self.last_control > SILENT_S:
+                self.control_silent = True
+                self.log.write(
+                    "input_silent", topic="control_cmd", last_input_age_s=now - self.last_control
+                )
+        if not self.armed:
+            ready = self.autonomous and self.island_mode == IslandMode.MODE_ADS_ACTIVE
+            if not ready:
+                self.arm_since = None
+            elif self.arm_since is None:
+                self.arm_since = now
+            elif now - self.arm_since >= ARM_HOLD_S:
+                self.armed = True
+                self.log.write("armed", hold_s=ARM_HOLD_S)
+        if self.latched:
+            stamp = self.get_clock().now().to_msg()
+            gear = GearCommand(stamp=stamp)
+            gear.command = GearCommand.PARK if self.parked else GearCommand.DRIVE
+            self.out["gear_cmd"].publish(gear)
+            hazards = HazardLightsCommand(stamp=stamp, command=HazardLightsCommand.ENABLE)
+            self.out["hazard_lights_cmd"].publish(hazards)
+
+
+def main():
+    log = EventLog("vehicle_gate")
+    rclpy.init(args=sys.argv)
+    node = Gate(log)
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
+        pass
+    log.write("stopped", armed=node.armed, latched=node.latched)
+
+
+if __name__ == "__main__":
+    main()

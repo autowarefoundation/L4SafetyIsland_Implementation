@@ -1,0 +1,67 @@
+# cspell:ignore rosbag zenoh
+# l4si island testbench (scensim, project directory form): the fault cases, where the safety
+# island stands between Autoware and the vehicle. ci/testbench is the smoke testbench, where
+# Autoware drives the vehicle directly. ci/scripts/scenario.sh stages this directory per run
+# (L4SI_TESTBENCH_SRC); case/README.md describes the case's processes, logs and judges.
+simulator: carla
+assets:
+  - dataset: carla-town-autoware-maps
+    take: [Town01]
+pilots:
+  # The ego of ci/testbench (Autoware 2.1.0, scensim profile, fix overlay, zenoh, domain 0,
+  # observable containers), as a launch pilot: launch/ego.launch.xml is scensim's autoware
+  # pilot with the CARLA bridge's command inputs remapped to /vehicle/arbiter/*, which only
+  # the vehicle gate (case/vehicle_gate.py) publishes. The arguments below are the ones
+  # scensim gives an autoware pilot itself (its stack.json `pilot_entries`).
+  ego:
+    kind: launch
+    launch: launch/ego.launch.xml
+    agent: own
+    vehicle: tesla_model3
+    ready: [ros2, run, scensim_launch, ego_ready, --timeout, "10"]
+    args:
+      vehicle_side: "false"
+      autoware_profile: scensim
+      autoware_release: 2.1.0
+      gnss_noise_seed: 0
+      gnss_particle_variance: 0.01
+      # about 30 km/h (the profile's own default is 4.17 m/s)
+      max_velocity: 8.33
+      # as ci/testbench: how long a reset waits for localization
+      agent_config: "{workspace:l4si-testbench}/config/agent.yaml"
+    overlays: ["{workspace:l4si-fixes}/install/setup.bash"]
+    rmw: zenoh
+    domain: 0
+    container_mode: observable
+    play_launch_config: config/play_launch.yaml
+# As ci/testbench: the budget from a run's start to the ego's engage, above the agent
+# relay's reset_timeout (120 s).
+ssv2:
+  initialize_duration: 150
+# One attachment per run starts the case's processes on the ego's middleware: the HPC
+# heartbeat, the island's command stand-in, the vehicle gate, the fault injector and the
+# HPC-side recorder. It writes into attachments/case/ of the run directory.
+attachments:
+  - name: case
+    run: [bash, case/attach.sh]
+    required: true
+    stop_timeout: 20
+# Programs over the finished run (case/judges.py), recorded beside scensim's verdict.
+judges:
+  - name: hpc_loss_detected
+    run: [bash, case/judge.sh, hpc_loss_detected]
+    version: "1"
+  - name: stopped_in_lane
+    run: [bash, case/judge.sh, stopped_in_lane]
+    version: "1"
+    needs: [gap_trace]
+  - name: latched_after_thaw
+    run: [bash, case/judge.sh, latched_after_thaw]
+    version: "1"
+    needs: [gap_trace]
+  - name: timing
+    run: [bash, case/judge.sh, timing]
+    version: "1"
+logging:
+  capture: full
+  keep: { passed: full, failed: full, error: full }

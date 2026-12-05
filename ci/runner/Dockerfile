@@ -259,6 +259,15 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-
     && nros --version \
     && chown -R aw:aw /opt/rust /opt/nros
 
+# cspell:ignore mktemp pico
+# The island images' build inputs that `nros build` does not fetch: the pinned Corrosion
+# and the zenoh-pico source. HOST_UID remaps aw without a chown, so the stores stay
+# writable for whichever uid aw ends up with (cargo's registry, nros's SDK store).
+RUN cd "$(mktemp -d)" \
+    && nros setup --tool corrosion \
+    && nros setup --source zenoh-pico \
+    && chmod -R a+rwX /opt/nros /opt/rust/cargo
+
 # scensim's host settings: Autoware at /opt/autoware, CARLA served by its own container
 # (never started by the stack), the zenoh router in the job's container, logs and caches
 # under /var/lib/l4si (volumes in compose).

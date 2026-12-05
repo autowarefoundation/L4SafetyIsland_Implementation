@@ -212,3 +212,6 @@ labels:
   - name: run:integration
     color: f9d0c4
     description: Run the integration lane on this pull request (maintainers apply it)
+  - name: run:scenario
+    color: f9d0c4
+    description: Run the island fault cases on this pull request (maintainers apply it)
