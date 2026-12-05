@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091 # lib.sh is sourced by path
-# One integration run, end to end: stack up, suite, artifacts, stack down.
+# One integration run, end to end: stack up, simulator readiness, suite, artifacts, stack
+# down.
 #   integration.sh [suite]          default: suites/smoke.yaml, or suites/island.yaml
 #                                   when L4SI_WITH_ISLAND=1
 # The exit code is the verdict, scensim's: 0 passed, 1 a scenario failed, 2 the stack
@@ -21,6 +22,7 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 
 "$here/stack-up.sh" || exit $?
+"$here/sim-ready.sh" || exit $?
 "$here/run-scenarios.sh" "$suite"
 code=$?
 # L4SI_ISLAND_CHECK: the island's own pass checks, run after the suite while the island

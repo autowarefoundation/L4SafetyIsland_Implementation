@@ -53,6 +53,8 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   `ci/scripts/integration.sh` exits with the same code, which is the job's.
 - **Between runs** scensim re-initializes the ego (its managed pilot reset), so Autoware
   is not restarted per scenario.
+- **No retries.** A run that ends in `error` is the job's verdict. The causes seen so far
+  are checked before or during the run instead, each with a bound (below, Readiness).
 - **The island**, with `L4SI_WITH_ISLAND=1`, is built from this checkout
   (`platforms/host`) and started before the stack on the ego's middleware
   (`scensim seat env ego`: `rmw_zenoh_cpp`, its domain, the router), so it sees
@@ -75,15 +77,42 @@ where each is pinned.
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `integration.sh [suite]`         | all of it: up, run, collect, down; exits with the verdict                                                                                                                            |
 | `stack-up.sh`                    | waits for CARLA, stages `ci/testbench` into the work directory, fetches its assets, starts the zenoh router, the island (if asked) and the stack, each in a process group of its own |
-| `run-scenarios.sh [suite]`       | `scensim run <suite> --wait`: waits for the stack to be ready, runs the suite                                                                                                        |
+| `sim-ready.sh`                   | the simulator's readiness before the first scenario: the stack ready, the town loaded and read back (below)                                                                          |
+| `run-scenarios.sh [suite]`       | `scensim run <suite> --wait --ready-timeout`: waits for the stack, runs the suite; each run waits for its pilots                                                                     |
 | `collect-artifacts.sh`           | summary, merged JUnit, run directories, stack, router and island logs, versions into `$L4SI_WORK/artifacts`                                                                          |
 | `stack-down.sh`                  | stops the stack's process group, the island and the router; CARLA stays                                                                                                              |
 | `island-up.sh`, `island-down.sh` | the island hook (`L4SI_ISLAND_TARGET=host`, `qemu`, `external`; `hil` reserved)                                                                                                      |
 
 Settings are environment variables (`ci/scripts/lib.sh` lists them): `L4SI_WORK`,
-`CARLA_HOST`, `CARLA_PORT`, `L4SI_READY_TIMEOUT`, `L4SI_WITH_ISLAND`,
-`L4SI_ISLAND_TARGET`, `L4SI_ISLAND_BUILD`, `L4SI_ISLAND_CMD`, `L4SI_ISLAND_CHECK`,
-`L4SI_ZENOH_ROUTER`, `L4SI_ZENOH_START`.
+`CARLA_HOST`, `CARLA_PORT`, `L4SI_READY_TIMEOUT`, `L4SI_PILOT_TIMEOUT`, `L4SI_MAP`,
+`L4SI_WITH_ISLAND`, `L4SI_ISLAND_TARGET`, `L4SI_ISLAND_BUILD`, `L4SI_ISLAND_CMD`,
+`L4SI_ISLAND_CHECK`, `L4SI_ZENOH_ROUTER`, `L4SI_ZENOH_START`.
+
+### Readiness
+
+Every step before the ego drives has a bound; one that runs out ends the job as an
+error (exit 2) with a message that names what was not ready. The times observed are
+from the smoke runs on the development host (2026-12-04 and 05).
+
+| Step                         | Who checks                                                                                                                                          | Bound                                                                               | Observed                 |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------ |
+| CARLA answers                | `stack-up.sh`                                                                                                                                       | `CARLA_READY_TIMEOUT`, 300 s                                                        | at once                  |
+| the stack ready              | `sim-ready.sh`: the keeper's state `ready` (CARLA answers, the bridge serves SSv2 once its world server owns CARLA)                                 | `L4SI_READY_TIMEOUT`, 300 s                                                         | about 5 s                |
+| the town loaded              | `sim-ready.sh`: the bridge's `load_map` for `L4SI_MAP` (scensim's `preload_map`, as the keeper does on a map switch); CARLA's answer names the town | scensim's 10 s for the service, 120 s for the load                                  | see Status               |
+| the town read back           | `sim-ready.sh`: a second load must find it in place (`episode ... kept`)                                                                            | the same                                                                            | under 1 s                |
+| the pilots ready             | `scensim run`: the first run starts the pilots on the loaded town, then waits for them                                                              | `L4SI_PILOT_TIMEOUT`, 300 s                                                         | 26 to 36 s               |
+| the ego localized at a reset | scensim's vehicle agent: Autoware's own GNSS initialization waited out, then the agent's own                                                        | `align_wait` 90 s (`ci/testbench/config/agent.yaml`) inside the relay's 120 s reset | NDT align 17.9 to 76.4 s |
+| the ego engaged              | SSv2                                                                                                                                                | `ssv2.initialize_duration`, 150 s (`testbench.yaml`)                                | 27 to 67 s               |
+
+The stack names no map (`stack-up.sh`): its pilots start on the first run's map, after
+`sim-ready.sh` has loaded that town. A town load while the pilots run begins a new CARLA
+episode, which ends the ego's vehicle bridge and, before, ended the first run after a
+CARLA start in `error`. CARLA runs synchronous with scensim its only ticker, so the world
+does not step between scenarios; SSv2's start of the first run is what makes it tick.
+
+`collect-artifacts.sh` writes `readiness.txt`: `sim-ready.sh`'s steps, then from the
+stack's logs each pilot start, map switch, ego reset and NDT align with its time and
+limit; a step at 75 % of its limit or more is marked `NEAR LIMIT`.
 
 ### What a run leaves
 
@@ -95,6 +124,7 @@ Settings are environment variables (`ci/scripts/lib.sh` lists them): `L4SI_WORK`
 | `suites/<suite>/summary.csv`, `junit.xml`            | the suite's table (its `judges` column included) and merged JUnit                                                                                                                               |
 | `runs/<run id>/`                                     | `result.json` (verdict, reason, events, each pilot's `rmw` and `domain`), `timeline.jsonl`, `judges/`, `junit.xml`, `logs/`; a failed or broken run also keeps a rosbag of the ego's key topics |
 | `stack.log`, `zenohd.log`, `island*.log`, `runs.log` | the processes the scripts started                                                                                                                                                               |
+| `readiness.txt`, `readiness.log`                     | each readiness step's time against its limit (above)                                                                                                                                            |
 | `versions.txt`, `scensim.lock`                       | what ran, and the map dataset's pinned commit                                                                                                                                                   |
 
 ## Run it locally
@@ -210,9 +240,10 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
   a `play_launch` wrapper first on `PATH` that adds `--parser python`
   (`L4SI_PLAY_LAUNCH_PARSER`, `ci/runner/play_launch-wrapper.sh`); drop it once
   play_launch handles 2.x.
-- **A run can end in `error` after a stack start**: a town load restarts the vehicle
-  bridge, or the ego's localization does not settle through a reset; the smoke suite
-  retries an `error` twice.
+- **Autoware's first NDT align is slow on a loaded host.** The automatic GNSS
+  initialization's align at the first reset took 17.9 to 76.4 s on the shared development
+  host, the agent's own aligns after it 5 to 13 s; `align_wait` (90 s) bounds it. Watch
+  `readiness.txt` for `NEAR LIMIT`.
 - **zenoh start-up.** Many zenoh sessions joining at once can wedge a composable; the
   testbench uses observable container mode, a stall reload and `ZENOH_RUNTIME` (scensim
   roadmap 096, trap 3). The large latched point-cloud map was missed in some isolated
