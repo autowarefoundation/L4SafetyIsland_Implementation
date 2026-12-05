@@ -84,13 +84,37 @@ python3 .github/scripts/sync_labels.py --apply
 It needs `gh` with a token that may edit labels, and PyYAML. Labels the file
 does not know (`duplicate`, `invalid`) are left as they are.
 
+Apply the labels before relying on the issue forms or `/claim`. An issue
+form adds only labels that already exist, so the work-item form's
+`type:task` and `status:needs-design` are dropped until then, and `/claim`
+acts only on issues labelled `status:ready`.
+
+The path labeler creates a label it applies when the label does not exist
+yet, grey and without a description. When such a label also has an old name
+in use, the dry run reports `CONFLICT`, and `--apply` applies everything
+else. Merge each conflict by hand: move the issues and pull requests from the
+old label to the new one, delete the old label, and run the script again.
+
+```bash
+repo=autowarefoundation/L4SafetyIsland_Implementation
+old=island-node new=component:island
+for n in $(gh issue list --repo "$repo" --state all --label "$old" --limit 1000 --json number --jq '.[].number') \
+  $(gh pr list --repo "$repo" --state all --label "$old" --limit 1000 --json number --jq '.[].number'); do
+  gh issue edit "$n" --repo "$repo" --add-label "$new" --remove-label "$old"
+done
+gh label delete "$old" --repo "$repo" --yes
+```
+
 ## 4. Organization App secrets
 
 `sync-files` and `update-codeowners-from-packages` open their pull requests
-with a GitHub App token, as in every Autoware repository, and skip until it
-exists. Ask the organization's administrators to install the Autoware bot App
-on this repository (contents and pull requests: write) and to make the
-organization secrets `APP_ID` and `PRIVATE_KEY` available to it. Their pull
+with a GitHub App token, as in every Autoware repository. They skip while the
+organization secrets `APP_ID` and `PRIVATE_KEY` are not available to this
+repository. Once the secrets are available but the App is not installed on
+this repository, they fail at "Generate token" with HTTP 404 on every
+scheduled run. Ask the organization's administrators to install the Autoware
+bot App on this repository (contents and pull requests: write) and to make
+the two secrets available to it. Their pull
 requests carry `tag:bot` and arm auto-merge themselves; ruleset B makes them
 wait for a code owner's approval.
 
