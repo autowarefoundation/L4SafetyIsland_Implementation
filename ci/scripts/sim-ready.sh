@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cspell:ignore scensim
+# cspell:ignore getmtime pathlib scensim
 # shellcheck disable=SC1091 # lib.sh is sourced by path
 # The simulator's readiness, before the first scenario: the stack ready (CARLA answers,
 # the bridge's world server owns it), then the town (L4SI_MAP) loaded through the bridge,
