@@ -6,12 +6,19 @@ ament_auto_find_build_dependencies()
 
 ament_auto_add_library(autoware_safety_island_test_harness STATIC
   src/mrm_handler_script.cpp
+  src/mrm_service_path_script.cpp
 )
 
 nros_components_register_node(autoware_safety_island_test_harness
   PLUGIN "autoware::safety_island_test_harness::MrmHandlerScript"
   EXECUTABLE mrm_handler_script
   HEADER autoware/safety_island_test_harness/mrm_handler_script.hpp
+)
+
+nros_components_register_node(autoware_safety_island_test_harness
+  PLUGIN "autoware::safety_island_test_harness::MrmServicePathScript"
+  EXECUTABLE mrm_service_path_script
+  HEADER autoware/safety_island_test_harness/mrm_service_path_script.hpp
 )
 
 ament_auto_package()

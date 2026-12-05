@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of I7 and I6 together (issues #6 and #8): the OperateMrm path end
+       to end (design V1.0 section 9.3, the phase-1 exit criterion) and I6's
+       braking command. The script reads I6's parameter file for the values it
+       checks the command against. -->
+  <include file="$(dirname)/../nodes/mrm_handler.launch.xml"/>
+  <include file="$(dirname)/../nodes/mrm_emergency_stop_operator.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="mrm_service_path_script" name="mrm_service_path_script">
+    <param from="$(dirname)/../../../autoware_mrm_emergency_stop_operator/config/mrm_emergency_stop_operator.param.yaml"/>
+  </node>
+</launch>
