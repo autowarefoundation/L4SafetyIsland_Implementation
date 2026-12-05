@@ -4,8 +4,9 @@
 # (SIGINT) after SSv2 ends, before the judges. Starts the case's processes on the ego's
 # middleware and keeps their logs in $SCENSIM_ATTACHMENT_DIR (README.md):
 #   HPC tier:     hpc_heartbeat.py (frozen with Autoware)
-#   island tier:  command_standin.py (STAND-IN for I1), availability_standin.py (STAND-IN
-#                 for N2's availability), the island's console slice
+#   island tier:  command_standin.py (STAND-IN for I1), mrm_state_standin.py (for I7's
+#                 MrmState), availability_standin.py (for N2's availability), the island's
+#                 console slice
 #   vehicle tier: vehicle_gate.py
 #   test:         injector.py, the HPC-side rosbag, graph.py (the preflight graph check:
 #                 a topic published by both the HPC and the island ends the run in error)
@@ -58,6 +59,7 @@ start injector python3 "$here/injector.py"
 start vehicle_gate python3 "$here/vehicle_gate.py"
 start command_standin python3 "$here/command_standin.py"
 start availability_standin python3 "$here/availability_standin.py"
+start mrm_state_standin python3 "$here/mrm_state_standin.py"
 start hpc_heartbeat python3 "$here/hpc_heartbeat.py"
 
 # shellcheck disable=SC2329 # called by the trap and on a failed graph check

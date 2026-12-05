@@ -76,6 +76,12 @@ no node yet).
   emergency. It stands aside when the island image publishes `/si/command/control_cmd`.
   `/si/command/*` is the island's own name for I1's output (the I1 and I16 contracts), not
   a rename of Autoware's: the stand-in exists because I1 is not ported yet.
+- **The I7 stand-in** (`mrm_state_standin.py`) is island-tier and temporary: with
+  Autoware's mrm_handler off, Autoware's `vehicle_cmd_gate` sends no command until some
+  `MrmState` arrives, so it publishes `/system/fail_safe/mrm_state` as NORMAL, always. It
+  never enters an MRM (that is I7's, and the judges count it missing); the gate arms on
+  its NORMAL. It stands aside
+  when the island image publishes the topic.
 - **The N2 stand-in** (`availability_standin.py`) is island-tier and temporary: with
   Autoware's converter off, it publishes `/system/operation_mode/availability`
   (`autonomous` while the heartbeat is fresh, `stop` and `emergency_stop` always) so that
