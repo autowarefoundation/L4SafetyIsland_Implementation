@@ -1,35 +1,65 @@
-# I7 mrm_handler (Autoware, C++, already ported in the evaluation island):
-# partition P0 (design V1.0 sections 4.1, 9.1; WP0-WP3-SafetyFloor.md
-# section 4). Availability comes from N2 (D1); the MRM request is N3's
-# IslandMode (D16). Calls OperateMrm on I6 (D12), hazard lamps to I1 (E9),
-# MrmState toward the HPC (section 8.2, 10 Hz).
+# I7 mrm_handler (Autoware autoware_universe 0.53.2, C++ port): partition P0
+# (design V1.0 sections 4.1, 9.1; WP0-WP3-SafetyFloor.md section 4).
+# Availability comes from N2 (D1); the MRM request is N3's IslandMode (D16).
+# Calls OperateMrm on I6 (D12), hazard lamps to I1 (E9), MrmState toward the
+# HPC (section 8.2, 10 Hz).
 #
-# call_mrm runs on arrival: the evaluation island's port added that direct
-# path; stock Autoware acts only on its update_rate timer.
+# Every endpoint the node creates is declared: nano-ros sizes the image's
+# pools from this file. The pull-over client and status are N18's slot (D11,
+# WP6); comfortable stop has no operator on the island.
+#
+# call_mrm runs on arrival: the port acts on the input that makes the
+# emergency; stock Autoware acts only on its update_rate timer.
 
 rlm: v0.3.21
 version: 1
 
 nodes:
   mrm_handler:
+    # autoware_mrm_handler's schema states them; its config/ sets them.
+    # Every parameter the node declares: nano-ros sizes the parameter store
+    # from this list.
     params:
+      update_rate: { type: integer }
       timeout_operation_mode_availability: { type: double }
+      timeout_call_mrm_behavior: { type: double }
+      timeout_cancel_mrm_behavior: { type: double }
+      use_emergency_holding: { type: bool }
+      timeout_emergency_recovery: { type: double }
+      use_parking_after_stopped: { type: bool }
+      use_pull_over: { type: bool }
+      use_comfortable_stop: { type: bool }
+      turning_hazard_on.emergency: { type: bool }
+      turning_indicator_on.emergency: { type: bool }
     sub:
       availability:
         # mrm_handler treats the availability as lost once it is older than
-        # this parameter, checked on its own clock.
+        # this parameter, checked on its own clock at the tick.
         max_age: $(param timeout_operation_mode_availability) s
         on_violation:
           on: [omission]
           mechanism: application
           reaction: call_mrm
       island_mode: {}
+      odometry: { state: true }
+      control_mode: { state: true }
+      operation_mode_state: { state: true }
+      gear: { state: true }
       emergency_stop_status: { state: true }
+      comfortable_stop_status: { state: true }
+      pull_over_status: { state: true }
+    # Autoware waits for the reply (timeout_call_mrm_behavior) inside the
+    # tick; nano-ros's wait drives the executor, so the server still runs.
     cli:
-      operate_emergency_stop: {}
+      operate_emergency_stop: { call: async }
+      operate_comfortable_stop: { call: async }
+      operate_pull_over: { call: async }
     pub:
       hazard_lights_cmd: {}
+      turn_indicators_cmd: {}
+      gear_cmd: {}
       mrm_state: {}
+      emergency_holding: {}
     paths:
       call_mrm:
         trigger: { input: [availability, island_mode] }
@@ -41,12 +71,29 @@ nodes:
         # Autoware's update_rate of 10 Hz it would add 100 ms. PROVISIONAL:
         # MrmState is a 10 Hz signal in section 8.2.
         trigger: { timer: { rate: 100Hz } }
-        output: [mrm_state]
+        output:
+          [
+            operate_emergency_stop,
+            hazard_lights_cmd,
+            turn_indicators_cmd,
+            gear_cmd,
+            mrm_state,
+            emergency_holding,
+          ]
 
 topics:
   /system/mrm/emergency_stop/status:
     type: tier4_system_msgs/msg/MrmBehaviorStatus
     sub: [mrm_handler/emergency_stop_status]
+  /system/mrm/comfortable_stop/status:
+    type: tier4_system_msgs/msg/MrmBehaviorStatus
+    external: pub
+    sub: [mrm_handler/comfortable_stop_status]
+  # N18 (WP6) publishes it.
+  /system/mrm/pull_over_manager/status:
+    type: tier4_system_msgs/msg/MrmBehaviorStatus
+    external: pub
+    sub: [mrm_handler/pull_over_status]
   /system/fail_safe/mrm_state:
     type: autoware_adapi_v1_msgs/msg/MrmState
     external: sub
@@ -57,11 +104,47 @@ topics:
   /system/operation_mode/availability:
     type: tier4_system_msgs/msg/OperationModeAvailability
     sub: [mrm_handler/availability]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    sub: [mrm_handler/odometry]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    sub: [mrm_handler/control_mode]
+  # PROVISIONAL: the HPC's operation mode, which no island node forwards yet.
+  /api/operation_mode/state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    external: pub
+    sub: [mrm_handler/operation_mode_state]
+  /si/verified/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    sub: [mrm_handler/gear]
   /system/emergency/hazard_lights_cmd:
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
     pub: [mrm_handler/hazard_lights_cmd]
+  # I1 takes neither yet (E9 names both; WP0-WP3-SafetyFloor.md section 4).
+  /system/emergency/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    external: sub
+    pub: [mrm_handler/turn_indicators_cmd]
+  /system/emergency/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    external: sub
+    pub: [mrm_handler/gear_cmd]
+  /system/emergency_holding:
+    type: tier4_system_msgs/msg/EmergencyHoldingState
+    external: sub
+    pub: [mrm_handler/emergency_holding]
 
 services:
   /system/mrm/emergency_stop/operate:
     type: tier4_system_msgs/srv/OperateMrm
     client: [mrm_handler/operate_emergency_stop]
+  /system/mrm/comfortable_stop/operate:
+    type: tier4_system_msgs/srv/OperateMrm
+    external: server
+    client: [mrm_handler/operate_comfortable_stop]
+  # N18 (WP6) serves it.
+  /system/mrm/pull_over_manager/operate:
+    type: tier4_system_msgs/srv/OperateMrm
+    external: server
+    client: [mrm_handler/operate_pull_over]

@@ -1,0 +1,13 @@
+# Bounds for the strings of ROS 2 message types the island uses but does not
+# own (the ROS 2 base image's), which their .msg files leave unbounded.
+# nano-ros sizes every receive buffer from a bound and refuses a type without
+# one. The island's own types state their bounds in their .msg files
+# (src/autoware_safety_island_msgs/README.md).
+#
+# `inline` is the mode that bounds: a longer string on the wire is refused and
+# counted, never truncated. 64 is generous for the island's frame ids
+# (`base_link`, `map`).
+
+[fields]
+"std_msgs/Header.frame_id" = { cap = 64, mode = "inline" }
+"nav_msgs/Odometry.child_frame_id" = { cap = 64, mode = "inline" }

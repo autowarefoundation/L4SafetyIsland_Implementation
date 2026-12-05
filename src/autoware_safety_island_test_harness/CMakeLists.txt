@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.14)
+project(autoware_safety_island_test_harness)
+
+find_package(ament_cmake_auto REQUIRED)
+ament_auto_find_build_dependencies()
+
+ament_auto_add_library(autoware_safety_island_test_harness STATIC
+  src/mrm_handler_script.cpp
+)
+
+nros_components_register_node(autoware_safety_island_test_harness
+  PLUGIN "autoware::safety_island_test_harness::MrmHandlerScript"
+  EXECUTABLE mrm_handler_script
+  HEADER autoware/safety_island_test_harness/mrm_handler_script.hpp
+)
+
+ament_auto_package()

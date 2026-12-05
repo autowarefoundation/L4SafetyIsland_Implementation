@@ -1,12 +1,27 @@
 <?xml version="1.0"?>
 <launch>
-  <!-- Changed from Autoware's 0.5 s, which gives 540 ms against the 70 ms FTTI
-       (docs/WP0-WP3-SafetyFloor.md section 4, I7; ../safety_floor.expect keeps that case).
-       PROVISIONAL: 0.03 s is three missed 100 Hz availability messages, the heartbeat rule of
-       design V1.0 section 9.2; the plan names no value. It moves to the I7 package's
-       parameter file when the port lands. -->
-  <arg name="timeout_operation_mode_availability" default="0.03"/>
+  <!-- The package's parameter file (autoware_mrm_handler/config/), as Autoware's
+       own launch file takes it. ../safety_floor.expect points it at Autoware's
+       stock values to show the checker refuses them. -->
+  <arg name="mrm_handler_param_file" default="$(dirname)/../../../autoware_mrm_handler/config/mrm_handler.param.yaml"/>
   <node pkg="autoware_mrm_handler" exec="mrm_handler" name="mrm_handler">
-    <param name="timeout_operation_mode_availability" value="$(var timeout_operation_mode_availability)"/>
+    <param from="$(var mrm_handler_param_file)"/>
+    <remap from="~/input/operation_mode_availability" to="/system/operation_mode/availability"/>
+    <remap from="~/input/island_mode" to="/si/internal/island_mode"/>
+    <remap from="~/input/odometry" to="/si/ego/kinematic_state"/>
+    <remap from="~/input/control_mode" to="/vehicle/status/control_mode"/>
+    <remap from="~/input/mrm/pull_over/status" to="/system/mrm/pull_over_manager/status"/>
+    <remap from="~/input/mrm/comfortable_stop/status" to="/system/mrm/comfortable_stop/status"/>
+    <remap from="~/input/mrm/emergency_stop/status" to="/system/mrm/emergency_stop/status"/>
+    <remap from="~/input/api/operation_mode/state" to="/api/operation_mode/state"/>
+    <remap from="~/input/gear" to="/si/verified/gear_cmd"/>
+    <remap from="~/output/gear" to="/system/emergency/gear_cmd"/>
+    <remap from="~/output/turn_indicators" to="/system/emergency/turn_indicators_cmd"/>
+    <remap from="~/output/hazard" to="/system/emergency/hazard_lights_cmd"/>
+    <remap from="~/output/mrm/state" to="/system/fail_safe/mrm_state"/>
+    <remap from="~/output/emergency_holding" to="/system/emergency_holding"/>
+    <remap from="~/output/mrm/pull_over/operate" to="/system/mrm/pull_over_manager/operate"/>
+    <remap from="~/output/mrm/comfortable_stop/operate" to="/system/mrm/comfortable_stop/operate"/>
+    <remap from="~/output/mrm/emergency_stop/operate" to="/system/mrm/emergency_stop/operate"/>
   </node>
 </launch>

@@ -1,7 +1,8 @@
 # Negative cases of safety_floor.launch.xml (scripts/check_contracts.sh):
 # <rule> [launch arguments]
 #
-# Autoware's own timeout_operation_mode_availability, 0.5 s: detection
-# 500 ms + reaction 40 ms = 540 ms against the 70 ms FTTI
+# Autoware's own mrm_handler parameters (autoware_universe 0.53.2,
+# expect/mrm_handler.autoware.param.yaml): timeout_operation_mode_availability
+# 0.5 s gives detection 500 ms + reaction 40 ms = 540 ms against the 70 ms FTTI
 # (docs/WP0-WP3-SafetyFloor.md section 4, I7).
-fault-reaction-time timeout_operation_mode_availability:=0.5
+fault-reaction-time mrm_handler_param_file:=src/autoware_safety_island_bringup/launch/expect/mrm_handler.autoware.param.yaml
