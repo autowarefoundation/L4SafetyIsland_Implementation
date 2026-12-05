@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cspell:ignore zenohd
+# cspell:ignore pids selftest zenohd
 # Self-test of the preflight graph check (graph.py) on a synthetic graph, in the stack
 # image (ROS and Autoware sourced, rmw_zenoh), no stack needed:
 #   docker compose -f ci/runner/compose.yaml run --rm --no-deps local \

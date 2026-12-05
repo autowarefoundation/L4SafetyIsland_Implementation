@@ -1,4 +1,4 @@
-<!-- cspell:ignore caselog mcap rosbag scensim sigstop standin zenoh -->
+<!-- cspell:ignore caselog mcap rosbag scensim selftest sigstop standin zenoh -->
 
 # The HPC-loss case
 
