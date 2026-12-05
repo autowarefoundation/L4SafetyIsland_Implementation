@@ -175,6 +175,12 @@ docker compose -f ci/runner/compose.yaml stop carla      # free the GPU between 
 docker volume rm l4si-integration_l4si-cache             # drop the cached maps
 ```
 
+A job takes CARLA as it finds it: `ci/scripts/sim-ready.sh` loads the suite's town before
+the ego starts, so a CARLA that was restarted (it starts on Town10HD_Opt) or left on
+another town costs one town load, not a failed run. Nothing retries: a run that ends in
+`error` fails the job, and the job log and `readiness.txt` name the step that was not
+ready ([docs/testing/integration.md](../../docs/testing/integration.md), Readiness).
+
 Security notes: a job runs code from this repository with the runner's network access
 and the GPU host's CARLA, so the workflow runs only for same-repository branches, the
 schedule, dispatch and the merge queue, never for a fork's pull request. The runner user

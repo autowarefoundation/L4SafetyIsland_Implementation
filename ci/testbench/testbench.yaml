@@ -14,7 +14,12 @@ pilots:
     kind: autoware
     vehicle: tesla_model3
     autoware_profile: scensim
-    args: { autoware_release: 2.1.0 }
+    # The vehicle agent's settings (config/agent.yaml: how long a reset waits for
+    # localization). {workspace:l4si-testbench} is the staged copy of this directory
+    # (ci/scripts/stack-up.sh, the per-run host settings).
+    args:
+      autoware_release: 2.1.0
+      agent_config: "{workspace:l4si-testbench}/config/agent.yaml"
     # Sourced last: Autoware 2.1.0's Debian configuration, its package fixes and the
     # patched rclcpp (ci/runner/Dockerfile, fixes-build).
     overlays: ["{workspace:l4si-fixes}/install/setup.bash"]
@@ -27,6 +32,11 @@ pilots:
     # wedged composable reloaded (scensim roadmap 096, trap 3).
     container_mode: observable
     play_launch_config: config/play_launch.yaml
+# The scenario's budget from its start to the ego's engage, above the agent relay's
+# reset_timeout (120 s) that bounds the ego's reset, so a slow localization ends the run
+# with the agent's message rather than SSv2's. Seen: engaged 27 to 67 s into a run.
+ssv2:
+  initialize_duration: 150
 # The runs record the ego's key topics (a small rosbag); a passed run keeps its logs
 # only, a failed or broken one keeps everything for the artifact upload.
 logging:

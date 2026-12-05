@@ -4,7 +4,9 @@
 # Bring up the integration stack: CARLA's address checked, the scensim testbench staged
 # and its assets fetched, the zenoh router for the ego, the safety island
 # (L4SI_WITH_ISLAND=1), then scensim's stack in a process group of its own. Returns once
-# the stack is started; `scensim run --wait` waits for it to be ready.
+# the stack is started; sim-ready.sh waits for it and loads the town. The stack names no
+# map: its pilots start on the first run's map, after that town is loaded, so no world
+# load restarts them.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
@@ -13,11 +15,13 @@ rm -rf "$L4SI_STATE" "$L4SI_ARTIFACTS"
 mkdir -p "$L4SI_WORK" "$L4SI_STATE" "$SCENSIM_CONFIG_HOME"
 l4si_env
 
-# scensim user settings for this run: where CARLA and the zenoh router are. CARLA is
-# never started or stopped here.
+# scensim user settings for this run: where CARLA and the zenoh router are, and the
+# staged testbench as a workspace (testbench.yaml's agent_config). CARLA is never started
+# or stopped here.
 cat >"$SCENSIM_CONFIG_HOME/host.yaml" <<YAML
 carla: {host: $CARLA_HOST, port: $CARLA_PORT, start: external}
 zenoh: {router: "$L4SI_ZENOH_ROUTER"}
+workspaces: {l4si-testbench: "$L4SI_TESTBENCH"}
 YAML
 
 log "waiting for CARLA at $CARLA_HOST:$CARLA_PORT (up to ${CARLA_READY_TIMEOUT}s)"
@@ -51,9 +55,9 @@ if [ "$L4SI_WITH_ISLAND" = 1 ]; then
     "$(dirname "$0")/island-up.sh" || die 3 "the safety island did not start"
 fi
 
-log "starting the scensim stack (map $L4SI_MAP, web UI $L4SI_WEB_ADDR)"
+log "starting the scensim stack (web UI $L4SI_WEB_ADDR)"
 setsid play_launch launch --web-addr "$L4SI_WEB_ADDR" \
-    scensim_launch scensim.launch.xml "map:=$L4SI_MAP" \
+    scensim_launch scensim.launch.xml \
     >"$L4SI_STATE/stack.log" 2>&1 </dev/null &
 echo $! >"$L4SI_STATE/stack.pid"
 sleep 5

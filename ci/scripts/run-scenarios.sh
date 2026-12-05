@@ -12,8 +12,9 @@ suite="${1:-suites/smoke.yaml}"
 cd "$L4SI_TESTBENCH" || die 3 "cannot enter $L4SI_TESTBENCH"
 [ -e "$suite" ] || die 3 "no $suite in the testbench"
 
-log "running $suite (the stack has ${L4SI_READY_TIMEOUT}s to become ready)"
-scensim run "$suite" --wait "$L4SI_READY_TIMEOUT" 2>&1 | tee -a "$L4SI_STATE/runs.log"
+log "running $suite (the stack has ${L4SI_READY_TIMEOUT} s to become ready, its pilots ${L4SI_PILOT_TIMEOUT} s)"
+scensim run "$suite" --wait "$L4SI_READY_TIMEOUT" --ready-timeout "$L4SI_PILOT_TIMEOUT" 2>&1 |
+    tee -a "$L4SI_STATE/runs.log"
 code=${PIPESTATUS[0]}
 log "$suite: exit $code"
 exit "$code"

@@ -1,5 +1,5 @@
 # smoke: the stack drives at all. Autoware only, no safety island.
-# Two retries on error: on a CARLA that serves another town, the first run loads Town01
-# and its new episode restarts the ego's vehicle bridge, which ends that run as error.
+# No retry: a run that ends in error is the verdict. ci/scripts/sim-ready.sh loads the
+# town before the pilots start, and the ego's agent bounds its localization
+# (config/agent.yaml).
 scenarios: [scenarios/drive_to_goal.xosc]
-retry: { on: error, times: 2 }

@@ -3,10 +3,11 @@
 # shellcheck disable=SC1091 # lib.sh is sourced by path
 # Gather what the run left into $L4SI_ARTIFACTS: the scensim summary (summary.csv, merged
 # junit.xml), every run directory (result.json, timeline, judges, logs, rosbag where
-# kept), the stack, router and island logs, and the versions that ran. Never fails the
-# job by itself.
+# kept), the stack, router and island logs, the readiness steps' times (readiness.txt)
+# and the versions that ran. Never fails the job by itself.
 set -uo pipefail
-source "$(dirname "$0")/lib.sh"
+here="$(cd "$(dirname "$0")" && pwd)"
+source "$here/lib.sh"
 l4si_env
 
 mkdir -p "$L4SI_ARTIFACTS"
@@ -34,6 +35,14 @@ if [ -d "$L4SI_TESTBENCH" ]; then
     if [ -d "$logs_dir/stacks" ]; then
         cp -r "$logs_dir/stacks" "$L4SI_ARTIFACTS/stacks" 2>/dev/null || true
     fi
+    # Each readiness step's time against its limit: sim-ready.sh's, then the runs'.
+    {
+        cat "$L4SI_STATE/readiness.log" 2>/dev/null
+        for s in "$logs_dir"/stacks/*/; do
+            [ -d "$s" ] && python3 "$here/readiness.py" "$s" config/agent.yaml "$L4SI_PILOT_TIMEOUT"
+        done
+    } >"$L4SI_ARTIFACTS/readiness.txt" 2>&1 || true
+    sed 's/^/[l4si] readiness: /' "$L4SI_ARTIFACTS/readiness.txt" >&2
 fi
 du -sh "$L4SI_ARTIFACTS" 2>/dev/null | sed 's/^/[l4si] artifacts: /' >&2
 exit 0

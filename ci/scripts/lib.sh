@@ -6,11 +6,15 @@
 #                      (default: $L4SI_WORK/artifacts)
 #   L4SI_TESTBENCH_SRC the scensim testbench to run (default: ci/testbench)
 #   CARLA_HOST/PORT    the CARLA server (default: carla:2000, the compose service)
-#   L4SI_READY_TIMEOUT seconds the stack has to become ready (default 1200)
+#   L4SI_READY_TIMEOUT seconds the stack has to become ready, before its pilots start
+#                      (default 300; observed about 5 s)
+#   L4SI_PILOT_TIMEOUT seconds a run waits for its pilots' readiness (default 300;
+#                      observed 26 to 31 s)
 #   L4SI_WITH_ISLAND   1: start the safety island (host build) before the stack
 #   L4SI_ZENOH_ROUTER  the zenoh router the ego connects to (default: tcp/localhost:7447)
 #   L4SI_ZENOH_START   1 (default): start rmw_zenohd here; 0: the router is elsewhere
 #   L4SI_LOGS          scensim's log root, as in its host settings (default: /var/lib/l4si/logs)
+#   L4SI_MAP           the town sim-ready.sh loads before the first run (default Town01)
 #   L4SI_ENV           the environment script (default: /etc/l4si/env.sh, else ci/runner/env.sh)
 #
 # Exit codes, the same as `scensim run`: 0 passed, 1 a scenario failed, 2 the stack
@@ -24,7 +28,9 @@ L4SI_TESTBENCH_SRC="${L4SI_TESTBENCH_SRC:-$L4SI_ROOT/ci/testbench}"
 # The staged copy; its directory name is the testbench's name in scensim's log root.
 L4SI_TESTBENCH="$L4SI_WORK/l4si"
 L4SI_STATE="$L4SI_WORK/state"
-L4SI_READY_TIMEOUT="${L4SI_READY_TIMEOUT:-1200}"
+L4SI_READY_TIMEOUT="${L4SI_READY_TIMEOUT:-300}"
+L4SI_PILOT_TIMEOUT="${L4SI_PILOT_TIMEOUT:-300}"
+L4SI_LOGS="${L4SI_LOGS:-/var/lib/l4si/logs}"
 L4SI_WITH_ISLAND="${L4SI_WITH_ISLAND:-0}"
 L4SI_MAP="${L4SI_MAP:-Town01}"
 L4SI_WEB_ADDR="${L4SI_WEB_ADDR:-127.0.0.1:8080}"
