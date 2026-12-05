@@ -1,0 +1,118 @@
+diff --git a/rclcpp/src/rclcpp/executor.cpp b/rclcpp/src/rclcpp/executor.cpp
+index a406cb6..13b0672 100644
+--- a/rclcpp/src/rclcpp/executor.cpp
++++ b/rclcpp/src/rclcpp/executor.cpp
+@@ -15,7 +15,9 @@
+ #include <algorithm>
+ #include <memory>
+ #include <map>
++#include <mutex>
+ #include <string>
++#include <unordered_map>
+ #include <type_traits>
+ #include <utility>
+ #include <vector>
+@@ -43,6 +45,71 @@ using rclcpp::Executor;
+ using rclcpp::ExecutorOptions;
+ using rclcpp::FutureReturnCode;
+
++namespace
++{
++// ros2/rclcpp#2445: an executor keeps a callback group's notify guard condition in its
++// wait set by raw pointer. When the group is destroyed while another thread waits on that
++// wait set, the guard condition is freed under rcl_wait. Each executor therefore holds a
++// strong reference to every such guard condition until it removes it from its memory
++// strategy. A table outside the class keeps the Executor's layout, and so the ABI, as is.
++using GuardConditionRefs =
++  std::unordered_map<const rclcpp::GuardCondition *, std::shared_ptr<rclcpp::GuardCondition>>;
++
++std::mutex & guard_condition_refs_mutex()
++{
++  static auto * mutex = new std::mutex();
++  return *mutex;
++}
++
++std::unordered_map<const Executor *, GuardConditionRefs> & guard_condition_refs()
++{
++  static auto * refs = new std::unordered_map<const Executor *, GuardConditionRefs>();
++  return *refs;
++}
++
++void hold_guard_condition(
++  const Executor * executor, const std::shared_ptr<rclcpp::GuardCondition> & guard_condition)
++{
++  std::lock_guard<std::mutex> lock(guard_condition_refs_mutex());
++  guard_condition_refs()[executor][guard_condition.get()] = guard_condition;
++}
++
++void release_guard_condition(const Executor * executor, const rclcpp::GuardCondition * guard_condition)
++{
++  std::shared_ptr<rclcpp::GuardCondition> last;
++  {
++    std::lock_guard<std::mutex> lock(guard_condition_refs_mutex());
++    auto & refs = guard_condition_refs();
++    auto it = refs.find(executor);
++    if (it == refs.end()) {
++      return;
++    }
++    auto gc = it->second.find(guard_condition);
++    if (gc != it->second.end()) {
++      last = std::move(gc->second);
++      it->second.erase(gc);
++    }
++    if (it->second.empty()) {
++      refs.erase(it);
++    }
++  }
++}
++
++void release_guard_conditions(const Executor * executor)
++{
++  GuardConditionRefs last;
++  {
++    std::lock_guard<std::mutex> lock(guard_condition_refs_mutex());
++    auto & refs = guard_condition_refs();
++    auto it = refs.find(executor);
++    if (it != refs.end()) {
++      last = std::move(it->second);
++      refs.erase(it);
++    }
++  }
++}
++}  // namespace
++
+ Executor::Executor(const rclcpp::ExecutorOptions & options)
+ : spinning(false),
+   interrupt_guard_condition_(options.context),
+@@ -111,6 +178,7 @@ Executor::~Executor()
+     memory_strategy_->remove_guard_condition(guard_condition);
+   }
+   weak_groups_to_guard_conditions_.clear();
++  release_guard_conditions(this);
+
+   // Finalize the wait set.
+   if (rcl_wait_set_fini(&wait_set_) != RCL_RET_OK) {
+@@ -219,6 +287,7 @@ Executor::add_callback_group_to_map(
+     auto callback_group_guard_condition =
+       group_ptr->get_notify_guard_condition(node_ptr->get_context());
+     weak_groups_to_guard_conditions_[weak_group_ptr] = callback_group_guard_condition.get();
++    hold_guard_condition(this, callback_group_guard_condition);
+     // Add the callback_group's notify condition to the guard condition handles
+     memory_strategy_->add_guard_condition(*callback_group_guard_condition);
+   }
+@@ -305,6 +374,7 @@ Executor::remove_callback_group_from_map(
+     auto iter = weak_groups_to_guard_conditions_.find(weak_group_ptr);
+     if (iter != weak_groups_to_guard_conditions_.end()) {
+       memory_strategy_->remove_guard_condition(iter->second);
++      release_guard_condition(this, iter->second);
+     }
+     weak_groups_to_guard_conditions_.erase(weak_group_ptr);
+
+@@ -731,6 +801,7 @@ Executor::wait_for_work(std::chrono::nanoseconds timeout)
+             auto guard_condition = callback_guard_pair->second;
+             weak_groups_to_guard_conditions_.erase(group_ptr);
+             memory_strategy_->remove_guard_condition(guard_condition);
++            release_guard_condition(this, guard_condition);
+           }
+           weak_groups_to_nodes_.erase(group_ptr);
+         });

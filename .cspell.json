@@ -2,6 +2,7 @@
   "ignorePaths": [
     "**/Cargo.lock",
     "*.html",
+    "ci/runner/patches/*.patch",
     "design/**",
     "slides/**"
   ],
@@ -24,15 +25,22 @@
     "geofence",
     "idents",
     "ifdef",
+    "librclcpp",
     "NETC",
     "NROS",
     "nros",
+    "rclcpp",
     "rclrs",
     "Renesas",
     "requalified",
     "rustdoc",
     "RUSTDOCFLAGS",
+    "SCENSIM",
+    "scensim",
     "tele",
-    "xrce"
+    "testbench",
+    "xrce",
+    "zenoh",
+    "zenohd"
   ]
 }
