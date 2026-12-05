@@ -5,7 +5,7 @@
 # middleware and keeps their logs in $SCENSIM_ATTACHMENT_DIR (README.md):
 #   HPC tier:     hpc_heartbeat.py (frozen with Autoware)
 #   island tier:  command_standin.py (STAND-IN for I1), mrm_standin.py (for I6's and I7's
-#                 idle outputs), availability_standin.py (for N2's availability), the island's
+#                 idle outputs), transition_standin.py (for I17), availability_standin.py (for N2's availability), the island's
 #                 console slice
 #   vehicle tier: vehicle_gate.py
 #   test:         injector.py, the HPC-side rosbag, graph.py (the preflight graph check:
@@ -60,6 +60,7 @@ start vehicle_gate python3 "$here/vehicle_gate.py"
 start command_standin python3 "$here/command_standin.py"
 start availability_standin python3 "$here/availability_standin.py"
 start mrm_standin python3 "$here/mrm_standin.py"
+start transition_standin python3 "$here/transition_standin.py"
 start hpc_heartbeat python3 "$here/hpc_heartbeat.py"
 
 # shellcheck disable=SC2329 # called by the trap and on a failed graph check

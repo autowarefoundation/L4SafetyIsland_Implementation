@@ -62,14 +62,20 @@ def render(run_dir, out):
     elif graph.get("collisions"):
         ok = False
         for c in graph["collisions"]:
+            what = (
+                f"topic {c['topic']} published"
+                if "topic" in c
+                else f"service {c['service']} served"
+            )
             out.append(
-                f"| graph preflight | failed | {cell(c['topic'])} published by the HPC "
+                f"| graph preflight | failed | {cell(what)} by the HPC "
                 f"({cell(', '.join(c['hpc']))}) and the island ({cell(', '.join(c['island']))}) |"
             )
     else:
         out.append(
-            f"| graph preflight | passed | {graph.get('topics')} topics, none published by both "
-            f"the HPC and the island ({cell(', '.join(graph.get('island_nodes', [])))}) |"
+            f"| graph preflight | passed | {graph.get('topics')} topics and "
+            f"{graph.get('services')} services, none published or served by both the HPC and "
+            f"the island ({cell(', '.join(graph.get('island_nodes', [])))}) |"
         )
     timeline = load(os.path.join(run_dir, "attachments", "case", "timeline.json"))
     if timeline:

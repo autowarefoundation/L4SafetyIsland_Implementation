@@ -26,14 +26,18 @@ Only the island's outputs reach the car:
                                   \-> island image (nros) --/system/fail_safe/mrm_state, /si/internal/island_mode--> vehicle gate
 ```
 
-The island keeps Autoware's topic names for what it owns, so the two graphs must publish
-disjoint topics: Autoware's own copies of those nodes are off (below), and a preflight
-check ends a run in error when a topic has publishers on both sides.
+The island keeps Autoware's topic and service names for what it owns, so the two graphs
+must publish and serve disjoint names: Autoware's own copies of those nodes are off
+(below), and a preflight check ends a run in error when a topic has publishers, or a
+service servers, on both sides.
 
 ## Autoware nodes left off
 
-The island's ports are plan I1 to I20 (`docs/PLAN-S32Z2.md` section 1.2) and N2's
-availability. In the testbench's Autoware, a port whose Autoware copy runs and publishes a
+The island's ports are plan I1 to I20 (`docs/PLAN-S32Z2.md` section 1.2), N2's
+availability, and I17 (`autoware_operation_mode_transition_manager`), which the design
+lists (design V1.0 section 4.1, the legacy path beside I18) and the operator assigned to
+the island on 2026-12-05. The plan's table has no I17 row yet: that gap is the
+operator's to close, not this testbench's. In the testbench's Autoware, a port whose Autoware copy runs and publishes a
 topic an island node publishes (the contracts under
 `src/autoware_safety_island_bringup/launch/nodes/`) is not started. Autoware 2.1's
 launch has no switch for these; the pilot's `l4si_exclude` argument becomes play_launch's
@@ -41,11 +45,12 @@ launch has no switch for these; the pilot's `l4si_exclude` argument becomes play
 converter has no name in its launch file, so it is selected by its executable
 (`exec:converter_node`); a selector that matches nothing stops the pilot.
 
-| Autoware node                            | Plan | Island outputs it would collide on                                                       |
-| ---------------------------------------- | ---- | ---------------------------------------------------------------------------------------- |
-| `/system/mrm_handler`                    | I7   | `/system/fail_safe/mrm_state`, `/system/emergency/hazard_lights_cmd`                     |
-| `/system/mrm_emergency_stop_operator`    | I6   | `/system/emergency/control_cmd`, `/system/mrm/emergency_stop/status` (and its `operate`) |
-| `/system/converter` (diagnostic graph's) | N2   | `/system/operation_mode/availability`                                                    |
+| Autoware node                                         | Plan | Island outputs it would collide on                                                                                                                                |
+| ----------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/system/mrm_handler`                                 | I7   | `/system/fail_safe/mrm_state`, `/system/emergency/hazard_lights_cmd`                                                                                              |
+| `/system/mrm_emergency_stop_operator`                 | I6   | `/system/emergency/control_cmd`, `/system/mrm/emergency_stop/status` (and its `operate`)                                                                          |
+| `/system/converter` (diagnostic graph's)              | N2   | `/system/operation_mode/availability`                                                                                                                             |
+| `/control/autoware_operation_mode_transition_manager` | I17  | `/system/operation_mode/state`, `/autoware/engage`, `/control/gate_mode_cmd`; serves `/system/operation_mode/change_operation_mode` and `change_autoware_control` |
 
 Left running, with no collision: I1 to I3 (Autoware 2.1 starts its control command gate
 only with `use_control_command_gate`, off), I5 (not started by 2.1), I8
@@ -54,7 +59,8 @@ I1 takes as its input), I13 (not started), I14 `shift_decider`, I15 (not started
 simulator is the vehicle interface), I16 (the CARLA bridge, the simulated car), I19
 `autonomous_emergency_braking`, I20 `collision_detector`: the island versions of these
 publish under `/si/` or have no contract yet. When their contracts name an Autoware topic,
-they join the table. The plan lists no I17 or I18.
+they join the table. I18 (`vehicle_cmd_gate`, the design's legacy alternative to I1) stays
+on the HPC: I1 is the island's gate.
 
 Not off, and why: Autoware's `vehicle_cmd_gate` and the ADAPI still subscribe to the topics
 above; with their publishers off they see the island's (or nothing, where the island has
@@ -84,6 +90,18 @@ no node yet).
   `/system/emergency/control_cmd`, which Autoware applies only in an MRM. It never enters
   an MRM (that is I6's and I7's, and the judges count it missing); the gate arms on its
   NORMAL. Each topic is left alone when the island image publishes it.
+- **The I17 stand-in** (`transition_standin.py`) is island-tier and temporary: with
+  Autoware's transition manager off, nothing would serve the engage path. scensim's agent
+  asks the ADAPI for AUTONOMOUS; the ADAPI calls
+  `/system/operation_mode/change_operation_mode`, which the stand-in serves: STOP always,
+  AUTONOMOUS when the island's availability offers it (it then asks the car for AUTONOMOUS
+  on `/control/control_mode_request`), LOCAL and REMOTE refused. It publishes
+  `/system/operation_mode/state` (in transition until the car reports AUTONOMOUS),
+  `/autoware/engage` (true in AUTONOMOUS) and `/control/gate_mode_cmd` (AUTO), which
+  Autoware's `vehicle_cmd_gate` drives on, and serves `change_autoware_control`. Like
+  Autoware's manager it keeps AUTONOMOUS when the availability drops (stopping is the
+  MRM's job); it has none of Autoware's engage checks (trajectory deviation, a stable
+  command). It stands aside when the island image publishes the state.
 - **The N2 stand-in** (`availability_standin.py`) is island-tier and temporary: with
   Autoware's converter off, it publishes `/system/operation_mode/availability`
   (`autonomous` while the heartbeat is fresh, `stop` and `emergency_stop` always) so that
@@ -146,7 +164,10 @@ listed by `island-up.sh` before the stack starts, and the island stand-ins), the
 (every other node, Autoware's and the HPC heartbeat), or neither (the CARLA bridge,
 scensim's agent, the gate and the test's tools). A topic with publishers on both the HPC
 and the island side ends the run in error (the attachment exits 1), naming the topic and
-both publishers in `graph_check.json` and on the run page. Services are not checked.
+both publishers in `graph_check.json` and on the run page. Services are checked the same
+way by their servers (parameter services left out); a client on the other side is the
+interface, not a collision. `graph_selftest.sh` checks the check on a synthetic graph (a topic
+and a service on both sides fail it; an HPC client of an island service passes).
 
 `report.py` turns the artifacts into the run page (`report.md`, the job summary): one
 verdict table and one timeline per run. `scenario.sh` exits 1 when scensim passed the run

@@ -9,10 +9,11 @@ Every node of the ego's graph is put on one side:
   vehicle gate, the injector, the recorder, ROS tools);
 - hpc: every other node (Autoware, and the HPC heartbeat stand-in).
 
-A topic published from both the HPC and the island fails the check: the island keeps
+A topic published from both the HPC and the island fails the check, and so does a service
+served from both (a client on the other side is the interface, not a collision): the island keeps
 Autoware's topic names for what it owns, so Autoware's own copy of that node must be off
 (testbench.yaml, l4si_exclude). The check writes graph_check.json (the verdict and each
-collision with both sides' publishers) and island_graph.json (the publishers of the
+collision with both sides' publishers or servers) and island_graph.json (the publishers of the
 island's topics, for the judges), and exits 1 on a collision, which ends the run in error
 (the attachment is required).
 """
@@ -25,7 +26,12 @@ import time
 import rclpy
 from rclpy.node import Node
 
-ISLAND_STAND_INS = {"l4si_i1_standin", "l4si_mrm_standin", "l4si_n2_standin"}
+ISLAND_STAND_INS = {
+    "l4si_i1_standin",
+    "l4si_i17_standin",
+    "l4si_mrm_standin",
+    "l4si_n2_standin",
+}
 HPC_STAND_INS = {"l4si_hpc_heartbeat"}
 OTHER = {
     "acb_bridge",
@@ -62,8 +68,11 @@ def island_nodes():
 
 
 def side(info, island):
-    name = info.node_name
-    if fqn(info) in island or name in ISLAND_STAND_INS:
+    return side_of(fqn(info), info.node_name, island)
+
+
+def side_of(owner, name, island):
+    if owner in island or name in ISLAND_STAND_INS:
         return "island"
     if name in HPC_STAND_INS:
         return "hpc"
@@ -97,6 +106,29 @@ def main():
                     "island": sorted(by_side["island"]),
                 }
             )
+    services = {}
+    for name, ns in node.get_node_names_and_namespaces():
+        owner = f"{ns.rstrip('/')}/{name}"
+        try:
+            served = node.get_service_names_and_types_by_node(name, ns)
+        except Exception:  # the node left the graph meanwhile
+            continue
+        for service, types in served:
+            if any(t.startswith("rcl_interfaces/srv/") for t in types):
+                continue
+            services.setdefault(service, set()).add((owner, name))
+    for service in sorted(services):
+        by_side = {}
+        for owner, name in services[service]:
+            by_side.setdefault(side_of(owner, name, island), set()).add(owner)
+        if "hpc" in by_side and "island" in by_side:
+            collisions.append(
+                {
+                    "service": service,
+                    "hpc": sorted(by_side["hpc"]),
+                    "island": sorted(by_side["island"]),
+                }
+            )
     publishers = {t: [fqn(i) for i in node.get_publishers_info_by_topic(t)] for t in ISLAND_TOPICS}
     out = os.environ.get("SCENSIM_ATTACHMENT_DIR", ".")
     with open(os.path.join(out, "island_graph.json"), "w") as fh:
@@ -108,6 +140,7 @@ def main():
                 "verdict": verdict,
                 "t_wall": time.time(),
                 "topics": len(topics),
+                "services": len(services),
                 "island_nodes": sorted(island | {f"/{n}" for n in ISLAND_STAND_INS}),
                 "collisions": collisions,
             },
@@ -115,8 +148,9 @@ def main():
             indent=1,
         )
     for c in collisions:
+        what = f"topic {c['topic']} published" if "topic" in c else f"service {c['service']} served"
         print(
-            f"graph check: {c['topic']} published by the HPC ({', '.join(c['hpc'])}) "
+            f"graph check: {what} by the HPC ({', '.join(c['hpc'])}) "
             f"and the island ({', '.join(c['island'])})",
             file=sys.stderr,
         )
