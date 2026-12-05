@@ -1,4 +1,8 @@
 <?xml version="1.0"?>
 <launch>
-  <node pkg="autoware_si_state_machine" exec="si_state_machine" name="si_state_machine"/>
+  <!-- Design branch: least_cost or maximum_safety (ARCHITECTURE.md section 2). -->
+  <arg name="branch" default="least_cost"/>
+  <node pkg="autoware_si_state_machine" exec="si_state_machine" name="si_state_machine">
+    <param from="$(dirname)/../../config/$(var branch)/si_state_machine.param.yaml"/>
+  </node>
 </launch>

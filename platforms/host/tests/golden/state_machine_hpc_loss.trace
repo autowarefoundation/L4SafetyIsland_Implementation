@@ -1,0 +1,13 @@
+# N8 -> N3, D1 HPC loss (WP0-WP3-SafetyFloor.md section 5) with the B2 and B3
+# guards stubbed false: HPC_LIVENESS_LOST takes the bounded stop on the
+# cycle it is reported (MRM_PREPARE), executes it until standstill, and
+# secures it in SAFE_STOP. No LANE_KEEP_HOLD.
+    0.000 N3 mode SELF_TEST fault NONE
+   10.000 N3 mode STANDBY fault NONE
+   20.000 N3 mode ADS_ACTIVE fault NONE
+  100.000 N2 fault HPC_LIVENESS_LOST
+  100.000 N3 mode MRM_PREPARE fault HPC_LIVENESS_LOST
+  110.000 N3 mode MRM_EXECUTE fault HPC_LIVENESS_LOST
+  400.000 I16 standstill=true
+  400.000 N3 mode MRM_COMPLETE fault HPC_LIVENESS_LOST
+  410.000 N3 mode SAFE_STOP fault HPC_LIVENESS_LOST
