@@ -261,11 +261,18 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-
 
 # cspell:ignore mktemp pico
 # The island images' build inputs that `nros build` does not fetch: the pinned Corrosion
-# and the zenoh-pico source. HOST_UID remaps aw without a chown, so the stores stay
+# and the zenoh-pico source (the host image), the FreeRTOS POSIX board's sources (the
+# emulator tier's host_freertos) and ninja, which a cross image's entity census needs on
+# PATH (unzip unpacks it). HOST_UID remaps aw without a chown, so the stores stay
 # writable for whichever uid aw ends up with (cargo's registry, nros's SDK store).
-RUN cd "$(mktemp -d)" \
+RUN apt-get update && apt-get install -y --no-install-recommends unzip \
+    && rm -rf /var/lib/apt/lists/* \
+    && cd "$(mktemp -d)" \
     && nros setup --tool corrosion \
     && nros setup --source zenoh-pico \
+    && nros setup freertos-posix \
+    && nros setup --tool ninja \
+    && ln -s /opt/nros/sdk/ninja/*/bin/ninja /usr/local/bin/ninja \
     && chmod -R a+rwX /opt/nros /opt/rust/cargo
 
 # scensim's host settings: Autoware at /opt/autoware, CARLA served by its own container

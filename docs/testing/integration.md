@@ -274,6 +274,6 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
   nros12): the HPC-loss case's island judges report "not available" until N2, N3, N8, I6,
   I7 and I1 are in it, and an I1 stand-in carries Autoware's commands to the car
   meanwhile (ci/testbench-island/case/README.md).
-- The island's ready line is polled from its console (`session open`); nros13's
+- The island's ready line is polled from its console (`L4SI_ISLAND_READY`); nros13's
   `nros run --ready-expect` replaces that.
 - The board (`l4si-hil`) is reserved, not wired.

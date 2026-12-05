@@ -1,4 +1,4 @@
-<!-- cspell:ignore carlasim cuda ipfrag jitconfig rmem scensim zenoh zenohd -->
+<!-- cspell:ignore carlasim cuda ipfrag jitconfig pico rmem scensim zenoh zenohd -->
 
 # Integration runner
 
@@ -37,10 +37,10 @@ for everything L4 uses; 2.1.0 is the release the lab's MRM scenarios pass on.
 
 One Dockerfile, two images built from it:
 
-| Image            | Base                                                                  | Adds                                                                                                                                                                                                               | Size        |
-| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
-| `l4si-ci-stack`  | `ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0` (runtime) | scensim (built in `universe-devel-humble-2.1.0` for one CARLA version, copied to `/opt/scensim-ws/install`), its runtime deps, `rmw_zenoh_cpp`, play_launch, Rust (the repository's channel), just, the `nros` CLI | about 10 GB |
-| `l4si-ci-runner` | `l4si-ci-stack`                                                       | the Actions runner (pinned version and checksum), its entrypoint; no sudo                                                                                                                                          | + 0.8 GB    |
+| Image            | Base                                                                  | Adds                                                                                                                                                                                                                                                                                                               | Size        |
+| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| `l4si-ci-stack`  | `ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0` (runtime) | scensim (built in `universe-devel-humble-2.1.0` for one CARLA version, copied to `/opt/scensim-ws/install`), its runtime deps, `rmw_zenoh_cpp`, play_launch, Rust (the repository's channel), just, the `nros` CLI with the island images' build inputs (Corrosion, zenoh-pico, the FreeRTOS POSIX sources, ninja) | about 10 GB |
+| `l4si-ci-runner` | `l4si-ci-stack`                                                       | the Actions runner (pinned version and checksum), its entrypoint; no sudo                                                                                                                                                                                                                                          | + 0.8 GB    |
 
 Why a base and a layer rather than one image: the `stack` image is everything a run
 needs and holds no runner and no credentials, so a developer runs the same scripts in it

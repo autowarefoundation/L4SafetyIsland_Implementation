@@ -15,8 +15,10 @@
 #                       external        an island another repository builds: it brings its
 #                                       own L4SI_ISLAND_CMD (and L4SI_ISLAND_BUILD, if any)
 #   L4SI_ISLAND_IMAGE   the image of system.toml (default: host, host_freertos)
-#   L4SI_ISLAND_READY   the console line that says the image is up (default: nano-ros's
-#                       `session open`)
+#   L4SI_ISLAND_BRINGUP its bringup package (default: autoware_safety_island_bringup)
+#   L4SI_ISLAND_READY   an extended regular expression for the console line that says the
+#                       image is up (default: nano-ros's `session open` (Linux) or its
+#                       executor's first spin (FreeRTOS POSIX, which logs no session line))
 #   L4SI_ISLAND_READY_TIMEOUT  seconds to wait for it (default 120)
 #
 # The island runs in the background and is stopped by island-down.sh (SIGINT to its process
@@ -28,14 +30,21 @@ source "$(dirname "$0")/lib.sh"
 l4si_env
 
 target="${L4SI_ISLAND_TARGET:-host}"
-ready="${L4SI_ISLAND_READY:-session open}"
+ready="${L4SI_ISLAND_READY:-session open|claimed at first spin}"
 ready_timeout="${L4SI_ISLAND_READY_TIMEOUT:-120}"
 nros_bin="${L4SI_NROS:-nros}"
 
 case "$target" in
 host | emulator)
-    if [ "$target" = host ]; then image="${L4SI_ISLAND_IMAGE:-host}"; else image="${L4SI_ISLAND_IMAGE:-host_freertos}"; fi
-    build="$nros_bin build $image"
+    bringup="${L4SI_ISLAND_BRINGUP:-autoware_safety_island_bringup}"
+    if [ "$target" = host ]; then
+        image="${L4SI_ISLAND_IMAGE:-host}"
+        build="$nros_bin build $image"
+    else
+        # A cross image needs a census of its launch, taken from the native build.
+        image="${L4SI_ISLAND_IMAGE:-host_freertos}"
+        build="$nros_bin configure --census $bringup:$image && $nros_bin build $image"
+    fi
     cmd="$nros_bin run $image --router $L4SI_ZENOH_ROUTER"
     ;;
 board | hil)
@@ -67,7 +76,7 @@ log "starting the island: $cmd ($RMW_IMPLEMENTATION, ROS_DOMAIN_ID=$ROS_DOMAIN_I
 echo $! >"$L4SI_STATE/island.pid"
 
 t=0
-until grep -qF -- "$ready" "$L4SI_STATE/island.log" 2>/dev/null; do
+until grep -qE -- "$ready" "$L4SI_STATE/island.log" 2>/dev/null; do
     if ! kill -0 "$(cat "$L4SI_STATE/island.pid")" 2>/dev/null; then
         tail -n 40 "$L4SI_STATE/island.log" >&2
         die 3 "the island exited before its ready line ($ready)"
