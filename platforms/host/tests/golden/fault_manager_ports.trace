@@ -1,0 +1,37 @@
+# N8 si_fault_manager, all eleven source ports scripted (issue #30).
+# 10-70 ms: the six ports with no producer yet report; each is refused and
+# the verdict stays NONE. From 100 ms the connected ones report, least severe
+# first: E2E_VERIFY_FAIL is recorded only, TIME_BASE_INVALID degrades,
+# HPC_LIVENESS_LOST and then the FSI line (same severity, higher priority)
+# take authority, ACTUATOR_NOT_TRACKING is B4. SENSING_BLACKOUT at 160 ms is
+# recorded; the B4 verdict keeps the earlier code of equal severity.
+   10.000 N16 fault SENSING_BLACKOUT
+   10.000 N8 refused SENSING_BLACKOUT from N16 unconnected
+   20.000 I19 fault ACTUATOR_NOT_TRACKING
+   20.000 N8 refused ACTUATOR_NOT_TRACKING from I19 unconnected
+   30.000 I20 fault ACTUATOR_NOT_TRACKING
+   30.000 N8 refused ACTUATOR_NOT_TRACKING from I20 unconnected
+   40.000 N5 fault SENSING_BLACKOUT
+   40.000 N8 refused SENSING_BLACKOUT from N5 unconnected
+   50.000 I8 fault HPC_COMMAND_INVALID
+   50.000 N8 refused HPC_COMMAND_INVALID from I8 unconnected
+   60.000 N21/N23 fault FSI_SOC_ERROR
+   60.000 N8 refused FSI_SOC_ERROR from N21/N23 unconnected
+   70.000 N21/N23 fault SENSING_BLACKOUT
+   70.000 N8 refused SENSING_BLACKOUT from N21/N23 unconnected
+  100.000 N1 fault E2E_VERIFY_FAIL
+  100.000 N8 dtc E2E_VERIFY_FAIL cycles=1 alive=[]
+  110.000 N1 fault TIME_BASE_INVALID
+  110.000 N8 dtc TIME_BASE_INVALID cycles=1 alive=[]
+  110.000 N8 verdict DEGRADE TIME_BASE_INVALID
+  120.000 N2 fault HPC_LIVENESS_LOST
+  120.000 N8 dtc HPC_LIVENESS_LOST cycles=1 alive=[]
+  120.000 N8 verdict HPC_LOST HPC_LIVENESS_LOST
+  130.000 FSI soc_error=true
+  130.000 N8 dtc FSI_SOC_ERROR cycles=1 alive=[]
+  130.000 N8 verdict HPC_LOST FSI_SOC_ERROR
+  150.000 N9 fault ACTUATOR_NOT_TRACKING
+  150.000 N8 dtc ACTUATOR_NOT_TRACKING cycles=1 alive=[]
+  150.000 N8 verdict BLACKOUT ACTUATOR_NOT_TRACKING
+  160.000 N17 fault SENSING_BLACKOUT
+  160.000 N8 dtc SENSING_BLACKOUT cycles=1 alive=[]

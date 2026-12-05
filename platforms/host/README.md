@@ -7,6 +7,8 @@
 ## Contents
 
 - `HostClock`: `si_hal::Clock` on `std::time`.
+- `FileDtcStore`: `si_core::DtcStore` on a file, the host's stand-in for
+  the non-volatile memory `N8` keeps its DTCs in.
 - `harness`: the WP0 test harness (WP0-WP3-SafetyFloor.md section 1.2):
   - `Publisher`: a periodic stream whose payload is a function of the frame
     counter and the send time, with faults injected for a time window:
@@ -33,7 +35,8 @@
   (stop, freeze, corrupt) against a placeholder heartbeat watch with golden
   traces; `tests/scripted_inputs.rs` scripts every WP2 input;
   `tests/fault_code_table.rs` checks `si_core::FaultCode` against
-  `FaultEvent.msg`.
+  `FaultEvent.msg`; `tests/fault_manager.rs` scripts every source port of
+  `N8` and persists its DTCs across restarts.
 
 ## Writing a node test with the harness
 
