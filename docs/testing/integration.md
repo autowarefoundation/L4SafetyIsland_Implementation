@@ -98,10 +98,10 @@ from the smoke runs on the development host (2026-12-04 and 05).
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------ |
 | CARLA answers                | `stack-up.sh`                                                                                                                                       | `CARLA_READY_TIMEOUT`, 300 s                                                        | at once                  |
 | the stack ready              | `sim-ready.sh`: the keeper's state `ready` (CARLA answers, the bridge serves SSv2 once its world server owns CARLA)                                 | `L4SI_READY_TIMEOUT`, 300 s                                                         | about 5 s                |
-| the town loaded              | `sim-ready.sh`: the bridge's `load_map` for `L4SI_MAP` (scensim's `preload_map`, as the keeper does on a map switch); CARLA's answer names the town | scensim's 10 s for the service, 120 s for the load                                  | see Status               |
+| the town loaded              | `sim-ready.sh`: the bridge's `load_map` for `L4SI_MAP` (scensim's `preload_map`, as the keeper does on a map switch); CARLA's answer names the town | scensim's 10 s for the service, 120 s for the load                                  | 10.2 s from Town10HD_Opt |
 | the town read back           | `sim-ready.sh`: a second load must find it in place (`episode ... kept`)                                                                            | the same                                                                            | under 1 s                |
 | the pilots ready             | `scensim run`: the first run starts the pilots on the loaded town, then waits for them                                                              | `L4SI_PILOT_TIMEOUT`, 300 s                                                         | 26 to 36 s               |
-| the ego localized at a reset | scensim's vehicle agent: Autoware's own GNSS initialization waited out, then the agent's own                                                        | `align_wait` 90 s (`ci/testbench/config/agent.yaml`) inside the relay's 120 s reset | NDT align 17.9 to 76.4 s |
+| the ego localized at a reset | scensim's vehicle agent: Autoware's own GNSS initialization waited out, then the agent's own                                                        | `align_wait` 90 s (`ci/testbench/config/agent.yaml`) inside the relay's 120 s reset | NDT align 13.3 to 76.4 s |
 | the ego engaged              | SSv2                                                                                                                                                | `ssv2.initialize_duration`, 150 s (`testbench.yaml`)                                | 27 to 67 s               |
 
 The stack names no map (`stack-up.sh`): its pilots start on the first run's map, after
@@ -209,6 +209,13 @@ suite's retry on `error`: the first run after CARLA started loaded Town01_Opt, w
 episode restarts the ego's vehicle bridge; in another, the ego's localization stayed
 initializing through a reset.
 
+With `sim-ready.sh`, no retry, `align_wait` 90 s (2026-12-05, the same host, a load
+average of about 40 on 20 threads), the smoke suite passed four times in a row, each on
+its first run: once after a CARLA restart (CARLA on Town10HD_Opt; Town01 loaded in
+10.2 s before the pilots started), then three times on the loaded town. Pilots ready in
+31 to 36 s, the ego localized 21 to 35 s into its reset, Autoware's first NDT align 13.3
+to 25.4 s.
+
 Without the overlay, Autoware 2.1.0 did not pass: `pose_instability_detector` exited
 ("cannot store a negative time point in rclcpp::Time"), `map_based_prediction` exited
 on parameters missing from the image's configuration, and `behavior_planning_container`
@@ -241,7 +248,7 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
   (`L4SI_PLAY_LAUNCH_PARSER`, `ci/runner/play_launch-wrapper.sh`); drop it once
   play_launch handles 2.x.
 - **Autoware's first NDT align is slow on a loaded host.** The automatic GNSS
-  initialization's align at the first reset took 17.9 to 76.4 s on the shared development
+  initialization's align at the first reset took 13.3 to 76.4 s on the shared development
   host, the agent's own aligns after it 5 to 13 s; `align_wait` (90 s) bounds it. Watch
   `readiness.txt` for `NEAR LIMIT`.
 - **zenoh start-up.** Many zenoh sessions joining at once can wedge a composable; the
