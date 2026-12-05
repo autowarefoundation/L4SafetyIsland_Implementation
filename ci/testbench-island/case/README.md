@@ -37,7 +37,9 @@ availability. In the testbench's Autoware, a port whose Autoware copy runs and p
 topic an island node publishes (the contracts under
 `src/autoware_safety_island_bringup/launch/nodes/`) is not started. Autoware 2.1's
 launch has no switch for these; the pilot's `l4si_exclude` argument becomes play_launch's
-`--exclude` (`ci/runner/play_launch-wrapper.sh`), and Autoware itself is unchanged.
+`--exclude` (`ci/runner/play_launch-wrapper.sh`), and Autoware itself is unchanged. The
+converter has no name in its launch file, so it is selected by its executable
+(`exec:converter_node`); a selector that matches nothing stops the pilot.
 
 | Autoware node                            | Plan | Island outputs it would collide on                                                       |
 | ---------------------------------------- | ---- | ---------------------------------------------------------------------------------------- |

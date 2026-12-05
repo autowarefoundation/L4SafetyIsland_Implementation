@@ -37,7 +37,7 @@ pilots:
       # graph's availability converter (N2: /system/operation_mode/availability). Autoware's
       # launch has no switch for them; ci/runner/play_launch-wrapper.sh turns this argument
       # into play_launch --exclude.
-      l4si_exclude: node:/system/mrm_handler,node:/system/mrm_emergency_stop_operator,node:/system/converter
+      l4si_exclude: node:/system/mrm_handler,node:/system/mrm_emergency_stop_operator,exec:converter_node
     overlays: ["{workspace:l4si-fixes}/install/setup.bash"]
     rmw: zenoh
     domain: 0
