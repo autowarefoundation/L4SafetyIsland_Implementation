@@ -20,6 +20,7 @@ export L4SI_ISLAND_TARGET="${L4SI_ISLAND_TARGET:-host}"
 export L4SI_MSGS_WS="$L4SI_WORK/msgs-ws"
 export L4SI_FAULT_TRIGGER="$L4SI_TESTBENCH/case/trigger.sh"
 export L4SI_ISLAND_LOG="$L4SI_STATE/island.log"
+export L4SI_ISLAND_NODES="$L4SI_STATE/island_nodes.txt"
 
 mkdir -p "$L4SI_MSGS_WS"
 log "building autoware_safety_island_msgs for the case's processes ($L4SI_MSGS_WS)"

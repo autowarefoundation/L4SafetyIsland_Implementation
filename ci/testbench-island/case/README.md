@@ -20,23 +20,64 @@ The workflow is `.github/workflows/scenario.yaml` (dispatch input `island`).
 Only the island's outputs reach the car:
 
 ```text
- HPC tier (frozen at t0)          island tier                       vehicle tier
- Autoware --/control/command/*--> I1 STAND-IN ----/si/command/*--> vehicle gate --/vehicle/arbiter/*--> CARLA bridge
- hpc_heartbeat --/si/in/heartbeat--> island image (nros)  --/si/internal/island_mode--^
+ HPC tier (frozen at t0)              island tier                          vehicle tier
+ Autoware --/control/command/*-----> I1 STAND-IN --/si/command/*--------> vehicle gate --/vehicle/arbiter/*--> CARLA bridge
+ hpc_heartbeat --/si/in/heartbeat--> N2 STAND-IN --/system/operation_mode/availability--> Autoware
+                                  \-> island image (nros) --/system/fail_safe/mrm_state, /si/internal/island_mode--> vehicle gate
 ```
+
+The island keeps Autoware's topic names for what it owns, so the two graphs must publish
+disjoint topics: Autoware's own copies of those nodes are off (below), and a preflight
+check ends a run in error when a topic has publishers on both sides.
+
+## Autoware nodes left off
+
+The island's ports are plan I1 to I20 (`docs/PLAN-S32Z2.md` section 1.2) and N2's
+availability. In the testbench's Autoware, a port whose Autoware copy runs and publishes a
+topic an island node publishes (the contracts under
+`src/autoware_safety_island_bringup/launch/nodes/`) is not started. Autoware 2.1's
+launch has no switch for these; the pilot's `l4si_exclude` argument becomes play_launch's
+`--exclude` (`ci/runner/play_launch-wrapper.sh`), and Autoware itself is unchanged.
+
+| Autoware node                            | Plan | Island outputs it would collide on                                                       |
+| ---------------------------------------- | ---- | ---------------------------------------------------------------------------------------- |
+| `/system/mrm_handler`                    | I7   | `/system/fail_safe/mrm_state`, `/system/emergency/hazard_lights_cmd`                     |
+| `/system/mrm_emergency_stop_operator`    | I6   | `/system/emergency/control_cmd`, `/system/mrm/emergency_stop/status` (and its `operate`) |
+| `/system/converter` (diagnostic graph's) | N2   | `/system/operation_mode/availability`                                                    |
+
+Left running, with no collision: I1 to I3 (Autoware 2.1 starts its control command gate
+only with `use_control_command_gate`, off), I5 (not started by 2.1), I8
+`control_validator`, I9 to I12 the trajectory follower (the HPC's nominal command, which
+I1 takes as its input), I13 (not started), I14 `shift_decider`, I15 (not started: the
+simulator is the vehicle interface), I16 (the CARLA bridge, the simulated car), I19
+`autonomous_emergency_braking`, I20 `collision_detector`: the island versions of these
+publish under `/si/` or have no contract yet. When their contracts name an Autoware topic,
+they join the table. The plan lists no I17 or I18.
+
+Not off, and why: Autoware's `vehicle_cmd_gate` and the ADAPI still subscribe to the topics
+above; with their publishers off they see the island's (or nothing, where the island has
+no node yet).
 
 - **The CARLA bridge** takes `/vehicle/arbiter/{control,gear,turn_indicators,hazard_lights}_cmd`
   (`launch/ego.launch.xml` remaps its inputs by node name; no Autoware node is remapped).
 - **The vehicle gate** (`vehicle_gate.py`) is the car's input and the only publisher there.
-  It reads island topics only (`/si/command/*`, `/si/internal/island_mode`) and the car's
-  status, never Autoware's `/control/command/*`. It arms once the car is AUTONOMOUS and the
-  island ADS_ACTIVE, both held 3 s; armed, an island MRM mode latches it (island command
-  restamped, hazards on, gear PARK at MRM_COMPLETE). With no island command for 1 s the
+  It reads island outputs only (`/si/command/*`; I7's `/system/fail_safe/mrm_state`, an
+  island topic now that Autoware's mrm_handler is off; N3's `/si/internal/island_mode`) and
+  the car's status, never Autoware's `/control/command/*`. It arms once the car is
+  AUTONOMOUS and the island NORMAL (or ADS_ACTIVE), both held 3 s; armed, an island
+  emergency latches it (island command restamped, hazards on, gear PARK at MRM_SUCCEEDED or
+  MRM_COMPLETE). With no island command for 1 s the
   bridge brakes by itself at 2.5 m/s^2 (RFC 5.3, the last resort).
 - **The I1 stand-in** (`command_standin.py`) is island-tier and temporary: it forwards
   Autoware's `/control/command/*` to `/si/command/*` unchanged, the nominal half of
   `control_command_gate` (plan I1) and nothing else: no source selection, stop or
   emergency. It stands aside when the island image publishes `/si/command/control_cmd`.
+  `/si/command/*` is the island's own name for I1's output (the I1 and I16 contracts), not
+  a rename of Autoware's: the stand-in exists because I1 is not ported yet.
+- **The N2 stand-in** (`availability_standin.py`) is island-tier and temporary: with
+  Autoware's converter off, it publishes `/system/operation_mode/availability`
+  (`autonomous` while the heartbeat is fresh, `stop` and `emergency_stop` always) so that
+  Autoware can engage. It stands aside when the island image publishes the topic.
 - **The HPC heartbeat** (`hpc_heartbeat.py`) stands in for the HPC's heartbeat node (design
   H7): `HpcHeartbeat` at 100 Hz on `/si/in/heartbeat`, frozen with Autoware.
 
@@ -60,14 +101,15 @@ still (`L4SI_THAW_AFTER_S`), at 60 s at the latest, and whenever it is stopped.
 
 Per run, in `runs/<run>/attachments/case/` (scensim's attachment `case`, `attach.sh`):
 
-| File                                                                                   | What                                                                                           |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `injector.jsonl`, `vehicle_gate.jsonl`, `command_standin.jsonl`, `hpc_heartbeat.jsonl` | one JSON object per event, `t_wall` and `t_mono` (CLOCK_MONOTONIC) on every one (`caselog.py`) |
-| `bag/`                                                                                 | rosbag (mcap) of the HPC side and the island's outputs on the ego's zenoh graph; receive times |
-| `island_graph.json`                                                                    | the publishers of the island's topics at the run's start                                       |
-| `island.log`                                                                           | the island's console during the run (`nros run`; nano-ros stamps its own lines)                |
-| `tier`                                                                                 | host, emulator or board                                                                        |
-| `judge-<name>.json`, `timeline.json`                                                   | the judges' findings and the run's timeline                                                    |
+| File                                                                                   | What                                                                                            |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `injector.jsonl`, `vehicle_gate.jsonl`, `command_standin.jsonl`, `hpc_heartbeat.jsonl` | one JSON object per event, `t_wall` and `t_mono` (CLOCK_MONOTONIC) on every one (`caselog.py`)  |
+| `bag/`                                                                                 | rosbag (mcap) of the HPC side and the island's outputs on the ego's zenoh graph; receive times  |
+| `island_graph.json`                                                                    | the publishers of the island's topics at the run's start                                        |
+| `graph_check.json`                                                                     | the preflight graph check: its verdict and every topic published by both the HPC and the island |
+| `island.log`                                                                           | the island's console during the run (`nros run`; nano-ros stamps its own lines)                 |
+| `tier`                                                                                 | host, emulator or board                                                                         |
+| `judge-<name>.json`, `timeline.json`                                                   | the judges' findings and the run's timeline                                                     |
 
 Beside them, scensim's own: `result.json` (its verdict), `gap_trace/` (the simulator's
 pose and speed of the ego per frame), `contacts/`, `logs/` (SSv2, the pilots).
@@ -85,6 +127,16 @@ is there, with no change to the scenario or the judges.
 | `stopped_in_lane`    | the ego stands still after t0, within 0.75 m of its lateral position at t0, with no contact; says whether the island or the bridge's timeout stopped it                            | gap trace, contacts, bag    |
 | `latched_after_thaw` | the ego moves less than 0.5 m and stays under 0.1 m/s from the thaw to the run's end, and the island declared the HPC loss (otherwise not available: the stop is not the island's) | gap trace, injector, bag    |
 | `timing`             | records detect (t0 to the fault event), decide (to the island's MRM mode) and command (to its first command in MRM); enforces RFC 9.2's 30, 20 and 20 ms on the board tier only    | injector, bag               |
+
+## Preflight graph check
+
+`graph.py` runs in the attachment once the stand-ins are up (the stack and the island are
+already). It puts every node of the ego's graph on a side: the island (the image's nodes,
+listed by `island-up.sh` before the stack starts, and the island stand-ins), the HPC
+(every other node, Autoware's and the HPC heartbeat), or neither (the CARLA bridge,
+scensim's agent, the gate and the test's tools). A topic with publishers on both the HPC
+and the island side ends the run in error (the attachment exits 1), naming the topic and
+both publishers in `graph_check.json` and on the run page. Services are not checked.
 
 `report.py` turns the artifacts into the run page (`report.md`, the job summary): one
 verdict table and one timeline per run. `scenario.sh` exits 1 when scensim passed the run

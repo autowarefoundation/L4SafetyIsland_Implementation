@@ -2,17 +2,24 @@
 """Vehicle side: the gate between the island and the simulated car (the car's VCU input).
 
 The CARLA bridge takes its commands on /vehicle/arbiter/* (launch/ego.launch.xml) and this
-gate is the only publisher there. Its inputs are the island's outputs only: the island's
-command on /si/command/* (I1's output in the design) and the island's mode on
-/si/internal/island_mode (N3), plus the car's own status. It never reads Autoware's
-/control/command/*.
+gate is the only publisher there. Its inputs are the island's outputs only, plus the car's
+own status:
+
+- the island's command on /si/command/* (I1's output in the design);
+- the island's fail-safe state on /system/fail_safe/mrm_state (I7, under Autoware's name;
+  Autoware's mrm_handler is off in this testbench, so only the island publishes it);
+- the island's mode on /si/internal/island_mode (N3).
+
+It never reads Autoware's /control/command/*.
 
 - Forwards /si/command/* to /vehicle/arbiter/* as they arrive.
-- Arms once the car reports AUTONOMOUS and the island reports ADS_ACTIVE, both held for
-  ARM_HOLD_S: the island's start-up modes and a short blip after engagement never latch.
-- Armed, an island MRM mode latches the gate for the run: the island's control command
-  passes restamped, hazards are on, and the gear is DRIVE until the island reports
-  MRM_COMPLETE, then PARK.
+- Arms once the car reports AUTONOMOUS and the island reports NORMAL (MrmState) or
+  ADS_ACTIVE (IslandMode), both held for ARM_HOLD_S: the island's start-up states and a
+  short blip after engagement never latch.
+- Armed, an island emergency (MrmState MRM_OPERATING, MRM_SUCCEEDED or MRM_FAILED with
+  EMERGENCY_STOP, or an IslandMode MRM mode) latches the gate for the run: the island's
+  control command passes restamped, hazards are on, and the gear is DRIVE until the island
+  reports MRM_SUCCEEDED or MRM_COMPLETE, then PARK.
 - When nothing arrives on /si/command/control_cmd, it publishes nothing: the bridge's own
   command timeout (1.0 s, then 2.5 m/s^2 with hazards) is the last resort (RFC 5.3).
 """
@@ -20,6 +27,7 @@ command on /si/command/* (I1's output in the design) and the island's mode on
 import sys
 import time
 
+from autoware_adapi_v1_msgs.msg import MrmState
 from autoware_control_msgs.msg import Control
 from autoware_vehicle_msgs.msg import ControlModeReport
 from autoware_vehicle_msgs.msg import GearCommand
@@ -43,6 +51,7 @@ MRM_MODES = {
     IslandMode.MODE_EMERGENCY_STOP,
     IslandMode.MODE_SAFE_STOP,
 }
+MRM_STATES = {MrmState.MRM_OPERATING, MrmState.MRM_SUCCEEDED, MrmState.MRM_FAILED}
 COMMANDS = {
     "control_cmd": Control,
     "gear_cmd": GearCommand,
@@ -66,10 +75,12 @@ class Gate(Node):
                 typ, f"/si/command/{name}", lambda m, n=name: self.on_command(n, m), qos
             )
         self.create_subscription(IslandMode, "/si/internal/island_mode", self.on_mode, qos)
+        self.create_subscription(MrmState, "/system/fail_safe/mrm_state", self.on_mrm, qos)
         self.create_subscription(
             ControlModeReport, "/vehicle/status/control_mode", self.on_control_mode, qos
         )
         self.island_mode = None
+        self.mrm = None
         self.autonomous = False
         self.arm_since = None
         self.armed = False
@@ -80,7 +91,10 @@ class Gate(Node):
         self.last_control = None
         self.control_silent = False
         self.create_timer(0.1, self.tick)
-        log.write("started", inputs="/si/command/*, /si/internal/island_mode")
+        log.write(
+            "started",
+            inputs="/si/command/*, /system/fail_safe/mrm_state, /si/internal/island_mode",
+        )
 
     def on_command(self, name, msg):
         if name not in self.first:
@@ -106,12 +120,28 @@ class Gate(Node):
         if msg.mode != self.island_mode:
             self.log.write("island_mode", mode=int(msg.mode))
         self.island_mode = msg.mode
-        if self.armed and not self.latched and msg.mode in MRM_MODES:
+        self.update(msg.mode in MRM_MODES, msg.mode == IslandMode.MODE_MRM_COMPLETE, "island_mode")
+
+    def on_mrm(self, msg):
+        state = (int(msg.state), int(msg.behavior))
+        if state != self.mrm:
+            self.log.write("mrm_state", state=state[0], behavior=state[1])
+        self.mrm = state
+        emergency = msg.state in MRM_STATES and msg.behavior == MrmState.EMERGENCY_STOP
+        self.update(emergency, msg.state == MrmState.MRM_SUCCEEDED, "mrm_state")
+
+    def update(self, emergency, done, source):
+        if self.armed and not self.latched and emergency:
             self.latched = True
-            self.log.write("latched", island_mode=int(msg.mode))
-        if self.latched and not self.parked and msg.mode == IslandMode.MODE_MRM_COMPLETE:
+            self.log.write("latched", by=source)
+        if self.latched and not self.parked and done:
             self.parked = True
-            self.log.write("gear_park", island_mode=int(msg.mode))
+            self.log.write("gear_park", by=source)
+
+    def island_normal(self):
+        return (self.mrm is not None and self.mrm[0] == MrmState.NORMAL) or (
+            self.island_mode == IslandMode.MODE_ADS_ACTIVE
+        )
 
     def on_control_mode(self, msg):
         autonomous = msg.mode == ControlModeReport.AUTONOMOUS
@@ -128,7 +158,7 @@ class Gate(Node):
                     "input_silent", topic="control_cmd", last_input_age_s=now - self.last_control
                 )
         if not self.armed:
-            ready = self.autonomous and self.island_mode == IslandMode.MODE_ADS_ACTIVE
+            ready = self.autonomous and self.island_normal()
             if not ready:
                 self.arm_since = None
             elif self.arm_since is None:

@@ -4,9 +4,11 @@
 # (SIGINT) after SSv2 ends, before the judges. Starts the case's processes on the ego's
 # middleware and keeps their logs in $SCENSIM_ATTACHMENT_DIR (README.md):
 #   HPC tier:     hpc_heartbeat.py (frozen with Autoware)
-#   island tier:  command_standin.py (STAND-IN for I1), the island's console slice
+#   island tier:  command_standin.py (STAND-IN for I1), availability_standin.py (STAND-IN
+#                 for N2's availability), the island's console slice
 #   vehicle tier: vehicle_gate.py
-#   test:         injector.py, graph.py, the HPC-side rosbag
+#   test:         injector.py, the HPC-side rosbag, graph.py (the preflight graph check:
+#                 a topic published by both the HPC and the island ends the run in error)
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 out="${SCENSIM_ATTACHMENT_DIR:?run by scensim as an attachment}"
@@ -55,11 +57,12 @@ start recorder ros2 bag record -s mcap -o "$out/bag" "${topics[@]}"
 start injector python3 "$here/injector.py"
 start vehicle_gate python3 "$here/vehicle_gate.py"
 start command_standin python3 "$here/command_standin.py"
+start availability_standin python3 "$here/availability_standin.py"
 start hpc_heartbeat python3 "$here/hpc_heartbeat.py"
-python3 "$here/graph.py" >"$out/graph.log" 2>&1
 
-# shellcheck disable=SC2329 # called by the trap
+# shellcheck disable=SC2329 # called by the trap and on a failed graph check
 finish() {
+    local code="${1:-0}"
     # The injector first: it thaws the HPC if it is still frozen.
     kill -INT "$(cat "$out/injector.pid")" 2>/dev/null
     wait "$(cat "$out/injector.pid")" 2>/dev/null
@@ -68,7 +71,12 @@ finish() {
     if [ -n "$island_log" ] && [ -f "$island_log" ]; then
         tail -c "+$((island_from + 1))" "$island_log" >"$out/island.log"
     fi
-    exit 0
+    exit "$code"
 }
 trap finish INT TERM
+
+if ! python3 "$here/graph.py" >"$out/graph.log" 2>&1; then
+    cat "$out/graph.log" >&2
+    finish 1
+fi
 wait

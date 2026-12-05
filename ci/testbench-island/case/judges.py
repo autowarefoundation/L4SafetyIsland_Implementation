@@ -20,6 +20,8 @@ from caselog import read
 FAULT_CODE_HPC_LIVENESS_LOST = 1
 SEVERITY_HPC_LOST = 2
 MRM_MODES = {6, 7, 8, 9, 10}
+# MrmState MRM_OPERATING, MRM_SUCCEEDED, MRM_FAILED (I7's, under Autoware's topic name)
+MRM_STATES = {2, 3, 4}
 ADS_ACTIVE = 3
 STOP_V = 0.1
 STOP_HOLD_S = 1.0
@@ -37,6 +39,7 @@ class Run:
         self.injector = read(os.path.join(self.att, "injector.jsonl"))
         self.gate = read(os.path.join(self.att, "vehicle_gate.jsonl"))
         self.standin = read(os.path.join(self.att, "command_standin.jsonl"))
+        self.availability = read(os.path.join(self.att, "availability_standin.jsonl"))
         self.tier = self._text("tier") or "unknown"
         self.graph = self._json(os.path.join(self.att, "island_graph.json")) or {}
         self._bag = None
@@ -60,6 +63,12 @@ class Run:
     def event(self, records, name):
         for r in records:
             if r.get("event") == name:
+                return r
+        return None
+
+    def event_after(self, records, name, t):
+        for r in records:
+            if r.get("event") == name and r["t_wall"] >= t:
                 return r
         return None
 
@@ -332,9 +341,13 @@ def judge_timing(run):
     found = hpc_loss_event(run)
     if found:
         marks["island: HPC loss declared"] = found[0]
-    mode = first_after(
-        run.bag.get("/si/internal/island_mode", []), t0, lambda m: m.mode in MRM_MODES
-    )
+    modes = [
+        first_after(run.bag.get("/si/internal/island_mode", []), t0, lambda m: m.mode in MRM_MODES),
+        first_after(
+            run.bag.get("/system/fail_safe/mrm_state", []), t0, lambda m: m.state in MRM_STATES
+        ),
+    ]
+    mode = min((m for m in modes if m), default=None, key=lambda m: m[0])
     if mode:
         marks["island: MRM mode"] = mode[0]
     cmd = None
@@ -343,7 +356,11 @@ def judge_timing(run):
         if cmd:
             marks["island: first command in MRM"] = cmd[0]
     for name, rec in (
-        ("standin: Autoware command silent", run.event(run.standin, "input_silent")),
+        ("I1 stand-in: Autoware command silent", run.event(run.standin, "input_silent")),
+        (
+            "N2 stand-in: autonomous unavailable",
+            run.event_after(run.availability, "autonomous", t0),
+        ),
         ("gate: island command silent", run.event(run.gate, "input_silent")),
         ("gate: latched", run.event(run.gate, "latched")),
         ("gate: gear PARK", run.event(run.gate, "gear_park")),

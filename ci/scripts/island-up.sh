@@ -89,3 +89,9 @@ until grep -qE -- "$ready" "$L4SI_STATE/island.log" 2>/dev/null; do
     t=$((t + 1))
 done
 log "the island is up ($ready)"
+
+# The island's nodes, before anything else joins the graph: the preflight graph check of
+# the fault cases (ci/testbench-island/case/graph.py) puts them on the island's side.
+sleep 2
+timeout 30 ros2 node list --no-daemon >"$L4SI_STATE/island_nodes.txt" 2>/dev/null || true
+log "island nodes: $(tr '\n' ' ' <"$L4SI_STATE/island_nodes.txt")"

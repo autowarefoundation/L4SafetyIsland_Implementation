@@ -55,6 +55,22 @@ def render(run_dir, out):
             if "not available" in message:
                 v = f"{v} (n/a)"
         out.append(f"| {name} | {v} | {cell(message)} |")
+    graph = load(os.path.join(run_dir, "attachments", "case", "graph_check.json"))
+    if graph is None:
+        out.append("| graph preflight | not run | no graph_check.json |")
+        ok = False
+    elif graph.get("collisions"):
+        ok = False
+        for c in graph["collisions"]:
+            out.append(
+                f"| graph preflight | failed | {cell(c['topic'])} published by the HPC "
+                f"({cell(', '.join(c['hpc']))}) and the island ({cell(', '.join(c['island']))}) |"
+            )
+    else:
+        out.append(
+            f"| graph preflight | passed | {graph.get('topics')} topics, none published by both "
+            f"the HPC and the island ({cell(', '.join(graph.get('island_nodes', [])))}) |"
+        )
     timeline = load(os.path.join(run_dir, "attachments", "case", "timeline.json"))
     if timeline:
         out.append("")

@@ -29,6 +29,15 @@ pilots:
       max_velocity: 8.33
       # as ci/testbench: how long a reset waits for localization
       agent_config: "{workspace:l4si-testbench}/config/agent.yaml"
+      # Autoware's own copies of what the island owns stay off, so the two graphs publish
+      # disjoint topics under Autoware's names (case/README.md, "Autoware nodes left off";
+      # docs/PLAN-S32Z2.md section 1.2): mrm_handler (I7: /system/fail_safe/mrm_state,
+      # /system/emergency/hazard_lights_cmd), mrm_emergency_stop_operator (I6:
+      # /system/emergency/control_cmd, /system/mrm/emergency_stop/*) and the diagnostic
+      # graph's availability converter (N2: /system/operation_mode/availability). Autoware's
+      # launch has no switch for them; ci/runner/play_launch-wrapper.sh turns this argument
+      # into play_launch --exclude.
+      l4si_exclude: node:/system/mrm_handler,node:/system/mrm_emergency_stop_operator,node:/system/converter
     overlays: ["{workspace:l4si-fixes}/install/setup.bash"]
     rmw: zenoh
     domain: 0

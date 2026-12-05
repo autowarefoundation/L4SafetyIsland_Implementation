@@ -4,6 +4,10 @@
 # `play_launch launch` (and `dump launch`) when the caller gave no --parser. See the
 # Dockerfile's note: the Rust parser cannot evaluate Autoware 2.x's
 # agnocast_env.launch.py. Unset L4SI_PLAY_LAUNCH_PARSER to get play_launch as it is.
+#
+# A launch argument `l4si_exclude:=<selector>,<selector>...` becomes play_launch's
+# `--exclude <selector>` flags (and is not passed on): how a scensim pilot, which takes
+# launch arguments only, leaves nodes of its launch not started (ci/testbench-island).
 set -euo pipefail
 # The real one: the next play_launch on PATH (pip's, in Autoware's venv or /usr/local).
 self="$(readlink -f "$0")"
@@ -18,6 +22,21 @@ done < <(type -ap play_launch)
     exit 127
 }
 parser="${L4SI_PLAY_LAUNCH_PARSER:-}"
+
+if [ "${1:-}" = launch ]; then
+    args=(launch)
+    for a in "${@:2}"; do
+        if [[ $a == l4si_exclude:=* ]]; then
+            IFS=, read -r -a selectors <<<"${a#l4si_exclude:=}"
+            for s in "${selectors[@]}"; do
+                [ -n "$s" ] && args+=(--exclude "$s")
+            done
+        else
+            args+=("$a")
+        fi
+    done
+    set -- "${args[@]}"
+fi
 
 if [ -z "$parser" ] || [[ " $* " == *" --parser "* ]] || [[ " $* " == *" --parser="* ]]; then
     exec "$real" "$@"
