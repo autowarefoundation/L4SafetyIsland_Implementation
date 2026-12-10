@@ -79,6 +79,12 @@ labels:
   - name: status:blocked
     color: b60205
     description: Waiting on another issue or decision
+  - name: status:held
+    color: d93f0b
+    description: Paused by a maintainer; not open to /claim
+  - name: status:needs-triage
+    color: ededed
+    description: Opened from outside; a maintainer has not triaged it yet
   - name: status:info-needed
     color: d876e3
     description: Further information is requested

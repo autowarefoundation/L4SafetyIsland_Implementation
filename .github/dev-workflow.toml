@@ -1,0 +1,33 @@
+# Roles of the issue-workflow tools, mapped onto this repository's labels
+# (docs/design/work-management.md section 9.2). The tools in .github/scripts/
+# that came from nano-ros read their label names from here, through
+# .github/scripts/dev_workflow.py, instead of the constants they carry
+# upstream. The format follows the `.github/dev-workflow.toml` proposed in
+# https://github.com/NEWSLabNTU/nano-ros/issues/6210, so the copies can be
+# swapped for the shared tools when that issue lands.
+#
+# Every name below is a label of .github/labels.yaml.
+
+[roles]
+# A hold label stops a claim AND shows the item as Held on the board: one
+# list for both, so the two never disagree.
+hold = ["status:held", "status:blocked"]
+
+# A pattern whose first group is the board's Release value. Empty: this
+# repository has no release labels yet, so Release is not set.
+release = ""
+
+# The area and class label prefixes.
+area = "component:"
+class = "type:"
+
+# The label of an outside issue that nobody has triaged yet.
+triage = "status:needs-triage"
+
+# The roles whose labels mean an issue is triaged. Class is left out: the
+# work-item form applies `type:task` itself.
+triaged_by = ["area"]
+
+# Not in the nano-ros proposal: only issues with this label can be claimed
+# (docs/design/work-management.md section 5).
+ready = "status:ready"

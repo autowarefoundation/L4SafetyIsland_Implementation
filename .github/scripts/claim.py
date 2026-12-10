@@ -1,14 +1,12 @@
-"""Claim ready issues with /claim, release them with /unclaim, expire stale claims.
+"""Expire stale claims: claim-expiry.yaml, daily, with the GitHub CLI (gh) and GH_TOKEN.
 
-Two modes, each run by a workflow with the GitHub CLI (gh) and GH_TOKEN:
+  claim.py expire [--dry-run]
 
-  claim.py comment            claim.yaml, on an issue comment: GITHUB_EVENT_PATH
-  claim.py expire [--dry-run] claim-expiry.yaml, daily
-
-A claim assigns the commenter to an issue labelled status:ready that has no
-assignee. The daily job drops a claim the bot made when it is CLAIM_DAYS old
-and no open pull request is linked to the issue (`Closes #N`, or linked by
-hand). Assignments made by people are never touched.
+`/claim` itself is issue_claim.py. The daily job drops a claim the bot made
+when it is CLAIM_DAYS old and no open pull request is linked to the issue
+(`Closes #N`, or linked by hand), and comments why. Assignments made by
+people are never touched. The issues it released are written to
+$GITHUB_OUTPUT as `released=<numbers>`, so the board step clears their Owner.
 """
 
 import argparse
@@ -18,7 +16,6 @@ import os
 import subprocess
 import sys
 
-READY_LABEL = "status:ready"
 CLAIM_DAYS = 14
 # The workflow token acts as this bot; REST reports "github-actions[bot]",
 # GraphQL "github-actions".
@@ -26,46 +23,6 @@ BOT_LOGIN = "github-actions"
 
 
 # --- decisions (no I/O) -------------------------------------------------------
-
-
-def parse_command(body):
-    """Return "claim", "unclaim" or None for the first non-empty line of a comment."""
-    for line in (body or "").splitlines():
-        word = line.strip().lower()
-        if not word:
-            continue
-        if word == "/claim":
-            return "claim"
-        if word == "/unclaim":
-            return "unclaim"
-        return None
-    return None
-
-
-def decide_claim(state, labels, assignees, commenter):
-    """Return (assign, message) for a /claim on an issue."""
-    if state != "open":
-        return False, f"@{commenter}, this issue is closed."
-    if READY_LABEL not in labels:
-        return False, (
-            f"@{commenter}, only issues labelled `{READY_LABEL}` can be claimed. "
-            "Ask on the issue what it still needs."
-        )
-    if assignees:
-        owners = ", ".join(f"@{login}" for login in assignees)
-        return False, f"@{commenter}, this issue is already assigned to {owners}."
-    return True, (
-        f"Assigned to @{commenter}. The claim expires after {CLAIM_DAYS} days unless a pull "
-        "request linked to this issue (`Closes #<number>` in its description) is open. "
-        "Comment `/unclaim` to release it earlier."
-    )
-
-
-def decide_unclaim(assignees, commenter):
-    """Return (unassign, message) for an /unclaim on an issue."""
-    if commenter not in assignees:
-        return False, f"@{commenter}, you are not assigned to this issue."
-    return True, f"@{commenter} released this issue."
 
 
 def bot_login(login):
@@ -121,35 +78,6 @@ def post_comment(repo, number, message):
     gh_api(f"repos/{repo}/issues/{number}/comments", "POST", {"body": message})
 
 
-def handle_comment(repo, event):
-    """Act on a /claim or /unclaim comment of an issue_comment event."""
-    issue = event["issue"]
-    comment = event["comment"]
-    if "pull_request" in issue or comment["user"]["type"] == "Bot":
-        return
-    command = parse_command(comment["body"])
-    if command is None:
-        return
-    number = issue["number"]
-    commenter = comment["user"]["login"]
-    labels = [label["name"] for label in issue["labels"]]
-    assignees = [user["login"] for user in issue["assignees"]]
-    path = f"repos/{repo}/issues/{number}/assignees"
-
-    if command == "claim":
-        assign, message = decide_claim(issue["state"], labels, assignees, commenter)
-        if assign:
-            result = gh_api(path, "POST", {"assignees": [commenter]})
-            # GitHub ignores an assignee it may not assign, without an error.
-            if commenter not in [user["login"] for user in result["assignees"]]:
-                message = f"@{commenter}, GitHub did not accept you as an assignee of this issue."
-    else:
-        unassign, message = decide_unclaim(assignees, commenter)
-        if unassign:
-            gh_api(path, "DELETE", {"assignees": [commenter]})
-    post_comment(repo, number, message)
-
-
 ISSUES_QUERY = """
 query($owner: String!, $name: String!, $after: String) {
   repository(owner: $owner, name: $name) {
@@ -199,6 +127,7 @@ def parse_time(text):
 def handle_expiry(repo, dry_run):
     """Drop the claims that expired, with a comment on each issue."""
     now = datetime.datetime.now(datetime.timezone.utc)
+    released = []
     for issue in open_assigned_issues(repo):
         assignees = [user["login"] for user in issue["assignees"]["nodes"]]
         prs = issue["closedByPullRequestsReferences"]["nodes"]
@@ -218,28 +147,28 @@ def handle_expiry(repo, dry_run):
             if dry_run:
                 continue
             gh_api(f"repos/{repo}/issues/{number}/assignees", "DELETE", {"assignees": [login]})
+            released.append(number)
             post_comment(
                 repo,
                 number,
                 f"@{login}, this claim expired: {CLAIM_DAYS} days passed without an open pull "
                 "request linked to this issue. Comment `/claim` to take it again.",
             )
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a", encoding="utf-8") as f:
+            f.write(f"released={' '.join(str(n) for n in sorted(set(released)))}\n")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="mode", required=True)
-    sub.add_parser("comment", help="act on the issue comment in GITHUB_EVENT_PATH")
     expire = sub.add_parser("expire", help="drop expired claims")
     expire.add_argument("--dry-run", action="store_true", help="only print what would change")
     args = parser.parse_args()
 
     repo = os.environ["GITHUB_REPOSITORY"]
-    if args.mode == "comment":
-        with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
-            handle_comment(repo, json.load(f))
-    else:
-        handle_expiry(repo, args.dry_run)
+    handle_expiry(repo, args.dry_run)
     return 0
 
 

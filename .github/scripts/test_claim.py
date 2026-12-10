@@ -16,49 +16,6 @@ def assigned(login, actor, days):
     return {"assignee": login, "actor": actor, "created_at": days_ago(days)}
 
 
-class ParseCommandTest(unittest.TestCase):
-    def test_claim_and_unclaim(self):
-        self.assertEqual("claim", claim.parse_command("/claim"))
-        self.assertEqual("unclaim", claim.parse_command("  /Unclaim \nthanks"))
-
-    def test_first_non_empty_line_decides(self):
-        self.assertEqual("claim", claim.parse_command("\n\n/claim\n"))
-        self.assertIsNone(claim.parse_command("I will /claim this"))
-
-    def test_other_words_are_not_commands(self):
-        self.assertIsNone(claim.parse_command("/claimed"))
-        self.assertIsNone(claim.parse_command(""))
-        self.assertIsNone(claim.parse_command(None))
-
-
-class DecideClaimTest(unittest.TestCase):
-    def test_ready_and_unassigned_is_assigned(self):
-        assign, message = claim.decide_claim("open", ["status:ready"], [], "alice")
-        self.assertTrue(assign)
-        self.assertIn("@alice", message)
-
-    def test_not_ready_is_refused(self):
-        assign, _ = claim.decide_claim("open", ["status:needs-design"], [], "alice")
-        self.assertFalse(assign)
-
-    def test_assigned_issue_is_refused(self):
-        assign, message = claim.decide_claim("open", ["status:ready"], ["bob"], "alice")
-        self.assertFalse(assign)
-        self.assertIn("@bob", message)
-
-    def test_closed_issue_is_refused(self):
-        assign, _ = claim.decide_claim("closed", ["status:ready"], [], "alice")
-        self.assertFalse(assign)
-
-
-class DecideUnclaimTest(unittest.TestCase):
-    def test_assignee_releases(self):
-        self.assertTrue(claim.decide_unclaim(["alice"], "alice")[0])
-
-    def test_others_cannot_release(self):
-        self.assertFalse(claim.decide_unclaim(["alice"], "bob")[0])
-
-
 class ExpiredClaimsTest(unittest.TestCase):
     def test_bot_claim_expires_after_the_limit(self):
         events = [assigned("alice", "github-actions", 14)]

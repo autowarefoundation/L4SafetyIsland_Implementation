@@ -7,8 +7,12 @@ CONTRIBUTING.md wins and this file is out of date.
 ## Flow
 
 - Work on an issue labelled `status:ready` that your operator claimed
-  (`/claim`). Its acceptance tests are your stopping condition; an issue
-  without them is not ready. One issue per pull request.
+  (`/claim <session name>`). Its acceptance tests are your stopping
+  condition; an issue without them is not ready. One issue per pull request.
+- Issues live in GitHub Issues only; find work with `gh issue list` (for
+  example `--label status:ready --search no:assignee`) or the GitHub UI.
+- Only owners, members and collaborators may `/claim` and `/release`: the
+  commands serve trusted users' agents and keep outsiders from interfering.
 - Every change goes through a pull request and the merge queue, which
   squash-merges it. Never push to `main`, never merge `main` into a branch
   that is in the queue, never force-push a branch once its review has

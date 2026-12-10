@@ -1,0 +1,64 @@
+# Optional: the work board is used only when the project wants status on a
+# board. The board's Status (and Release, once a release role is named) follow
+# each issue: docs/design/work-management.md section 9.3. Status is a
+# function of the issue's state (.github/scripts/board_status.py, want()), so
+# this job reconciles rather than handles events: an issues event reconciles
+# its issue, and the 10-minute sweep reconciles the whole board, which is
+# what moves an item to In review when a pull request that closes it opens.
+# Owner is written by the claim workflow.
+#
+# Off until the board is configured (section 9.4): the variables
+# L4SI_BOARD_OWNER, L4SI_BOARD_NUMBER and L4SI_BOARD_APP_ID, and the secret
+# L4SI_BOARD_APP_KEY. The writes use a token minted from the board App;
+# GITHUB_TOKEN cannot write an organization board. No pull request code is
+# checked out.
+
+name: board-status
+
+on:
+  issues:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One writer at a time. A pending run is dropped when a newer one queues;
+  # the next run and the sweep recompute every Status, so nothing is lost.
+  group: board-status
+  cancel-in-progress: false
+
+jobs:
+  board-status:
+    if: vars.L4SI_BOARD_OWNER != '' && vars.L4SI_BOARD_NUMBER != '' && vars.L4SI_BOARD_APP_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+
+      - name: Mint the board token
+        id: board-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.L4SI_BOARD_APP_ID }}
+          private-key: ${{ secrets.L4SI_BOARD_APP_KEY }}
+          owner: ${{ vars.L4SI_BOARD_OWNER }}
+
+      - name: Reconcile
+        env:
+          BOARD_GH_TOKEN: ${{ steps.board-token.outputs.token }}
+          BOARD: ${{ vars.L4SI_BOARD_OWNER }}/${{ vars.L4SI_BOARD_NUMBER }}
+          ISSUE: ${{ github.event.issue.number }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = issues ]; then
+            python3 -B .github/scripts/board_status.py --board "$BOARD" --issue "$ISSUE"
+          else
+            python3 -B .github/scripts/board_status.py --board "$BOARD" --sweep
+          fi

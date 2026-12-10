@@ -1,9 +1,17 @@
-# /claim on an issue labelled status:ready with no assignee assigns the
-# commenter; /unclaim releases it. The logic is .github/scripts/claim.py;
-# docs/design/work-management.md section 5 describes the flow.
+# /claim [session name] on an issue labelled status:ready with no assignee
+# assigns the commenter; /release (or /unclaim) releases it. The rules are
+# .github/scripts/issue_claim.py; docs/design/work-management.md sections 5
+# and 9 describe the flow.
 #
 # issue_comment runs the workflow of the default branch, never code of a
-# pull request.
+# pull request. The comment's body, author and association reach the script
+# through env, never through ${{ }} in the script text: whoever commented
+# wrote them.
+#
+# Once the work board is configured (section 9.4: the variables
+# L4SI_BOARD_OWNER, L4SI_BOARD_NUMBER and L4SI_BOARD_APP_ID, and the secret
+# L4SI_BOARD_APP_KEY), a claim that took also writes the board's Owner and
+# Status. Until then those steps are skipped.
 
 name: claim
 
@@ -14,6 +22,7 @@ on:
 permissions:
   contents: read
   issues: write
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.issue.number }}
@@ -23,14 +32,53 @@ jobs:
   claim:
     if: >-
       !github.event.issue.pull_request &&
-      (contains(github.event.comment.body, '/claim') || contains(github.event.comment.body, '/unclaim'))
+      (startsWith(github.event.comment.body, '/claim') ||
+       startsWith(github.event.comment.body, '/release') ||
+       startsWith(github.event.comment.body, '/unclaim'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Act on the comment
+        id: claim
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -B .github/scripts/claim.py comment
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          COMMENT_ASSOCIATION: ${{ github.event.comment.author_association }}
+          ISSUE: ${{ github.event.issue.number }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+        run: >-
+          python3 -B .github/scripts/issue_claim.py --run
+          --repo "$GITHUB_REPOSITORY" --issue "$ISSUE" --comment-id "$COMMENT_ID"
+
+      - name: Mint the board token
+        id: board-token
+        if: >-
+          vars.L4SI_BOARD_OWNER != '' && vars.L4SI_BOARD_NUMBER != '' && vars.L4SI_BOARD_APP_ID != '' &&
+          (steps.claim.outputs.outcome == 'assign' || steps.claim.outputs.outcome == 'unassign')
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.L4SI_BOARD_APP_ID }}
+          private-key: ${{ secrets.L4SI_BOARD_APP_KEY }}
+          owner: ${{ vars.L4SI_BOARD_OWNER }}
+
+      - name: Write the board's Owner and Status
+        if: steps.board-token.outputs.token != ''
+        env:
+          BOARD_GH_TOKEN: ${{ steps.board-token.outputs.token }}
+          BOARD: ${{ vars.L4SI_BOARD_OWNER }}/${{ vars.L4SI_BOARD_NUMBER }}
+          ISSUE: ${{ github.event.issue.number }}
+          OWNER_NAME: ${{ steps.claim.outputs.owner }}
+          OUTCOME: ${{ steps.claim.outputs.outcome }}
+        run: |
+          if [ "$OUTCOME" = unassign ]; then OWNER_NAME=""; fi
+          if [ "$OUTCOME" = assign ] && [ -z "$OWNER_NAME" ]; then
+            python3 -B .github/scripts/board_status.py --board "$BOARD" --issue "$ISSUE"
+          else
+            python3 -B .github/scripts/board_status.py --board "$BOARD" --issue "$ISSUE" --owner "$OWNER_NAME"
+          fi

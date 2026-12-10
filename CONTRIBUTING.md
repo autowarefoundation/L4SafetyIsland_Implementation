@@ -87,31 +87,45 @@ contract, schema or message file already states.
 
 ## Labels
 
-| Label                                        | Meaning                                                                                 |
-| :------------------------------------------- | :-------------------------------------------------------------------------------------- |
-| `status:needs-design`                        | The design or the acceptance tests are still open; not claimable                        |
-| `status:ready`                               | Acceptance tests and design references are named; anyone may claim it                   |
-| `status:blocked`, `status:info-needed`       | Waiting on another issue, a decision or an answer                                       |
-| `status:help-wanted`, `tag:good-first-issue` | Entry points for new contributors                                                       |
-| `status:stale`                               | No recent activity (set by the stale bot; nothing is closed automatically)              |
-| `type:*`                                     | Kind of change: `bug`, `new-feature`, `improvement`, `documentation`, `ci`, `task`, ... |
-| `component:*`                                | Part of the system: `island`, `hpc`, `msgs`, `platform`, `bringup`, `contracts`         |
-| `wp:*`, `partition:*`, `platform:*`          | The plan's work package, partition and target                                           |
-| `tag:tracking`                               | A tracking issue: its sub-issues are the work, its comments the status                  |
-| `tag:no-auto-merge`                          | Keep this pull request out of auto-merge                                                |
-| `run:integration`                            | Run the integration lane on this pull request (maintainers apply it)                    |
+| Label                                        | Meaning                                                                                          |
+| :------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| `status:needs-design`                        | The design or the acceptance tests are still open; not claimable                                 |
+| `status:ready`                               | Acceptance tests and design references are named; owners, members and collaborators may claim it |
+| `status:blocked`, `status:info-needed`       | Waiting on another issue, a decision or an answer                                                |
+| `status:held`                                | Paused by a maintainer; not claimable                                                            |
+| `status:needs-triage`                        | Opened from outside and not triaged yet (set by a bot)                                           |
+| `status:help-wanted`, `tag:good-first-issue` | Entry points for new contributors                                                                |
+| `status:stale`                               | No recent activity (set by the stale bot; nothing is closed automatically)                       |
+| `type:*`                                     | Kind of change: `bug`, `new-feature`, `improvement`, `documentation`, `ci`, `task`, ...          |
+| `component:*`                                | Part of the system: `island`, `hpc`, `msgs`, `platform`, `bringup`, `contracts`                  |
+| `wp:*`, `partition:*`, `platform:*`          | The plan's work package, partition and target                                                    |
+| `tag:tracking`                               | A tracking issue: its sub-issues are the work, its comments the status                           |
+| `tag:no-auto-merge`                          | Keep this pull request out of auto-merge                                                         |
+| `run:integration`                            | Run the integration lane on this pull request (maintainers apply it)                             |
 
 [`.github/labels.yaml`](.github/labels.yaml) is the full list.
 
 ## Claiming an issue
 
-- Comment `/claim` on an issue labelled `status:ready` that has no assignee;
+- Comment `/claim` on an issue labelled `status:ready` that has no assignee,
+  no `status:held` or `status:blocked` label and no open linked pull request;
   a bot assigns you. Only ready issues can be claimed, by people and by
-  agents' operators alike.
+  agents' operators alike, and only by the repository's owners, members and
+  collaborators (outside participants ask for the Triage role first).
+  `/claim` and `/release` help trusted users' AI agents; restricting them
+  keeps outsiders from interfering.
+- An operator running agents names the session: `/claim <session name>`. The
+  bot's reply names it, and it goes to the Owner field of the work board
+  when the project uses one
+  ([work-management.md](docs/design/work-management.md) section 9).
+- Issues live in GitHub Issues only. Find claimable ones with
+  `gh issue list --label status:ready --search no:assignee` or the GitHub
+  UI.
 - Open a pull request that closes the issue within 14 days. A claim with no
   linked open pull request after 14 days is released, with a comment; claim
   it again if you are still on it.
-- Comment `/unclaim` to release an issue you will not finish.
+- Comment `/release` (or `/unclaim`) to release an issue you will not
+  finish.
 
 ## AI-assisted contributions
 
