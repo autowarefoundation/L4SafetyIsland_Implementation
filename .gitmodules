@@ -1,3 +1,12 @@
 [submodule "design/RFC_L4_SafetyIslandDesign"]
 	path = design/RFC_L4_SafetyIslandDesign
 	url = https://github.com/autowarefoundation/RFC_L4_SafetyIslandDesign.git
+[submodule "external/autoware_msgs"]
+	path = external/autoware_msgs
+	url = https://github.com/autowarefoundation/autoware_msgs.git
+[submodule "external/autoware_adapi_msgs"]
+	path = external/autoware_adapi_msgs
+	url = https://github.com/autowarefoundation/autoware_adapi_msgs.git
+[submodule "external/tier4_autoware_msgs"]
+	path = external/tier4_autoware_msgs
+	url = https://github.com/tier4/tier4_autoware_msgs.git
