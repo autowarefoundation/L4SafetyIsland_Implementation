@@ -1,0 +1,10 @@
+# Source roots beyond src/: the Autoware message repositories, git submodules
+# at the versions Autoware's release pins (external/README.md). nano-ros puts
+# each on NROS_INTERFACE_SEARCH_PATH, ahead of the ROS 2 install.
+
+[workspace]
+package_paths = [
+  "external/autoware_msgs",
+  "external/autoware_adapi_msgs",
+  "external/tier4_autoware_msgs",
+]

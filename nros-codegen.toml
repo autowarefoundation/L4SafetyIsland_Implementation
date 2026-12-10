@@ -1,0 +1,17 @@
+# Bounds for the strings of message types the island uses but does not own,
+# which their .msg files leave unbounded: the ROS 2 install's and Autoware's
+# (external/). nano-ros sizes every receive buffer from a bound and refuses a
+# type without one. These files are never edited; the bound is set here
+# (nano-ros RFC-0033). The island's own types state their bounds in their
+# .msg files (src/autoware_safety_island_msgs/README.md).
+#
+# `inline` is the mode that bounds: a longer string on the wire is refused and
+# counted, never truncated.
+
+[fields]
+# Frame ids: 64 is generous for the island's (`base_link`, `map`).
+"std_msgs/Header.frame_id" = { cap = 64, mode = "inline" }
+"nav_msgs/Odometry.child_frame_id" = { cap = 64, mode = "inline" }
+# The response text of tier4_system_msgs/srv/OperateMrm. No island server
+# fills it; 128 holds a client's short reason.
+"autoware_common_msgs/ResponseStatus.message" = { cap = 128, mode = "inline" }
