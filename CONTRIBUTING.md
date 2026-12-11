@@ -156,7 +156,8 @@ welcome on these terms:
   mass-produced pull requests or issues: bulk changes run only as sub-issues
   of a tracking issue the maintainers agreed on. At most 5 ready pull
   requests per author at a time; keep further work as drafts or local
-  branches until one merges.
+  branches until one merges. Auto-arm does not arm a pull request over that
+  limit and says so in a comment.
 - **Agents never post unattended.** An agent may work locally, push
   branches and open draft pull requests. Marking a pull request ready is the
   human's attestation that it was reviewed. Issues, comments and reviews an

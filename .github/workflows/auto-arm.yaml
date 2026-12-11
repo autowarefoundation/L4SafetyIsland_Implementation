@@ -1,15 +1,18 @@
 # Arm auto-merge (squash) on a pull request that a maintainer marks ready:
-# not a draft, no tag:no-auto-merge label, and an author with the maintain
-# or admin role. The merge queue then runs the gate on the merged result.
-# docs/design/work-management.md section 7 describes the flow.
+# not a draft, no tag:no-auto-merge label, an author with the maintain or
+# admin role, and no more than 5 open non-draft pull requests by that author
+# (the per-operator cap of CONTRIBUTING.md; past it a comment says why). The
+# rules are .github/scripts/auto_arm.py. The merge queue then runs the gate on
+# the merged result. docs/design/work-management.md section 7 describes the
+# flow.
 #
 # It runs on pull_request, not pull_request_target: the Autoware Foundation
 # organization does not start pull_request_target workflows (startup_failure
 # here and in autoware_universe). A pull request from a branch of this
 # repository gets a token that can write; a fork's token is read-only, so a
 # fork pull request is skipped and a maintainer arms it by hand. It never
-# checks out or runs the pull request's code; it reads the event and calls
-# the API only.
+# checks out or runs the pull request's code: it checks out the default branch
+# for the script, and calls the API.
 
 name: auto-arm
 
@@ -30,19 +33,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Arm auto-merge for a maintainer's pull request
+      - name: Check out the default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Arm auto-merge for a maintainer's pull request within the cap
         env:
           GH_TOKEN: ${{ github.token }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           PR: ${{ github.event.pull_request.number }}
-        run: |
-          role=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$AUTHOR/permission" --jq .role_name || echo none)
-          echo "Author $AUTHOR has the role: $role"
-          case "$role" in
-            maintain | admin)
-              gh pr merge --auto --squash --repo "$GITHUB_REPOSITORY" "$PR"
-              ;;
-            *)
-              echo "Not armed: the author is not a maintainer."
-              ;;
-          esac
+        run: >-
+          python3 -B .github/scripts/auto_arm.py
+          --repo "$GITHUB_REPOSITORY" --pr "$PR" --author "$AUTHOR"
