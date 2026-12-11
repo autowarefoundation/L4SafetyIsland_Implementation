@@ -33,6 +33,12 @@ triaged_by = ["area"]
 # (docs/design/work-management.md section 5).
 ready = "status:ready"
 
+# Not in the nano-ros proposal: an issue that GitHub's issue dependencies
+# mark as blocked by an OPEN issue is held like a hold label: `/claim`
+# refuses it, naming each open blocker, and the board shows it as Held
+# (docs/design/work-management.md sections 5 and 9.3).
+open_blocker_holds = true
+
 # Not in the nano-ros proposal: the board's Severity, from the partition
 # labels, most severe first; the first one an issue carries wins. An issue
 # with none of them keeps the Severity it has

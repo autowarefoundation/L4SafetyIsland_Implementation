@@ -29,8 +29,10 @@ will not be worked on is closed as "not planned"
   design references (sections of `design/RFC_L4_SafetyIslandDesign`, tag
   `v1.0`, and of the plan). Ready issues are the only ones that can be
   claimed.
-- `status:blocked` marks a wait on another issue or a decision;
-  `status:held` pauses an issue. Both stop `/claim`.
+- Record a wait on another issue as an issue dependency ("blocked by" under
+  Relationships); `status:blocked` marks any other wait, such as a decision
+  or an outside party, and `status:held` pauses an issue. All three stop
+  `/claim`.
 - `tag:good-first-issue` marks an entry point; keep a few open.
 - An outside contributor who asks to take an issue gets the Triage role
   (Settings > Collaborators and teams); they can then `/claim` it. Write and

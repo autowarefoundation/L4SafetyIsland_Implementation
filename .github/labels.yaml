@@ -58,7 +58,7 @@ labels:
     description: Acceptance tests and design references named; open to /claim
   - name: status:blocked
     color: b60205
-    description: Waiting on another issue or decision
+    description: Waiting on a decision or an outside party, not on an issue
   - name: status:held
     color: d93f0b
     description: Paused by a maintainer; not open to /claim
