@@ -8,7 +8,8 @@
 #   fixes-build    (throw-away) Autoware's devel image; builds the ego's fix overlay
 #                  (/opt/l4si-fixes): Autoware 2.1.0's fixes and a patched rclcpp.
 #   stack          Autoware's runtime image + scensim's install + play_launch + the zenoh
-#                  router + the Rust/nano-ros toolchain. Everything an integration run
+#                  router + the Rust/nano-ros toolchain + the emulator boards' toolchain
+#                  and QEMU (nros setup). Everything an integration or emulator run
 #                  needs, and nothing that talks to GitHub. Run ci/scripts/* in it locally.
 #   runner         stack + the GitHub Actions runner and its entrypoint. Only this one
 #                  ever holds a runner registration.
@@ -198,6 +199,11 @@ ARG PLAY_LAUNCH_VERSION=0.42.0
 # The nros CLI release (https://github.com/NEWSLabNTU/nano-ros/releases). A job pins the
 # exact toolchain its checkout declares (nros-toolchain.toml) at run time.
 ARG NROS_VERSION=0.6.0-nros11
+# Boards `nros setup` provisions for NROS_VERSION (cross toolchain, QEMU, sources) for the
+# emulator lane (ci/scripts/emulator.sh). mps3-an536-freertos: Cortex-R52 on QEMU's
+# MPS3-AN536 (QEMU >= 9.0), image qemu_r52; linux: the native build of the census a cross
+# image is checked against.
+ARG NROS_SETUP_BOARDS="linux mps3-an536-freertos"
 ARG JUST_VERSION=1.59.0
 # The repository's rust-toolchain.toml channel, baked in so a job downloads nothing.
 ARG RUST_TOOLCHAIN=1.99.0
@@ -211,6 +217,8 @@ COPY --from=scensim-build /opt/scensim-pkgxml /tmp/scensim-pkgxml
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         python3-pip zstd xz-utils file jq procps iproute2 psmisc build-essential pkg-config \
+        # ninja on PATH: the native build of the census a cross image is checked against
+        ninja-build \
         "ros-${ROS_DISTRO}-example-interfaces" "ros-${ROS_DISTRO}-test-msgs" \
         # domain_bridge: carries topics between the ego's domain and an island's own
         "ros-${ROS_DISTRO}-domain-bridge" \
@@ -246,8 +254,9 @@ COPY --from=fixes-build /opt/l4si-fixes/install /opt/l4si-fixes/install
 COPY --chmod=755 play_launch-wrapper.sh /opt/l4si/bin/play_launch
 ENV PATH=/opt/l4si/bin:$PATH L4SI_PLAY_LAUNCH_PARSER=python
 
-# Rust (for the island's host build) + just + the nros CLI, all under /opt, on PATH for
-# every user. Writable by the aw user so jobs can add a component or target.
+# Rust (for the island's host build) + just + the nros CLI + the emulator boards' set, all
+# under /opt, on PATH for every user. Writable by the aw user so jobs can add a component,
+# a target or another nros release's tools.
 ENV RUSTUP_HOME=/opt/rust/rustup CARGO_HOME=/opt/rust/cargo NROS_HOME=/opt/nros
 ENV PATH=/opt/nros/bin:/opt/rust/cargo/bin:$PATH
 RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path \
@@ -257,7 +266,10 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-
     && curl -fsSL https://raw.githubusercontent.com/NEWSLabNTU/nano-ros/main/scripts/install.sh \
         | NROS_INSTALL_VERSION="${NROS_VERSION}" sh \
     && nros --version \
-    && chown -R aw:aw /opt/rust /opt/nros
+    && (cd /tmp && for board in ${NROS_SETUP_BOARDS}; do nros setup "${board}"; done) \
+    && chown -R aw:aw /opt/rust /opt/nros \
+    # HOST_UID remaps aw without a chown (below): nros and cargo write locks and caches here.
+    && chmod -R a+rwX /opt/rust /opt/nros
 
 # scensim's host settings: Autoware at /opt/autoware, CARLA served by its own container
 # (never started by the stack), the zenoh router in the job's container, logs and caches
@@ -274,7 +286,14 @@ RUN mkdir -p /var/lib/l4si/logs /var/lib/l4si/cache /home/aw/autoware_data \
         "SCENSIM_REF=$(cat /opt/scensim-ws/install/SCENSIM_REF)" \
         "PLAY_LAUNCH_VERSION=${PLAY_LAUNCH_VERSION}" "CARLA_VERSION=${CARLA_VERSION}" \
         "RMW_ZENOH_CPP=$(dpkg-query -W -f '${Version}' "ros-${ROS_DISTRO}-rmw-zenoh-cpp")" \
-        "NROS_VERSION=${NROS_VERSION}" "RUST_TOOLCHAIN=${RUST_TOOLCHAIN}" > /etc/l4si/versions \
+        "NROS_VERSION=${NROS_VERSION}" "RUST_TOOLCHAIN=${RUST_TOOLCHAIN}" \
+        "NROS_SETUP_BOARDS=${NROS_SETUP_BOARDS}" > /etc/l4si/versions \
+    && awk -F' = ' '/^\[tool\./ { t = substr($0, 7, length($0) - 7) } \
+           t != "" && $1 == "version" { gsub(/"/, "", $2); print "NROS_TOOL_" t "=" $2; t = "" }' \
+        /opt/nros/nros-sdk.lock >> /etc/l4si/versions \
+    && for q in /opt/nros/sdk/qemu/*/bin/qemu-system-arm; do \
+         if [ -x "$q" ]; then echo "QEMU=$("$q" --version | head -n 1)"; fi; \
+       done >> /etc/l4si/versions \
     && sed 's/^/FIX_OVERLAY=/' /opt/l4si-fixes/install/SOURCES >> /etc/l4si/versions
 
 # Autoware's entrypoint stays: it sources ROS and Autoware and drops to the aw user.

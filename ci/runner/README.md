@@ -21,14 +21,15 @@ section 5.
 
 ## Versions
 
-| Part      | Version                                                                                                      | Where                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Autoware  | 2.1.0 (`ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0`)                                          | `Dockerfile` `AUTOWARE_VERSION`                                             |
-| CARLA     | 1.0 (`carlasim/carla:1.0` + AdditionalMaps pack, sha256-pinned); fallback 0.9.16                             | `carla.Dockerfile`, `compose.yaml`; `Dockerfile` `CARLA_VERSION` must match |
-| scensim   | `b1647478` (main: v0.2.1 + the pilot middleware keys of its roadmap 096)                                     | `Dockerfile` `SCENSIM_REF`                                                  |
-| HPC RMW   | `rmw_zenoh_cpp` (ROS 2 Humble's), one `rmw_zenohd` router per job                                            | `ci/testbench/testbench.yaml`, `host.yaml`, `stack-up.sh`                   |
-| Ego fixes | autoware_launch 0.53.1 configs; autoware_universe and autoware_core fork fixes; rclcpp 16.0.21 + #2445 patch | `Dockerfile` `fixes-build`, `patches/`                                      |
-| Others    | play_launch 0.42.0, Rust 1.99.0, just 1.59.0, nros 0.6.0-nros11, runner 2.338.2                              | `Dockerfile`                                                                |
+| Part      | Version                                                                                                                                         | Where                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Autoware  | 2.1.0 (`ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0`)                                                                             | `Dockerfile` `AUTOWARE_VERSION`                                             |
+| CARLA     | 1.0 (`carlasim/carla:1.0` + AdditionalMaps pack, sha256-pinned); fallback 0.9.16                                                                | `carla.Dockerfile`, `compose.yaml`; `Dockerfile` `CARLA_VERSION` must match |
+| scensim   | `b1647478` (main: v0.2.1 + the pilot middleware keys of its roadmap 096)                                                                        | `Dockerfile` `SCENSIM_REF`                                                  |
+| HPC RMW   | `rmw_zenoh_cpp` (ROS 2 Humble's), one `rmw_zenohd` router per job                                                                               | `ci/testbench/testbench.yaml`, `host.yaml`, `stack-up.sh`                   |
+| Ego fixes | autoware_launch 0.53.1 configs; autoware_universe and autoware_core fork fixes; rclcpp 16.0.21 + #2445 patch                                    | `Dockerfile` `fixes-build`, `patches/`                                      |
+| Emulator  | `nros setup` of nros 0.6.0-nros11 for `linux` and `mps3-an536-freertos`: QEMU 11.0.0-nros8 (machine `mps3-an536`), arm-none-eabi-gcc 13.2-nros5 | `Dockerfile` `NROS_VERSION`, `NROS_SETUP_BOARDS`                            |
+| Others    | play_launch 0.42.0, Rust 1.99.0, just 1.59.0, nros 0.6.0-nros11, runner 2.338.2                                                                 | `Dockerfile`                                                                |
 
 Autoware 2.0.0, the release the design targets, and 2.1.0 have byte-identical messages
 for everything L4 uses; 2.1.0 is the release the lab's MRM scenarios pass on.
@@ -37,10 +38,10 @@ for everything L4 uses; 2.1.0 is the release the lab's MRM scenarios pass on.
 
 One Dockerfile, two images built from it:
 
-| Image            | Base                                                                  | Adds                                                                                                                                                                                                               | Size        |
-| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
-| `l4si-ci-stack`  | `ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0` (runtime) | scensim (built in `universe-devel-humble-2.1.0` for one CARLA version, copied to `/opt/scensim-ws/install`), its runtime deps, `rmw_zenoh_cpp`, play_launch, Rust (the repository's channel), just, the `nros` CLI | about 10 GB |
-| `l4si-ci-runner` | `l4si-ci-stack`                                                       | the Actions runner (pinned version and checksum), its entrypoint; no sudo                                                                                                                                          | + 0.8 GB    |
+| Image            | Base                                                                  | Adds                                                                                                                                                                                                                                                                                                           | Size          |
+| ---------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `l4si-ci-stack`  | `ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0` (runtime) | scensim (built in `universe-devel-humble-2.1.0` for one CARLA version, copied to `/opt/scensim-ws/install`), its runtime deps, `rmw_zenoh_cpp`, play_launch, Rust (the repository's channel), just, the `nros` CLI and its emulator boards' set (`nros setup`: QEMU, arm-none-eabi-gcc, FreeRTOS/lwIP sources) | about 11.4 GB |
+| `l4si-ci-runner` | `l4si-ci-stack`                                                       | the Actions runner (pinned version and checksum), its entrypoint; no sudo                                                                                                                                                                                                                                      | + 1.0 GB      |
 
 Why a base and a layer rather than one image: the `stack` image is everything a run
 needs and holds no runner and no credentials, so a developer runs the same scripts in it
@@ -61,8 +62,20 @@ L4SI_BUILD_ARGS="--build-arg SCENSIM_REF=<commit>" ci/runner/build.sh nightly
 
 Build arguments: `AUTOWARE_VERSION` (2.1.0), `CARLA_VERSION` (1.0; `build.sh` sets it from
 `L4SI_CARLA_VERSION`), `SCENSIM_REF` (a scensim commit), `PLAY_LAUNCH_VERSION`,
-`NROS_VERSION`, `RUST_TOOLCHAIN`, `RUNNER_VERSION` + `RUNNER_SHA256`. `/etc/l4si/versions`
-in the image lists what was built; every run uploads it.
+`NROS_VERSION`, `NROS_SETUP_BOARDS` (the boards `nros setup` provisions for that release,
+default `linux mps3-an536-freertos`), `RUST_TOOLCHAIN`, `RUNNER_VERSION` + `RUNNER_SHA256`.
+`/etc/l4si/versions` in the image lists what was built (`NROS_TOOL_*`, `QEMU` included);
+every run uploads it.
+
+`NROS_VERSION` follows the root `nros-toolchain.toml`: a job on another pin still works,
+but fetches that release and its board set on first use. After a pin moves, rebuild with
+the new release (and `RUST_TOOLCHAIN` if `rust-toolchain.toml` moved with it), then change
+the defaults here:
+
+```bash
+L4SI_BUILD_ARGS="--build-arg NROS_VERSION=<release> --build-arg PLAY_LAUNCH_VERSION=<version>" \
+    ci/runner/build.sh
+```
 
 Keep Docker's data root on a fast disk with room: the devel base image is large and the
 scensim build keeps its `build/` tree in a BuildKit cache per CARLA version
