@@ -47,7 +47,7 @@ event_chains:
     trigger: { input: [/si/verified/heartbeat] }
     output: [/si/can/actuation_cmd]
 
-acknowledged:
+deviations:
   - rule: reaction-unbudgeted
     at: hazards.hpc_loss.reaction
     reason: >-

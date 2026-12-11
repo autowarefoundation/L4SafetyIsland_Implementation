@@ -10,7 +10,7 @@ nodes:
   si_state_machine:
     sub:
       fault_verdict: {}
-      odd_status: { state: true }
+      odd_status: { sampled: true }
     pub:
       island_mode: {}
       island_state: {}

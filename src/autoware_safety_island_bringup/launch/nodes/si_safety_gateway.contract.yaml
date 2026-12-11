@@ -20,7 +20,7 @@ nodes:
       turn_indicators_cmd: { max_age: 300ms }
       hazard_lights_cmd: { max_age: 300ms }
       # A3 from N12: a lost time base invalidates every age check above.
-      time_base: { state: true }
+      time_base: { sampled: true }
       island_state: {}
       sensor_health: {}
     pub:

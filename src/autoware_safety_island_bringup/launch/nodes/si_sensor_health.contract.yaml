@@ -14,7 +14,7 @@ nodes:
         # PROVISIONAL: the blackout debounce is open decision 15
         # (WP0-WP3-SafetyFloor.md section 3, N17).
         max_age: 200ms
-        on_violation:
+        fault_reaction:
           on: [omission]
           mechanism: application
           reaction: declare_blackout

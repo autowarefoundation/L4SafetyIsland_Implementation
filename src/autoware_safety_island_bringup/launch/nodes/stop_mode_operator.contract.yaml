@@ -8,7 +8,7 @@ version: 1
 nodes:
   stop_mode_operator:
     sub:
-      velocity_status: { state: true }
+      velocity_status: { sampled: true }
     pub:
       control_cmd: {}
       gear_cmd: {}

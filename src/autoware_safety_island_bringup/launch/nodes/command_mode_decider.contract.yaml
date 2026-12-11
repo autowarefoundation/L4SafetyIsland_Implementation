@@ -8,7 +8,7 @@ nodes:
   command_mode_decider:
     sub:
       island_mode: {}
-      fault_verdict: { state: true }
+      fault_verdict: { sampled: true }
     pub:
       command_mode: {}
     paths:

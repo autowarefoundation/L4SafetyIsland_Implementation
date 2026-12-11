@@ -11,13 +11,13 @@ nodes:
     sub:
       command_source: {}
       emergency_control_cmd: {}
-      stop_control_cmd: { state: true }
-      nominal_control_cmd: { state: true }
-      stop_gear_cmd: { state: true }
-      emergency_hazard_lights_cmd: { state: true }
-      hpc_gear_cmd: { state: true }
-      hpc_turn_indicators_cmd: { state: true }
-      hpc_hazard_lights_cmd: { state: true }
+      stop_control_cmd: { sampled: true }
+      nominal_control_cmd: { sampled: true }
+      stop_gear_cmd: { sampled: true }
+      emergency_hazard_lights_cmd: { sampled: true }
+      hpc_gear_cmd: { sampled: true }
+      hpc_turn_indicators_cmd: { sampled: true }
+      hpc_hazard_lights_cmd: { sampled: true }
     pub:
       control_cmd: {}
       gear_cmd: {}

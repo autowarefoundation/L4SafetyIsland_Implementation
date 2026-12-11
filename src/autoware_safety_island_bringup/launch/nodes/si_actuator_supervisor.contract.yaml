@@ -8,9 +8,9 @@ version: 1
 nodes:
   si_actuator_supervisor:
     sub:
-      commanded: { state: true }
+      commanded: { sampled: true }
       velocity_status: {}
-      steering_status: { state: true }
+      steering_status: { sampled: true }
     pub:
       fault_event: { aperiodic: true }
     paths:

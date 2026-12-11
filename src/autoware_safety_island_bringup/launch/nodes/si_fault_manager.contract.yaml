@@ -10,7 +10,7 @@ nodes:
   si_fault_manager:
     sub:
       fault_event: {}
-      sensor_validity: { state: true }
+      sensor_validity: { sampled: true }
     pub:
       fault_verdict: {}
     paths:
