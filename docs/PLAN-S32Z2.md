@@ -373,6 +373,8 @@ T4 is available once the S32Z280-400EVB is in the lab and WP1's bring-up is done
 and the T1–T3 host work do not need the board, so the board does not block the critical path. One board is shared by every work package, so T2 and T3 on the host build carry
 the day-to-day regression load, and T4 runs on merge and for timing measurements.
 
+Section 5 plans the infrastructure that runs T3 and T4 with Autoware in the loop, as a CI job.
+
 ### 4.2 Fault-injection matrix
 
 Taken from the design's Part 4 list (§12) and the §6.6 failure table, restricted to this branch.
@@ -406,16 +408,186 @@ Taken from the design's Part 4 list (§12) and the §6.6 failure table, restrict
 
 ---
 
-## 5. Decisions
+## 5. Test infrastructure: Autoware and the island in the loop
 
-### 5.1 Taken
+The design claims that, when the HPC fails, the island brings the vehicle to a safe state within
+70 ms of island reaction (design section 9.2; the budget is preliminary, to be reconciled with the FTTI in Part 2
+of the design). Unit tests, Autoware's scenario tests and board bench tests each observe only part
+of that loop. This section plans the infrastructure that tests the claim where it lives, **in the
+loop**: a simulator, Autoware on the HPC side, the island and an injected fault, run and graded as a
+CI job. It is the executable form of the fault-injection matrix of section 4.2.
+
+| | |
+| :-- | :-- |
+| Status | Proposal. The loop already runs by hand on a lab rig (section 5.1), and one case is specified end to end (section 5.5). No measurement of the L4 island is reported yet; the budget figures quoted here are the design's |
+| Relation to section 4.1 | Not a new test level. It is how T3 and T4 are run with Autoware in the loop: the host and emulator tiers are T3 with a full Autoware and a simulated vehicle; the board tier is T4 with the same scenario and the same judges |
+| Where it lives | `ci/` and the self-hosted `integration` lane; [testing.md](testing.md) lists the lanes |
+| Slides | [2026-12_l4_test_infrastructure.pdf](../slides/2026-12_l4_test_infrastructure.pdf): the five-slide deck this section is written from (Reference Design WG, December 2026), to download |
+
+### 5.1 The lab rig today
+
+![The lab rig: a laptop running the CARLA 1.0 server, a Jetson AGX Orin as the HPC with Autoware 2.1.0 in RViz, and an NXP S32K344 board as the safety island](figures/test-rig.jpg)
+
+| Computer | Runs |
+| :-- | :-- |
+| Laptop, RTX 4070 Laptop GPU (Ubuntu) | CARLA 1.0, scensim, the vehicle gate |
+| Jetson AGX Orin, the HPC | Autoware 2.1.0, the heartbeat, the fault injector |
+| NXP S32K344 board, the island | Zephyr with nano-ros, on a 921,600 Bd serial link; flashed through an SWD probe |
+
+**The rig is a lab demonstrator for an L3 takeover, not the L4 island.** Its island is an S32K344
+(Cortex-M7) on a serial link, where L4 targets the S32Z2 (Cortex-R52) on Ethernet. Its measured
+detection times belong to that island and that link, and are not quoted as L4 results.
+
+What the rig taught, carried into the CI design:
+
+- One Autoware start per scenario costs about 100 s on the rig. scensim's in-place ego reset removes
+  it.
+- The vehicle gate arms only after the island reports `NORMAL`, because the island boots in its
+  safe state.
+- Flashing through the probe fails transiently and needs a bounded retry.
+
+### 5.2 One loop; every edge is an existing interface
+
+![The test loop: a risk scenario triggers the fault injector; scensim feeds Autoware; Autoware's commands go to the safety island, which alone drives the vehicle side; judges collect the logs of every part](figures/test-loop.png)
+
+| Part | Role |
+| :-- | :-- |
+| Risk scenario | OpenSCENARIO (`.xosc`); triggers the fault at its onset |
+| Fault injector | Process freeze and link mutator |
+| scensim | Connects the simulator to Autoware. The simulator is one key of the testbench: `simulator: carla \| isaac` in `testbench.yaml` |
+| Autoware 2.1.0 | The HPC side |
+| Safety island | **One image** on three tiers: a host process (`nros run host`), the emulator (`nros run <image>`), the board (`nros flash <image>`) |
+| Vehicle side | In simulation, the vehicle gate, which turns the island's actuator commands into CARLA vehicle control. On a vehicle, the car's circuits: motor, brake, steering, lamps |
+| Judges | Programs over the logs of a finished run; their expectations come from the island's tables |
+
+| Edge | Interface |
+| :-- | :-- |
+| Risk scenario -> fault injector | OpenSCENARIO `CustomCommandAction` |
+| Fault injector -> Autoware | `cgroup.freeze`: the cgroup v2 freezer stops the Autoware process tree, without root. t0 is recorded when the kernel reports it frozen |
+| Fault injector -> HPC link | The link mutator, on the messages from Autoware to the island |
+| scensim -> Autoware | ROS 2 topics over `rmw_zenoh`: the sensors and `/clock` |
+| Autoware -> island | Control commands and the HPC-link messages, with end-to-end protection, over zenoh |
+| Island -> vehicle side | Actuator signals. On the board tier the command leaves on CAN FD, as the command stage of design section 9.2 assumes, and reaches the gate through an adapter on the host |
+| Vehicle side -> scensim | The vehicle interface |
+| scensim, Autoware, island -> judges | The scenario runner log, rosbags of the HPC side, the island's trace |
+
+**Autoware reaches the vehicle only through the island.** Its control commands and the HPC-link
+messages go to the island, and the island alone drives the actuators. There is no edge from Autoware
+to the vehicle gate, so a frozen Autoware can neither command the vehicle nor block the island's
+stop.
+
+**Judges never replace the scenario's verdict.** As in scensim, a judge's verdict is recorded beside
+the scenario's own, never in its place.
+
+### 5.3 From emulator to board: only the target changes
+
+| | 1. Lab rig, today | 2. CI: one GPU machine | 3. CI with the board |
+| :-- | :-- | :-- | :-- |
+| Where | Three computers on a table | In a lab or in a cloud | A host with the EVB attached |
+| Simulator | Laptop, RTX 4070: CARLA 1.0, scensim | CARLA 1.0 container, or a remote CARLA (`carla.host`) | As in 2 |
+| HPC | Jetson AGX Orin: Autoware 2.1.0 | Runner container: Autoware 2.1.0 | As in 2 |
+| Safety island | S32K344 board: the L3 demonstrator's island | Host process or QEMU: **the L4 image**, Cortex-R52, FreeRTOS | S32Z280-400EVB: **the same L4 image**, on silicon |
+| Island link | Serial, 921,600 Bd; zenoh-pico | zenoh; loopback or user-mode network | zenoh over Ethernet; the command back over CAN FD |
+| Started by | Service units and `west flash`; by hand, per run | `nros run <image>`; the workflow, per job | `nros flash <image>`; the workflow, per job |
+
+**Unchanged across the three:** the scenario (`.xosc`), the fault injector, the HPC-link messages
+and the judges.
+
+- **Column 2 is the first CI target.** Everything runs in containers on one machine, which removes
+  clock synchronisation across hosts from every tier except the board.
+- **Column 3** adds a host with the S32Z280-400EVB; it may be the same machine. Columns 2 and 3 run
+  the L4 image; the island of column 1 is a different board and a different design.
+- **The island is one image.** `nros run` starts it on a host or on the board's emulated twin,
+  `nros flash` on the silicon, as the board package declares. The emulator is the MPS3-AN536 board,
+  the S32Z2's emulated counterpart: the same Cortex-R52, FreeRTOS port and toolchain. The S32Z2
+  board package gains its flash and console entries when the EVB is available, following a board
+  that already declares both targets; the island additionally supplies the board's Ethernet driver
+  glue.
+- **The simulator is one key.** `simulator` is a required key of scensim's `testbench.yaml`
+  (`carla`, `isaac`, or none with a world server of one's own). CARLA's host, port and start mode
+  are host settings, so the same testbench runs against a local or a remote CARLA.
+
+### 5.4 In GitHub Actions: one case, one input, one run page
+
+![The CI workflow: a pull request runs the hosted gate; a label, the merge queue, the nightly schedule or a manual dispatch run the hpc-lost scenario job on the l4si-integration or l4si-hil runner; the reviewer sees a job summary, artifacts and a nightly trend](figures/test-workflow.png)
+
+| Trigger | Job | Runner pool |
+| :-- | :-- | :-- |
+| Pull request | `gate`: unit tests, harness, image builds | GitHub-hosted |
+| Label `run:integration`, merge queue, nightly schedule, manual dispatch | The scenario job; the first is `hpc-lost` | `l4si-integration`: a GPU host with CARLA, Autoware and the host or emulated island. `l4si-hil`: the board host, with probe, Ethernet and CAN FD |
+
+| What a reviewer sees | Content |
+| :-- | :-- |
+| Required check | The verdict of `gate` |
+| Job summary | A verdict per judge, the event timeline, a 20 s clip |
+| Artifacts | The run directory and the trace |
+| Nightly trend | Latency p95 and pass rate |
+
+The input `island: host | emulator | board` selects the tier; the scenario and the judges are
+shared. The scenario job has five steps:
+
+| Step | Does |
+| :-- | :-- |
+| 1. Stack up | scensim and Autoware |
+| 2. Island up | `nros run`, or `nros flash` on the board |
+| 3. Run the cell | `scensim run`, with the fault at the scenario's onset |
+| 4. Judge | Expectation, outcome, latch |
+| 5. Report | Summary and artifacts |
+
+Rules of the lane:
+
+- The hosted `gate` (unit tests, harness, image builds) stays as it is.
+- The integration check becomes **required in the merge queue only after it has been stable**.
+- The board job reports a trend and **never blocks a merge**.
+- A run that fails to start its stack is an **error** and may be retried. A failed judge is a
+  **finding** and is not.
+
+### 5.5 The first case: HPC loss
+
+The case follows the HPC-loss row of the D1 scenario table
+([WP0-WP3-SafetyFloor.md](WP0-WP3-SafetyFloor.md) section 5) and the HPC-hang row of section 4.2. Autoware is
+frozen while it drives at 30 km/h on a straight road, and is thawed later in the run.
+
+| The run passes when | Judged on |
+| :-- | :-- |
+| The island raises the HPC-loss fault itself | Every tier |
+| The island stops the vehicle in its lane | Every tier |
+| The vehicle stays stopped after Autoware returns. The thaw tests the latch: an island in B4 must not hand authority back when the HPC returns | Every tier |
+| Detect, decide and command meet 30, 20 and 20 ms (design section 9.2) | **The board only** |
+
+- **Detection is timed from the last good heartbeat**, because design section 9.2 counts it as three missed
+  100 Hz heartbeats. The injector's t0 is kept for the end-to-end figure.
+- **Host and emulator timing is recorded, never judged.** Only the board's timing is evidence.
+
+### 5.6 From one case to the matrix
+
+- A **cell** of the matrix is stored as a scensim sample record with its seeds, so any run can be
+  replayed and coverage can be counted per behaviour.
+- **Fixed suites gate merges.** Sampled and search campaigns run off the merge path and feed a
+  report per release.
+- Each cell can also run **with the island absent**, which measures what the island adds over
+  Autoware's own fail-safe.
+
+### 5.7 Open points
+
+- The log format that the judges read is not yet designed.
+- The S32Z2 board package has no flash and console entries until the EVB is available, and the
+  island still has to supply the board's Ethernet driver glue (section 5.3). Both are needed by the board
+  tier.
+- No timing of the L4 island has been measured; the first evidence comes from the board tier.
+
+---
+
+## 6. Decisions
+
+### 6.1 Taken
 
 | # | Decision | Consequence for the plan |
 | :-- | :-- | :-- |
 | Q1 | **nano-ros's built-in E2E protocol satisfies SI-E2E/A and /B** (§8.4, §9.3 risk 4) | WP0 configures the profiles instead of writing an E2E library; `N1` and `H1` are thin adapters; the island inherits the middleware's own verification evidence for the protocol |
 | Q2 | **Rust on the safety island**: the new island nodes are written in Rust on nano-ros | New `N*` nodes are `no_std` Rust (R4 and D5's memory-safety requirement met at the language level); node logic is shared Rust crates, per [ARCHITECTURE.md](ARCHITECTURE.md) |
 
-### 5.2 Still open
+### 6.2 Still open
 
 | # | Question | Needed by |
 | :-- | :-- | :-- |

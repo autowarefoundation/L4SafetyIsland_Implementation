@@ -20,6 +20,8 @@
 \newcommand{\repo}{https://github.com/autowarefoundation/L4SafetyIsland_Implementation}
 \newcommand{\docs}{\repo/blob/main/docs}
 \newcommand{\design}{https://github.com/autowarefoundation/RFC_L4_SafetyIslandDesign}
+% pictures of the test infrastructure, shared with docs/PLAN-S32Z2.md section 5
+\newcommand{\testfigs}{../docs/figures}
 % \gh{url}{text}: a visible link
 \newcommand{\gh}[2]{\href{#1}{\color{deep}\underline{#2}}}
 % \issue{n}: link to issue #n
@@ -42,7 +44,7 @@
     \midrule
     Implementation repository & Plans, issues, progress counts &
       \gh{\repo}{L4SafetyIsland\_Implementation} \\
-    Implementation plan, S32Z2 & Nodes, dependency order, work packages, tests, demos, decisions &
+    Implementation plan, S32Z2 & Nodes, dependency order, work packages, tests, test infrastructure, demos, decisions &
       \gh{\docs/PLAN-S32Z2.md}{docs/PLAN-S32Z2.md} \\
     Platform choice & Why the S32Z280-400EVB; the S32K389 assessed &
       \gh{\docs/PLATFORM-CHOICE.md}{docs/PLATFORM-CHOICE.md} \\
@@ -382,6 +384,128 @@
 \end{frame}
 
 % ===================================================================
+%  Test infrastructure: docs/PLAN-S32Z2.md section 5. The pictures are
+%  in ../docs/figures/, shared with the plan document.
+\setsectionframing{The island's claim is about a whole loop. So the test runs the whole loop:
+  simulator, Autoware, the island and an injected fault.}
+\section{Test infrastructure}
+
+\begin{frame}{Testing the island where its claim lives: in the loop}
+  \framesubtitle{The loop already runs by hand on a lab rig; the plan makes it a graded CI job}
+
+  \begin{cols}[c]
+    \begin{col}{0.62}
+      \centering
+      \includegraphics[width=\linewidth]{\testfigs/test-rig.jpg}
+    \end{col}
+    \begin{col}{0.35}
+      \small
+      \begin{itemize}
+        \item \textbf{The claim}: when the HPC fails, the island brings the vehicle to a safe
+          state within \num{70~ms} of island reaction (§9.2).
+        \item Unit tests, Autoware's scenario tests and board bench tests each observe
+          \textbf{only part of that loop}.
+        \item \textbf{The loop runs today}, by hand: CARLA, Autoware 2.1.0 on an HPC, and an
+          island board.
+        \item \textbf{Plan}: a graded CI job, the executable form of the fault-injection matrix.
+      \end{itemize}
+    \end{col}
+  \end{cols}
+
+  \takeaway{The rig is the L3 takeover demonstrator (S32K344 island, serial link). In CI the L4
+    island (S32Z2, Ethernet) takes its place; no L4 timings are quoted yet.}
+
+  \source{\gh{\docs/PLAN-S32Z2.md\#51-the-lab-rig-today}{PLAN-S32Z2.md §5, §5.1}}
+\end{frame}
+
+\begin{frame}{One loop; every edge is an existing interface}
+  \framesubtitle{Autoware reaches the vehicle only through the island}
+
+  \centering
+  \includegraphics[width=0.69\linewidth]{\testfigs/test-loop.png}
+
+  \vspace{1mm}
+  \begin{cols}
+    \begin{col}{0.48}
+      \small
+      \begin{itemize}
+        \item Autoware's control commands and HPC-link messages go \textbf{to the island}; the
+          island alone drives the actuators. A frozen Autoware can neither command the vehicle
+          nor block the island's stop.
+      \end{itemize}
+    \end{col}
+    \begin{col}{0.48}
+      \small
+      \begin{itemize}
+        \item \textbf{Nothing new to define}: OpenSCENARIO actions, ROS\,2 topics over
+          \pkg{rmw\_zenoh}, the E2E-protected HPC link. \textbf{Judges} read the logs of a
+          finished run: runner log, rosbags, island trace.
+      \end{itemize}
+    \end{col}
+  \end{cols}
+
+  \source{\gh{\docs/PLAN-S32Z2.md\#52-one-loop-every-edge-is-an-existing-interface}{PLAN-S32Z2.md §5.2}}
+\end{frame}
+
+\begin{frame}{From emulator to board: only the target changes}
+  \framesubtitle{One island image; the scenario, the fault injector, the HPC-link messages and the judges are shared}
+
+  \centering
+  \includegraphics[width=0.76\linewidth]{\testfigs/test-deploy.png}
+
+  \vspace{1mm}
+  \begin{cols}
+    \begin{col}{0.48}
+      \small
+      \begin{itemize}
+        \item \textbf{One image}: \pkg{nros run} starts it on a host or the board's emulated
+          twin, \pkg{nros flash} on the silicon. The simulator is one testbench key
+          (\pkg{carla\,|\,isaac}), local or remote.
+      \end{itemize}
+    \end{col}
+    \begin{col}{0.48}
+      \small
+      \begin{itemize}
+        \item \textbf{Column 2 is the first CI target}: containers on one machine, so no clock
+          synchronisation across hosts. Column 3 adds the \textbf{S32Z280-400EVB}; both run the
+          L4 image.
+      \end{itemize}
+    \end{col}
+  \end{cols}
+
+  \source{\gh{\docs/PLAN-S32Z2.md\#53-from-emulator-to-board-only-the-target-changes}{PLAN-S32Z2.md §5.3}}
+\end{frame}
+
+\begin{frame}{In GitHub Actions: one case, one input, one run page}
+  \framesubtitle{First case: Autoware is frozen at 30~km/h on a straight road}
+
+  \centering
+  \includegraphics[width=0.78\linewidth]{\testfigs/test-workflow.png}
+
+  \vspace{1mm}
+  \begin{cols}
+    \begin{col}{0.48}
+      \small
+      \begin{itemize}
+        \item \textbf{The run passes when} the island raises the HPC-loss fault itself, stops
+          the vehicle in lane, and keeps it stopped after Autoware returns. On the board,
+          detect, decide and command must meet \num{30}, \num{20} and \num{20~ms}.
+      \end{itemize}
+    \end{col}
+    \begin{col}{0.48}
+      \small
+      \begin{itemize}
+        \item The input \pkg{island:\,host\,|\,emulator\,|\,board} selects the tier; the
+          scenario and the judges are shared. Host and emulator timing is recorded, never
+          judged: \textbf{only the board's timing is evidence}.
+      \end{itemize}
+    \end{col}
+  \end{cols}
+
+  \source{\gh{\docs/PLAN-S32Z2.md\#54-in-github-actions-one-case-one-input-one-run-page}{PLAN-S32Z2.md §5.4, §5.5}}
+\end{frame}
+
+% ===================================================================
 \setsectionframing{Five executors with fixed priority bands. Under overload the island sheds the
   MPC, never the sensing.}
 \section{Partitions}
@@ -555,7 +679,7 @@
   \takeaway{Q8 and Q3 block the first two work packages; Q5 blocks the exit of WP3. Those three are
     the decisions to take first.}
 
-  \source{\gh{\docs/PLAN-S32Z2.md\#5-decisions}{PLAN-S32Z2.md §5}}
+  \source{\gh{\docs/PLAN-S32Z2.md\#6-decisions}{PLAN-S32Z2.md §6}}
 \end{frame}
 
 \end{document}

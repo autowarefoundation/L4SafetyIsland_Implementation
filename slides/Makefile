@@ -3,7 +3,7 @@
 #   make clean  remove intermediates, keep the PDF
 DECK := L4SafetyIsland-ImplementationPlan
 
-$(DECK).pdf: $(DECK).tex ntuslides.cls $(wildcard figures/*)
+$(DECK).pdf: $(DECK).tex ntuslides.cls $(wildcard figures/*) $(wildcard ../docs/figures/*)
 	latexmk -pdf -halt-on-error -interaction=nonstopmode $(DECK).tex
 
 clean:
