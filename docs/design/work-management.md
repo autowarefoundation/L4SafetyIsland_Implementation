@@ -184,6 +184,12 @@ Discussion      -> issue           -> design decided, -> status:ready -> /claim 
   linked open pull request 14 days after it was made, and comments why. It
   touches only assignments the claim bot made; maintainers' own assignments
   stay. `tag:good-first-issue` marks entry points.
+- **Dependencies.** An issue that waits on another issue records it as a
+  GitHub issue dependency ("blocked by"), not with a label: `/claim` refuses
+  an issue blocked by an open issue, naming each blocker, and the board shows
+  it as Held (section 9.3). It becomes claimable when its last blocker
+  closes. `status:blocked` stays for waits that are not an issue: a decision,
+  an outside party.
 - **Roles.** Outside participants get Triage (label, assign, close
   duplicates). Write and Maintain stay with the core team; code ownership
   follows `package.xml`.
@@ -341,6 +347,10 @@ nano-ros#6210 proposes, so no tool names a label of its own:
   `S-deferred` and `S-needs-ruling` but shows `S-held`, `S-parked` and
   `S-blocked` as Held; here one list serves both, so a held item is never
   claimable and never In progress.
+- **Open blockers.** A role nano-ros does not have, `open_blocker_holds =
+true`, makes an open issue that blocks an item (GitHub's issue
+  dependencies, "blocked by") hold it the same way as a hold label: `/claim`
+  refuses it and the board shows it as Held.
 - **Triage.** An issue opened by someone who is not an owner, member or
   collaborator, with no `component:` label, gets `status:needs-triage`.
   Issues carry no `type:` label; the form sets the issue type. A maintainer
@@ -360,10 +370,11 @@ nano-ros#6210 proposes, so no tool names a label of its own:
 - `/claim [session name]` assigns the commenter when the commenter is an
   owner, member or collaborator of the repository (outside participants get
   Triage, section 5, and are collaborators), the issue is open and labelled
-  `status:ready`, it has no assignee, no hold label and no open linked pull
-  request. A linked pull request is one that closes the issue (a closing
+  `status:ready`, it has no assignee, no hold label, no open linked pull
+  request and no open issue blocking it (issue dependencies, section 5). A
+  linked pull request is one that closes the issue (a closing
   keyword, or the Development sidebar); a mention does not count. Otherwise
-  the bot replies with every reason
+  the bot replies with every reason, each open blocker by number
   ([`issue_claim.py`](../../.github/scripts/issue_claim.py)). The 14-day
   expiry of section 5 is unchanged. `/claim` and `/release` help trusted
   users' AI agents; restricting them to owners, members and collaborators
@@ -379,7 +390,7 @@ nano-ros#6210 proposes, so no tool names a label of its own:
 | State, highest first                | Status      |
 | :---------------------------------- | :---------- |
 | closed                              | Done        |
-| a hold label                        | Held        |
+| a hold label, or an open blocker    | Held        |
 | an open pull request that closes it | In review   |
 | an assignee                         | In progress |
 | otherwise                           | Todo        |

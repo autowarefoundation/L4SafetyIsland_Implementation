@@ -96,7 +96,7 @@ sub-issues. An issue that will not be worked on is closed as "not planned".
 | Label                  | Meaning                                                                                          |
 | :--------------------- | :----------------------------------------------------------------------------------------------- |
 | `status:ready`         | Acceptance tests and design references are named; owners, members and collaborators may claim it |
-| `status:blocked`       | Waiting on another issue or a decision                                                           |
+| `status:blocked`       | Waiting on something that is not an issue: a decision or an outside party                        |
 | `status:held`          | Paused by a maintainer; not claimable                                                            |
 | `status:needs-triage`  | Opened from outside and not triaged yet (set by a bot)                                           |
 | `status:stale`         | No recent activity (set by the stale bot; nothing is closed automatically)                       |
@@ -113,11 +113,20 @@ acceptance tests.
 
 [`.github/labels.yaml`](.github/labels.yaml) is the full list.
 
+## Dependencies
+
+When an issue cannot start before another issue is done, record it as a
+GitHub issue dependency: in the issue's Relationships, mark it as blocked by
+the other issue. `/claim` refuses an issue blocked by an open issue, and the
+issue becomes claimable when its last blocker closes. Keep `status:blocked`
+for a wait that is not an issue, such as a decision or an outside party.
+
 ## Claiming an issue
 
 - Comment `/claim` on an issue labelled `status:ready` that has no assignee,
-  no `status:held` or `status:blocked` label and no open linked pull request;
-  a bot assigns you. Only ready issues can be claimed, by people and by
+  no `status:held` or `status:blocked` label, no open linked pull request and
+  no open issue blocking it; a bot assigns you, or replies with every reason
+  it refused, naming each open blocker. Only ready issues can be claimed, by people and by
   agents' operators alike, and only by the repository's owners, members and
   collaborators (outside participants ask for the Triage role first).
   `/claim` and `/release` help trusted users' AI agents; restricting them

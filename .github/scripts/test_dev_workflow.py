@@ -52,6 +52,14 @@ class RolesTest(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertIn(f"- name: {label}\n", text)
 
+    def test_an_open_blocker_holds_here_but_not_by_default(self):
+        self.assertTrue(dev_workflow.load().open_blocker_holds)
+        self.assertFalse(dev_workflow.Roles().open_blocker_holds)
+
+    def test_open_blocker_holds_takes_a_boolean(self):
+        with self.assertRaises(ValueError):
+            dev_workflow.parse('[roles]\nopen_blocker_holds = "yes"\n')
+
     def test_an_unknown_role_is_refused(self):
         with self.assertRaises(ValueError):
             dev_workflow.parse('[roles]\nunknown = ["x"]\n')
