@@ -225,12 +225,19 @@ branch           -> operator review, -> PR ready      -> auto-arm     -> approva
 ### 7.1 Auto-arm workflow
 
 - [`.github/workflows/auto-arm.yaml`](../../.github/workflows/auto-arm.yaml)
-  runs on `pull_request_target` (`opened`, `ready_for_review`, `reopened`).
+  runs on `pull_request` (`opened`, `ready_for_review`, `reopened`). The
+  Autoware Foundation organization does not start `pull_request_target`
+  workflows, so a fork's pull request gets a read-only token: auto-arm and
+  `pr-labeler` skip it, and a maintainer arms and labels it by hand.
 - It arms a pull request that is not a draft, has no `tag:no-auto-merge`, and
   whose author has the `maintain` or `admin` role (collaborator permission
   API, `role_name`). Action: `gh pr merge --auto --squash`.
-- It never checks out pull request code, so `pull_request_target` is safe;
-  permissions `contents: write`, `pull-requests: write`.
+- It never checks out pull request code; permissions `contents: write`,
+  `pull-requests: write`.
+- Auto-merge armed with the workflow token merges as `github-actions[bot]`,
+  and GitHub starts no workflow for that push, so `gate` does not run again
+  on `main` after such a merge; the pull request's own `gate` run (or the
+  merge queue's `merge_group` run, once the queue is on) is the check.
 - Draft is the opt-out: open as draft, mark ready when it is reviewed.
   Converting back to draft does not disarm by itself; add `tag:no-auto-merge`
   or run `gh pr merge --disable-auto`.

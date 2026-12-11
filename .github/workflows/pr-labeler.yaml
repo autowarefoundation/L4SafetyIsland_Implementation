@@ -1,13 +1,15 @@
 # Label a pull request by the paths it changes (.github/labeler.yaml), as
 # autoware_universe does, with labeler v6 instead of v4 (whose Node 16
-# runtime GitHub no longer runs). pull_request_target, so it can label fork
-# pull requests; the labeler reads the configuration of the base branch and
-# does not check out the pull request's code.
+# runtime GitHub no longer runs). It runs on pull_request: the Autoware
+# Foundation organization does not start pull_request_target workflows. A
+# fork's token is read-only, so a fork pull request is skipped and labelled by
+# hand. The labeler reads its configuration through the API and does not
+# check out the pull request's code.
 
 name: pr-labeler
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
@@ -19,6 +21,7 @@ permissions:
 
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
