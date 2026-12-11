@@ -5,7 +5,7 @@
 # The age limits are section 8.1's column; the rates are on the topics in
 # ../safety_floor.contract.yaml.
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

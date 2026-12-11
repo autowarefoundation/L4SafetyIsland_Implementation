@@ -7,7 +7,7 @@
 # call_mrm runs on arrival: the evaluation island's port added that direct
 # path; stock Autoware acts only on its update_rate timer.
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:
@@ -17,11 +17,12 @@ nodes:
     sub:
       availability:
         # mrm_handler treats the availability as lost once it is older than
-        # this parameter, checked on its own clock.
+        # this parameter, checked on its own clock: the fault reaction's
+        # mechanism is `application` (../safety_floor.system.posix.yaml), so
+        # the age limit counts for `on: omission`.
         max_age: $(param timeout_operation_mode_availability) s
         fault_reaction:
           on: [omission]
-          mechanism: application
           reaction: call_mrm
       island_mode: {}
       emergency_stop_status: { sampled: true }

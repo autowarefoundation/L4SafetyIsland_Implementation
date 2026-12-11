@@ -4,7 +4,7 @@
 # from the bus (A13); vehicle status (badge V); achieved values to N9 (F5);
 # E2E/B failures on the bus to N8.
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

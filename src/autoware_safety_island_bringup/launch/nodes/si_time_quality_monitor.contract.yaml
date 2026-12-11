@@ -2,7 +2,7 @@
 # Reads the gPTP sync state (A2, 802.1AS, not a ROS topic) and declares the
 # time base valid or invalid to N1 (A3, 1 Hz, section 6.1's rate).
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

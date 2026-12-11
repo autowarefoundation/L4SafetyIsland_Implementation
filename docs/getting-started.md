@@ -106,7 +106,7 @@ The C++ placeholder prints the heartbeats the Rust placeholder publishes.
 ## 6. Check the contracts
 
 ```bash
-pip install play_launch==0.35.0
+pip install play_launch==0.44.0
 source /opt/ros/humble/setup.bash
 colcon build --base-paths src --packages-select autoware_safety_island_msgs \
   --build-base build/colcon --install-base build/install

@@ -4,7 +4,7 @@
 # OperationModeAvailability for I7 (D1, 100 Hz) and HPC_LIVENESS_LOST /
 # HPC_COMMAND_INVALID to N8 (D3).
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

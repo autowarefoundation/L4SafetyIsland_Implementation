@@ -6,7 +6,7 @@
 # the evaluation island's port added that direct path; stock Autoware waits
 # for its update_rate timer.
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:
