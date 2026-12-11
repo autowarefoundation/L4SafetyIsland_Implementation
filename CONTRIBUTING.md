@@ -66,9 +66,9 @@ branch name with the issue number, for example `16-msgs-hpc-link`.
   ([docs/testing.md](docs/testing.md), "Writing tests"); a test for a fix
   fails without the fix. Run the fast lane of
   [docs/testing.md](docs/testing.md) before you ask for review.
-- The plan documents (`docs/ARCHITECTURE.md`, `docs/PLAN-S32Z2.md`, ...),
-  `README.md` and the slides are formatted by the plan owner, and pre-commit
-  skips them. Change them only when the issue asks for it.
+- The plan documents (`docs/ARCHITECTURE.md`, `docs/PLAN-S32Z2.md`, ...)
+  and the slides are formatted by the plan owner, and pre-commit skips them.
+  Change them only when the issue asks for it.
 
 ## Commits and titles
 
