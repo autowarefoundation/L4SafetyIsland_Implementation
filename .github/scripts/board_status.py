@@ -5,7 +5,8 @@
 # --board OWNER/NUMBER, read through `repositoryOwner` and matched by its node
 # id, as https://github.com/NEWSLabNTU/nano-ros/issues/6210 proposes. Adding
 # items to a board of another owner is left to that issue. Kind and Severity
-# (kind_of(), derived()) and --dry-run are this repository's additions. Replace
+# (kind_of(), derived()), an open blocker as Held and --dry-run are this
+# repository's additions. Replace
 # this file with the shared tool when it lands.
 """Keep the work board's Status, Release, Kind, Severity and Owner true (board-status.yaml).
 
@@ -17,6 +18,7 @@ contributors already pass:
   | `/claim` assigns it                                | In progress              |
   | a PR that closes it is opened, draft or not        | In review                |
   | a hold label is added (role `hold`)                | Held                     |
+  | an open issue blocks it (`open_blocker_holds`)     | Held                     |
   | that label is removed                              | In progress if assigned, |
   |                                                    | otherwise Todo           |
   | the issue closes                                   | Done                     |
@@ -25,8 +27,9 @@ Every row is a function of the issue's CURRENT state, so this is a
 reconciler, not an event handler: `want()` computes the Status (and the
 Release, from the release role's label) from the state, and a run writes
 only the fields that differ. Precedence, highest first: closed -> Done; a
-hold label -> Held; an open linked pull request -> In review; an assignee ->
-In progress; otherwise Todo.
+hold label, or an open blocking issue when `open_blocker_holds` is on ->
+Held; an open linked pull request -> In review; an assignee -> In progress;
+otherwise Todo. A blocker that closes is caught by the sweep.
 
 The `issues` events reconcile their one issue at once; the 10-minute sweep
 catches what no event here reports, such as a newly linked pull request.
@@ -71,7 +74,7 @@ DEMO_PREFIX = "Demo "
 
 
 def want(issue: dict, roles: dev_workflow.Roles | None = None) -> dict:
-    """{"Status"[, "Release"]} for an issue {state, labels, assignees, open_prs}.
+    """{"Status"[, "Release"]} for an issue {state, labels, assignees, open_prs, open_blockers}.
 
     Release is present only when the release role names a pattern: the
     value its label names, the highest of several, or None when no label
@@ -81,7 +84,9 @@ def want(issue: dict, roles: dev_workflow.Roles | None = None) -> dict:
     labels = issue.get("labels", [])
     if issue.get("state") == "CLOSED":
         status = "Done"
-    elif any(roles.is_hold(x) for x in labels):
+    elif any(roles.is_hold(x) for x in labels) or (
+        roles.open_blocker_holds and issue.get("open_blockers")
+    ):
         status = "Held"
     elif issue.get("open_prs"):
         status = "In review"
@@ -161,6 +166,7 @@ ISSUE_FIELDS = """
   labels(first: 50) { nodes { name } }
   assignees(first: 10) { nodes { login } }
   closedByPullRequestsReferences(first: 10) { nodes { state } }
+  blockedBy(first: 20) { nodes { state } }
 """
 
 BOARD = """
@@ -230,6 +236,9 @@ def issue_state(node: dict) -> dict:
         "assignees": [x["login"] for x in node["assignees"]["nodes"]],
         "open_prs": sum(
             1 for p in node["closedByPullRequestsReferences"]["nodes"] if p["state"] == "OPEN"
+        ),
+        "open_blockers": sum(
+            1 for b in (node.get("blockedBy") or {}).get("nodes", []) if b["state"] == "OPEN"
         ),
     }
 
@@ -364,7 +373,7 @@ def self_test(roles: dev_workflow.Roles | None = None, quiet: bool = False) -> i
     hold0 = roles.hold[0]
 
     def st(**kw):
-        base = {"state": "OPEN", "labels": [], "assignees": [], "open_prs": 0}
+        base = {"state": "OPEN", "labels": [], "assignees": [], "open_prs": 0, "open_blockers": 0}
         base.update(kw)
         return base
 
@@ -404,6 +413,29 @@ def self_test(roles: dev_workflow.Roles | None = None, quiet: bool = False) -> i
         (
             "closed: Done, over a hold label and an open PR",
             w(st(state="CLOSED", labels=[hold0], open_prs=1))["Status"] == "Done",
+        ),
+        (
+            "an open blocker: Held only with the role open_blocker_holds",
+            w(st(open_blockers=1, assignees=["a"], open_prs=1))["Status"]
+            == ("Held" if roles.open_blocker_holds else "In review"),
+        ),
+        (
+            "closed: Done, over an open blocker",
+            w(st(state="CLOSED", open_blockers=1))["Status"] == "Done",
+        ),
+        (
+            "issue_state counts the open blockers only",
+            issue_state(
+                {
+                    "state": "OPEN",
+                    "labels": {"nodes": []},
+                    "assignees": {"nodes": []},
+                    "closedByPullRequestsReferences": {"nodes": []},
+                    "blockedBy": {"nodes": [{"state": "OPEN"}, {"state": "CLOSED"}]},
+                }
+            )["open_blockers"]
+            == 1
+            and "blockedBy" in ISSUE_FIELDS,
         ),
         (
             "a label that is not a hold does not hold",
