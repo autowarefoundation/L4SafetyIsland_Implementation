@@ -58,7 +58,10 @@ passes:
   Commit subject; the authors' `Signed-off-by` lines stay in its body.
 - Commit messages say why the change is made; the diff shows what.
 - Keep a pull request to a size a reviewer can follow in one sitting.
-- Force-push only before review starts; after that, add commits.
+- Force-push only before review starts; after that, add commits. The one
+  exception is the operator's sign-off of agent-written commits (below),
+  added when the operator first approves the diff and before the pull
+  request is marked ready.
 
 ## Review
 
@@ -143,11 +146,17 @@ applies to everyone, maintainers included. In this repository that means:
 - **The operator is the author.** You review every line an agent wrote
   before it leaves your machine, can explain it unaided, and sign off
   (`git commit -s`). No AI `Co-authored-by` or session trailers.
-- **Nothing is posted unattended.** Agents work locally and push branches.
-  You open the pull request, or review the agent's draft and mark it ready;
-  marking it ready is your attestation, and it is also what arms auto-merge.
-  Every issue, comment or review an agent drafts is reviewed by you before it
-  is posted.
+- **Sign off at your first approval.** When you have read the agent's diff
+  and approve it, sign off its commits (or have the agent add your sign-off
+  on your instruction) before you mark the pull request ready. That rebase
+  is the only force-push after your own review; once anyone else reviews,
+  add commits instead.
+- **What an agent may post, and what it drafts.** An agent pushes branches,
+  may open a pull request as a draft, and may post the routine commands
+  `/claim <session name>` and `/release` from your account. Marking a pull
+  request ready is yours: it is your attestation, and it arms auto-merge.
+  Issues, other comments and reviews an agent drafts are reviewed by you
+  before they are posted.
 - **Disclose and verify.** Fill in the pull request's "AI usage" section:
   the tool, the extent, what you reviewed, and the tests you ran.
 - **At most 5 ready pull requests per operator.** Keep further work as
