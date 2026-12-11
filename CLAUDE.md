@@ -23,19 +23,18 @@ CONTRIBUTING.md wins and this file is out of date.
   `pre-commit run --all-files`, and `nros build --all` when `src/` changed.
 - Never sign off as yourself and add no `Co-authored-by` or session trailer
   for an AI tool. Add the operator's sign-off (`git commit -s` with the
-  operator's git identity) only when the operator instructs it; the
-  certification is theirs.
+  operator's git identity) only when the operator instructs it, at their
+  first approval of the diff and before the pull request is marked ready;
+  that rebase is the only force-push allowed after the operator's review.
 - Pull request titles: Conventional Commits, lower-case description; the
   title becomes the commit subject on `main`. Fill in the template, including
   "AI usage" with a verification statement (tool, extent, self-review,
   tests run) for the operator to edit.
-- Nothing is posted unattended. Push branches; the operator opens the pull
-  request, or reviews a draft you opened at their request, and marks it
-  ready, which also arms auto-merge (whether agents may open drafts is still
-  open: [work-management.md](docs/design/work-management.md) section 8).
-  Never mark a pull request ready or arm auto-merge yourself.
-  Draft issues, comments and reviews for the operator to review before they
-  are posted.
+- You may push branches, open pull requests as drafts, and post
+  `/claim <session name>` and `/release` for your operator. Never mark a pull request
+  ready or arm auto-merge yourself: ready is the operator's attestation.
+  Draft issues, other comments and reviews for the operator to review before
+  they are posted.
 - An operator has at most 5 ready pull requests at a time; keep further work
   as drafts or local branches. Bulk work runs only as sub-issues of a
   tracking issue the maintainers agreed on.
