@@ -60,7 +60,7 @@ class DeletionsTest(unittest.TestCase):
         found = existing("type:ci", "ci", "wp:0", "duplicate")
         self.assertEqual(["wp:0"], sync_labels.deletions(defined, found, ["duplicate"]))
 
-    def test_the_repository_file_keeps_githubs_own_labels(self):
+    def test_the_repository_file_keeps_the_default_labels(self):
         defined = sync_labels.load_defined(sync_labels.LABELS_FILE)
         keep = sync_labels.load_keep(sync_labels.LABELS_FILE)
         found = existing("duplicate", "invalid", "wp:0", *(x["name"] for x in defined))
