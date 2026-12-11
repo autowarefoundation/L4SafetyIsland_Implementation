@@ -1,0 +1,26 @@
+# What `nros run` must see on the console of each host image of system.toml.
+# nros refuses keys it does not know in system.toml, so the expectations live
+# beside it, keyed by image id. .github/scripts/image_matrix.py reads both
+# files and hands build-and-test its image matrix.
+#
+# - An image on board "linux" must have a table here; an image on
+#   "freertos-posix" may have one. An image with a table is run, any other
+#   image is built only.
+# - `expect` lists console texts; every one must appear (`nros run --expect`).
+# - `{param:<file>.<key>}` stands for the value of <key> in
+#   config/<branch>/<file>.param.yaml, <branch> being the image's `branch`
+#   launch argument, so a value the parameter file sets is not repeated here.
+
+# The C++ placeholder receives the Rust placeholder's heartbeat, and the Rust
+# node runs at the period its branch's parameter file sets.
+[image.host]
+expect = [
+  "si_placeholder_cpp: heartbeat",
+  "Publishing every {param:si_placeholder_rust.period_ms} ms",
+]
+
+[image.host_maximum_safety]
+expect = [
+  "si_placeholder_cpp: heartbeat",
+  "Publishing every {param:si_placeholder_rust.period_ms} ms",
+]
