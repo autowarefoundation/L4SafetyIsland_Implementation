@@ -357,7 +357,7 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
     chk("a non-command does nothing", dec("lgtm", "a", st()) == {"action": "none"})
 
     free = st(
-        labels=["type:bug"],
+        labels=["partition:p0"],
         prs=[
             {"number": 7, "state": "CLOSED", "repo": R},
             {"number": 8, "state": "MERGED", "repo": R},
@@ -405,7 +405,7 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
     )
 
     if roles.ready:
-        d = dec("/claim", "a", st(is_ready=False, labels=["status:needs-design"]))
+        d = dec("/claim", "a", st(is_ready=False, labels=["partition:p1"]))
         chk(
             "an issue without the ready label refuses, naming it",
             d["action"] == "refuse" and d.get("reasons") == [f"it is not labelled `{roles.ready}`"],
@@ -430,7 +430,7 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
     )
 
     for lab in roles.hold:
-        d = dec("/claim", "a", st(labels=["type:bug", lab]))
+        d = dec("/claim", "a", st(labels=["partition:p0", lab]))
         chk(
             f"label {lab} refuses, naming it",
             d["action"] == "refuse"

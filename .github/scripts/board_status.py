@@ -4,9 +4,10 @@
 # Release is set only when a release role is named, and the board is given as
 # --board OWNER/NUMBER, read through `repositoryOwner` and matched by its node
 # id, as https://github.com/NEWSLabNTU/nano-ros/issues/6210 proposes. Adding
-# items to a board of another owner is left to that issue. Replace this file
-# with the shared tool when it lands.
-"""Keep the work board's Status, Release and Owner true (board-status.yaml).
+# items to a board of another owner is left to that issue. Kind and Severity
+# (kind_of(), derived()) and --dry-run are this repository's additions. Replace
+# this file with the shared tool when it lands.
+"""Keep the work board's Status, Release, Kind, Severity and Owner true (board-status.yaml).
 
 docs/design/work-management.md section 9.3 ties Status to checkpoints the
 contributors already pass:
@@ -30,6 +31,12 @@ In progress; otherwise Todo.
 The `issues` events reconcile their one issue at once; the 10-minute sweep
 catches what no event here reports, such as a newly linked pull request.
 
+Kind and Severity are written only when the board has those fields. Kind,
+first match: an issue with sub-issues -> Tracking; issue type Bug -> Bug; a
+title starting "Demo " -> Demo; issue type Task -> Task; issue type Feature ->
+Work item; otherwise Discussion. Severity is the role `severity`'s value for
+the issue's labels; an issue with none of them keeps its Severity.
+
 Owner is not derived: it is the session name `/claim <name>` wrote
 (issue_claim.py passes it to `--owner`). `/release` clears it.
 
@@ -37,6 +44,7 @@ An issue not on the board is left alone; nothing here adds items.
 
     board_status.py --board OWNER/NUMBER --issue N             reconcile one issue
     board_status.py --board OWNER/NUMBER --sweep               reconcile every item
+    board_status.py --board OWNER/NUMBER --sweep --dry-run     print, write nothing
     board_status.py --board OWNER/NUMBER --issue N --owner "l4 agent 3"
     board_status.py --board OWNER/NUMBER --issue N --owner ""  clear Owner
     board_status.py --self-test
@@ -57,6 +65,9 @@ from board_gql import board_gql
 import dev_workflow
 
 OWNER_MAX = 64
+DERIVED = ("Kind", "Severity")
+KIND_OF_TYPE = {"Bug": "Bug", "Task": "Task", "Feature": "Work item"}
+DEMO_PREFIX = "Demo "
 
 
 def want(issue: dict, roles: dev_workflow.Roles | None = None) -> dict:
@@ -83,6 +94,27 @@ def want(issue: dict, roles: dev_workflow.Roles | None = None) -> dict:
     return {"Status": status, "Release": roles.release_of(labels)}
 
 
+def kind_of(issue: dict) -> str:
+    """Return the board's Kind for an issue {sub_issues, issue_type, title}."""
+    if issue.get("sub_issues"):
+        return "Tracking"
+    t = issue.get("issue_type")
+    if t == "Bug":
+        return "Bug"
+    if (issue.get("title") or "").startswith(DEMO_PREFIX):
+        return "Demo"
+    return KIND_OF_TYPE.get(t, "Discussion")
+
+
+def derived(issue: dict, roles: dev_workflow.Roles) -> dict:
+    """{"Kind"[, "Severity"]}; Severity only when a `severity` label names one."""
+    out = {"Kind": kind_of(issue)}
+    severity = roles.severity_of(issue.get("labels", []))
+    if severity is not None:
+        out["Severity"] = severity
+    return out
+
+
 def owner_value(text: str | None) -> str | None:
     """Return the Owner a `/claim` argument names: one line, trimmed, at most 64 chars."""
     if text is None:
@@ -92,15 +124,24 @@ def owner_value(text: str | None) -> str | None:
 
 
 def changes(
-    item: dict, issue: dict, owner: str | None = None, roles: dev_workflow.Roles | None = None
+    item: dict,
+    issue: dict,
+    owner: str | None = None,
+    roles: dev_workflow.Roles | None = None,
+    board_has: frozenset = frozenset(),
 ) -> dict:
     """{field: new value} for one board item; a value None clears the field.
 
-    `item` is the board's current {"Status", "Release", "Owner"}; `owner`
+    `item` is the board's current {"Status", "Release", "Owner", ...}; `owner`
     is None to leave Owner alone, "" to clear it, or the name to write.
+    `board_has` names the fields of DERIVED the board has; only those are
+    written.
     """
+    roles = roles or dev_workflow.load()
     out = {}
-    for k, v in want(issue, roles).items():
+    wanted = want(issue, roles)
+    wanted.update({k: v for k, v in derived(issue, roles).items() if k in board_has})
+    for k, v in wanted.items():
         if item.get(k) != v:
             out[k] = v
     if owner is not None:
@@ -114,6 +155,9 @@ def changes(
 
 ISSUE_FIELDS = """
   state
+  title
+  issueType { name }
+  subIssuesSummary { total }
   labels(first: 50) { nodes { name } }
   assignees(first: 10) { nodes { login } }
   closedByPullRequestsReferences(first: 10) { nodes { state } }
@@ -179,6 +223,9 @@ def gql(query: str, **variables) -> dict:
 def issue_state(node: dict) -> dict:
     return {
         "state": node["state"],
+        "title": node.get("title") or "",
+        "issue_type": (node.get("issueType") or {}).get("name"),
+        "sub_issues": (node.get("subIssuesSummary") or {}).get("total", 0),
         "labels": [x["name"] for x in node["labels"]["nodes"]],
         "assignees": [x["login"] for x in node["assignees"]["nodes"]],
         "open_prs": sum(
@@ -188,7 +235,7 @@ def issue_state(node: dict) -> dict:
 
 
 def item_values(item: dict) -> dict:
-    out = {"Status": None, "Release": None, "Owner": None}
+    out = {"Status": None, "Release": None, "Owner": None, "Kind": None, "Severity": None}
     for v in item["fieldValues"]["nodes"]:
         name = ((v or {}).get("field") or {}).get("name")
         if name in out:
@@ -257,7 +304,9 @@ def board_of(owner_login: str, number: int, cursor: str | None = None) -> dict:
     return board
 
 
-def reconcile_one(repo: str, owner_login: str, number: int, n: int, owner: str | None) -> int:
+def reconcile_one(
+    repo: str, owner_login: str, number: int, n: int, owner: str | None, dry_run: bool = False
+) -> int:
     o, name = repo.split("/", 1)
     board = board_of(owner_login, number)
     node = gql(ONE, owner=o, name=name, n=n)["repository"]["issue"]
@@ -270,13 +319,15 @@ def reconcile_one(repo: str, owner_login: str, number: int, n: int, owner: str |
         print(f"board_status: #{n} is not on the board; nothing to do")
         return 0
     it = items[0]
-    change = changes(item_values(it), issue_state(node), owner)
+    fields = board_fields(board["fields"]["nodes"])
+    change = changes(item_values(it), issue_state(node), owner, board_has=frozenset(fields))
     print(f"board_status: #{n}: {change or 'already right'}")
-    write(board["id"], it["id"], board_fields(board["fields"]["nodes"]), change)
+    if not dry_run:
+        write(board["id"], it["id"], fields, change)
     return 0
 
 
-def sweep(repo: str, owner_login: str, number: int) -> int:
+def sweep(repo: str, owner_login: str, number: int, dry_run: bool = False) -> int:
     cursor, n_items, n_changed = None, 0, 0
     while True:
         board = board_of(owner_login, number, cursor)
@@ -286,15 +337,17 @@ def sweep(repo: str, owner_login: str, number: int) -> int:
             if it["isArchived"] or "state" not in c or c["repository"]["nameWithOwner"] != repo:
                 continue
             n_items += 1
-            change = changes(item_values(it), issue_state(c))
+            change = changes(item_values(it), issue_state(c), board_has=frozenset(fields))
             if change:
                 n_changed += 1
                 print(f"board_status: #{c['number']}: {change}")
-                write(board["id"], it["id"], fields, change)
+                if not dry_run:
+                    write(board["id"], it["id"], fields, change)
         if not board["items"]["pageInfo"]["hasNextPage"]:
             break
         cursor = board["items"]["pageInfo"]["endCursor"]
-    print(f"board_status: swept {n_items} item(s), changed {n_changed}")
+    verb = "would change" if dry_run else "changed"
+    print(f"board_status: swept {n_items} item(s), {verb} {n_changed}")
     return 0
 
 
@@ -390,6 +443,65 @@ def self_test(roles: dev_workflow.Roles | None = None, quiet: bool = False) -> i
             and board_arg(None) is None,
         ),
     ]
+    both = frozenset(DERIVED)
+    checks += [
+        (
+            "an issue with sub-issues is Tracking",
+            kind_of(st(sub_issues=3, issue_type="Feature")) == "Tracking",
+        ),
+        (
+            "issue type Bug is Bug, even titled Demo",
+            kind_of(st(issue_type="Bug", title="Demo D1")) == "Bug",
+        ),
+        (
+            "a title starting 'Demo ' is Demo",
+            kind_of(st(issue_type="Task", title="Demo D2: x")) == "Demo",
+        ),
+        ("issue type Task is Task", kind_of(st(issue_type="Task", title="WP1: x")) == "Task"),
+        ("issue type Feature is Work item", kind_of(st(issue_type="Feature")) == "Work item"),
+        ("no issue type is Discussion", kind_of(st(title="WG discussion")) == "Discussion"),
+        ("'Demolish' is not a demo", kind_of(st(title="Demolish x")) == "Discussion"),
+        (
+            "Kind is written only when the board has it",
+            "Kind" not in ch(todo, st(issue_type="Bug"))
+            and changes(todo, st(issue_type="Bug"), roles=roles, board_has=both)["Kind"] == "Bug",
+        ),
+        (
+            "a Kind already right changes nothing",
+            changes({**todo, "Kind": "Discussion"}, st(), roles=roles, board_has=both) == {},
+        ),
+    ]
+    if roles.severity:
+        (top_label, top), (low_label, low) = roles.severity[0], roles.severity[-1]
+        checks += [
+            (
+                "the first severity label wins, whatever the order",
+                derived(st(labels=[low_label, top_label]), roles)["Severity"] == top,
+            ),
+            (
+                "Severity follows the label",
+                changes(todo, st(labels=[low_label]), roles=roles, board_has=both)
+                == {"Kind": "Discussion", "Severity": low},
+            ),
+            (
+                "no severity label leaves Severity alone",
+                changes(
+                    {**todo, "Kind": "Discussion", "Severity": top},
+                    st(),
+                    roles=roles,
+                    board_has=both,
+                )
+                == {},
+            ),
+        ]
+    else:
+        checks += [
+            (
+                "no severity role: Severity is never written",
+                "Severity"
+                not in changes(todo, st(labels=["partition:p0"]), roles=roles, board_has=both),
+            ),
+        ]
     if roles.release:
         checks += [
             (
@@ -443,7 +555,7 @@ def main(argv: list[str]) -> int:
             if opts[a] is None:
                 print(__doc__, file=sys.stderr)
                 return 2
-        elif a == "--sweep":
+        elif a in ("--sweep", "--dry-run"):
             flags.add(a)
         else:
             print(__doc__, file=sys.stderr)
@@ -466,10 +578,11 @@ def main(argv: list[str]) -> int:
         print("board_status: --repo OWNER/NAME (or GITHUB_REPOSITORY) is required", file=sys.stderr)
         return 2
     owner_login, number = board
+    dry_run = "--dry-run" in flags
     if "--sweep" in flags:
-        return sweep(repo, owner_login, number)
+        return sweep(repo, owner_login, number, dry_run)
     return reconcile_one(
-        repo, owner_login, number, int(opts["--issue"]), owner_value(opts.get("--owner"))
+        repo, owner_login, number, int(opts["--issue"]), owner_value(opts.get("--owner")), dry_run
     )
 
 

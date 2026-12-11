@@ -1,6 +1,6 @@
 name: Work item
 description: Plan a node, a port or a work-package task of the L4 Safety Island plan
-labels: [type:task, status:needs-design]
+type: Feature
 body:
   - type: checkboxes
     attributes:

@@ -48,7 +48,7 @@ class RolesTest(unittest.TestCase):
         with open(dev_workflow.PATH.parent / "labels.yaml", encoding="utf-8") as f:
             text = f.read()
         roles = dev_workflow.load()
-        for label in (*roles.hold, roles.triage, roles.ready):
+        for label in (*roles.hold, roles.triage, roles.ready, *(x for x, _ in roles.severity)):
             with self.subTest(label=label):
                 self.assertIn(f"- name: {label}\n", text)
 
@@ -60,6 +60,16 @@ class RolesTest(unittest.TestCase):
         roles = dev_workflow.parse('[roles]\narea = "component:"\n')
         self.assertEqual("component:", roles.area)
         self.assertEqual(dev_workflow.Roles().hold, roles.hold)
+
+    def test_severity_pairs_keep_their_order(self):
+        roles = dev_workflow.parse('[roles]\nseverity = [["p:0", "Critical"], ["p:1", "High"]]\n')
+        self.assertEqual("Critical", roles.severity_of(["P:1", "p:0"]))
+        self.assertIsNone(roles.severity_of(["x"]))
+        self.assertIsNone(dev_workflow.Roles().severity_of(["p:0"]))
+
+    def test_a_severity_entry_that_is_not_a_pair_is_refused(self):
+        with self.assertRaises(ValueError):
+            dev_workflow.parse('[roles]\nseverity = [["p:0"]]\n')
 
     def test_release_takes_the_highest(self):
         roles = dev_workflow.Roles()

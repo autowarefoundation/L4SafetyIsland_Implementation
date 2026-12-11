@@ -34,6 +34,7 @@ class Roles:
     triage: str = "needs-triage"
     triaged_by: tuple = ("area", "class")
     ready: str = ""
+    severity: tuple = ()
 
     def release_of(self, labels):
         """Return the Release value the labels name, the highest of several, or None."""
@@ -44,6 +45,11 @@ class Roles:
         if not found:
             return None
         return sorted(found, key=lambda r: [int(d) for d in re.findall(r"\d+", r)] or [0])[-1]
+
+    def severity_of(self, labels):
+        """Return the Severity of the first `severity` label the labels carry, or None."""
+        have = {x.casefold() for x in labels}
+        return next((s for label, s in self.severity if label.casefold() in have), None)
 
     def is_hold(self, label):
         return label.casefold() in {h.casefold() for h in self.hold}
@@ -57,12 +63,15 @@ class Roles:
 def parse(text):
     """Roles from the TOML text of a dev-workflow.toml."""
     doc = tomllib.loads(text).get("roles", {})
-    known = {"hold", "release", "area", "class", "triage", "triaged_by", "ready"}
+    known = {"hold", "release", "area", "class", "triage", "triaged_by", "ready", "severity"}
     unknown = sorted(set(doc) - known)
     if unknown:
         raise ValueError(f"dev-workflow.toml: unknown roles {unknown}")
     if not set(doc.get("triaged_by", ())) <= {"area", "class"}:
         raise ValueError("dev-workflow.toml: triaged_by takes area and class only")
+    severity = doc.get("severity", ())
+    if not all(isinstance(p, list) and len(p) == 2 for p in severity):
+        raise ValueError("dev-workflow.toml: severity takes [label, Severity] pairs")
     base = Roles()
     return Roles(
         hold=tuple(doc.get("hold", base.hold)),
@@ -72,6 +81,7 @@ def parse(text):
         triage=doc.get("triage", base.triage),
         triaged_by=tuple(doc.get("triaged_by", base.triaged_by)),
         ready=doc.get("ready", base.ready),
+        severity=tuple(tuple(p) for p in severity) or base.severity,
     )
 
 

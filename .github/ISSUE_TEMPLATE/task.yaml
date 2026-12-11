@@ -3,6 +3,7 @@
 # To make changes, update the source repository and follow the guidelines in its README.
 
 name: Task
+type: Task
 description: Plan a task
 body:
   - type: checkboxes
