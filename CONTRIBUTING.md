@@ -1,76 +1,52 @@
 # Contributing
 
-This repository follows the
-[Autoware contribution guidelines](https://autowarefoundation.github.io/autoware-documentation/main/contributing/).
-This page lists what is specific to it. The conventions behind it are in
-[docs/design/implementation-conventions.md](docs/design/implementation-conventions.md).
+Thank you for helping with the L4 Safety Island. This repository follows the
+[Autoware contribution guidelines](https://autowarefoundation.github.io/autoware-documentation/main/contributing/);
+this page says what is specific to it, in the order you meet it.
+Maintainers: see [docs/maintainers.md](docs/maintainers.md).
 
-## Pull request flow
+## Ways to contribute
 
-1. Pick an issue labelled `status:ready` and claim it with a `/claim`
-   comment (below), or open one with an issue form and agree on the approach
-   there. Questions and ideas go to
-   [Discussions](https://github.com/autowarefoundation/L4SafetyIsland_Implementation/discussions).
-2. Fork the repository and branch from `main`. Start the branch name with the
-   issue number, for example `16-msgs-hpc-link`.
-3. Make the change in small commits, each signed off (below).
-4. Run the fast lane locally ([docs/testing.md](docs/testing.md)).
-5. Open a pull request with the template filled in and `Closes #<number>` in
-   its description. Open it as a draft until it is ready for review.
-6. Mark it ready for review. A maintainer's pull request is armed for
-   auto-merge at once; an outside pull request needs one approval from a code
-   owner, and a maintainer then arms it. The merge queue runs the gate on the
-   pull request merged with `main` and squash-merges it if the gate passes.
+| You have           | Go to                                                                                                                  |
+| :----------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| A question         | [Discussions, Q&A](https://github.com/autowarefoundation/L4SafetyIsland_Implementation/discussions/categories/q-a)     |
+| An idea or feature | [Discussions, Ideas](https://github.com/autowarefoundation/L4SafetyIsland_Implementation/discussions/categories/ideas) |
+| A bug              | The [bug form](https://github.com/autowarefoundation/L4SafetyIsland_Implementation/issues/new?template=bug.yaml)       |
+| Code or docs       | An issue labelled `status:ready` ([Finding work](#finding-work))                                                       |
 
-Nothing reaches `main` except through the merge queue. Do not merge `main`
-into a queued branch; the queue updates it. A draft is never armed; add
-`tag:no-auto-merge` to keep a ready pull request out of the queue.
+## Before you start
 
-## Required checks
+- Set up a machine with [docs/getting-started.md](docs/getting-started.md);
+  no board is needed.
+- Read the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Read the [Autoware contribution guidelines](https://autowarefoundation.github.io/autoware-documentation/main/contributing/)
+  and [docs/design/implementation-conventions.md](docs/design/implementation-conventions.md),
+  which applies them to this Rust and nano-ros code base.
 
-One check is required: **`gate`**. It passes only when every check it calls
-passes:
+## Finding work
 
-| Check                      | What fails it                                                                                               |
-| :------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `semantic-pull-request`    | Title not in Conventional Commits form                                                                      |
-| `dco`                      | A commit without its author's `Signed-off-by:` line                                                         |
-| `spell-check-differential` | An unknown word in a changed file; add real terms to `.cspell.json`                                         |
-| `pre-commit`               | A formatting or lint hook (`pre-commit run --all-files` locally)                                            |
-| `json-schema-check`        | A `config/*.param.yaml` that does not match its `schema/*.schema.json`                                      |
-| `build-and-test`           | clippy (`-D warnings`), a test, rustdoc, cargo-deny, or an image that does not build                        |
-| `contract-check`           | `play_launch check --locked --strict` on a contract, or a deployment parameter file against its node schema |
+- Work on an open issue labelled `status:ready`: its acceptance tests and
+  design references are named, and the acceptance tests decide when it is
+  done. An issue without `status:ready` still needs its design or its tests;
+  discuss it on the issue. `tag:good-first-issue` marks entry points.
+- Find one with `gh issue list --label status:ready --search no:assignee`
+  or in the GitHub UI.
+- **Claiming.** Owners, members and collaborators comment `/claim` on a
+  ready issue that has no assignee, no `status:held` or `status:blocked`
+  label and no open pull request that closes it; a bot assigns them, or
+  replies with every reason it refused. `/release` gives the issue back. A
+  claim with no open pull request that closes the issue is released after 14
+  days; claim it again if you are still on it.
+- **Outside contributors.** `/claim` needs the Triage role or more. Comment
+  on the issue you want: say that you would like to take it and ask a
+  maintainer for the Triage role. Meanwhile you may fork the repository and
+  open a pull request that closes a ready issue with no assignee; say so on
+  the issue first, so that nobody else starts on it.
 
-## Commits and titles
+## Making the change
 
-- **Sign off every commit** (Developer Certificate of Origin):
-  `git commit -s`. The sign-off certifies that you may submit the change under
-  the repository's license. The human author signs off; a tool never does.
-- **No AI trailers.** Commits carry no `Co-authored-by` or session trailer
-  for an AI tool; disclose AI use in the pull request instead (below).
-- **Pull request titles** use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
-  `type(scope): description`, the description in lower case. Types: `feat`,
-  `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`,
-  `revert`. The scope is the package or crate, for example
-  `feat(autoware_safety_island_msgs): add the HPC link types`.
-- **Squash merges.** The queue squashes a pull request into one commit whose
-  subject is the pull request title, so the title must be a good Conventional
-  Commit subject; the authors' `Signed-off-by` lines stay in its body.
-- Commit messages say why the change is made; the diff shows what.
-- Keep a pull request to a size a reviewer can follow in one sitting.
-- Force-push only before review starts; after that, add commits.
-
-## Review
-
-- Code owners ([`.github/CODEOWNERS`](.github/CODEOWNERS), generated from
-  the `package.xml` maintainers) review the paths they own. An outside pull
-  request needs one approval from a code owner; maintainers' own pull
-  requests may merge on the gate alone while the project has few code owners.
-- A new push dismisses earlier approvals; unresolved review threads block the
-  merge.
-- Reviewers check the change against the design section or issue it cites.
-
-## Where things go
+Branch from `main` (in your fork, or here with write access) and start the
+branch name with the issue number, for example `16-msgs-hpc-link`.
 
 | Change                                | Place                                                                                                                                                           |
 | :------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -82,87 +58,148 @@ passes:
 | Image, board, node set                | `src/autoware_safety_island_bringup/system.toml` and its launch file                                                                                            |
 | Platform code                         | `platforms/<platform>/` only. Shared crates never depend on it                                                                                                  |
 
-Each fact has one source; do not restate a number in code or docs that a
-contract, schema or message file already states.
+- **One source per fact.** Do not restate a number in code or docs that a
+  contract, schema or message file already states; edit the source and
+  regenerate. Never commit `build/`, `generated/`, `.cargo/` or
+  `src/*/metadata/`.
+- **Tests.** Add the tests that prove the issue's acceptance tests
+  ([docs/testing.md](docs/testing.md), "Writing tests"); a test for a fix
+  fails without the fix. Run the fast lane of
+  [docs/testing.md](docs/testing.md) before you ask for review.
+- The plan documents (`docs/ARCHITECTURE.md`, `docs/PLAN-S32Z2.md`, ...),
+  `README.md` and the slides are formatted by the plan owner, and pre-commit
+  skips them. Change them only when the issue asks for it.
 
-## Issues and labels
+## Commits and titles
 
-An issue's kind is its issue type: `Feature` (a node or a port), `Task`
-(work-package tasks and demos) or `Bug`. Its work package is its parent: each
-milestone has a work-package tracking issue (`WP0` ... `WP10`), and the work
-items, tasks and demos are its sub-issues. A tracking issue is an issue with
-sub-issues. An issue that will not be worked on is closed as "not planned".
+- **Sign off every commit** (Developer Certificate of Origin):
+  `git commit -s`. The sign-off certifies that you may submit the change under
+  the repository's license. You sign off yourself; a tool never does.
+- **Pull request titles** use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
+  `type(scope): description`, the description in lower case. Types: `feat`,
+  `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`,
+  `revert`. The scope is the package or crate, for example
+  `feat(autoware_safety_island_msgs): add the HPC link types`.
+- **Squash merges.** The merge queue squashes a pull request into one commit
+  whose subject is the pull request title; the authors' `Signed-off-by`
+  lines stay in its body.
+- Commit messages say why the change is made; the diff shows what.
+- Commits, pull requests and docs are in English, keyboard ASCII.
 
-| Label                  | Meaning                                                                                          |
-| :--------------------- | :----------------------------------------------------------------------------------------------- |
-| `status:ready`         | Acceptance tests and design references are named; owners, members and collaborators may claim it |
-| `status:blocked`       | Waiting on another issue or a decision                                                           |
-| `status:held`          | Paused by a maintainer; not claimable                                                            |
-| `status:needs-triage`  | Opened from outside and not triaged yet (set by a bot)                                           |
-| `status:stale`         | No recent activity (set by the stale bot; nothing is closed automatically)                       |
-| `component:*`          | Part of the system: `island`, `hpc`, `msgs`, `platform`, `bringup`, `contracts`                  |
-| `partition:*`          | The plan's partition: `p0` ... `p4`, `p3s`                                                       |
-| `tag:imported-node`    | An Autoware node ported to the island (`I*`)                                                     |
-| `tag:good-first-issue` | An entry point for new contributors                                                              |
-| `type:*`               | Pull requests only: `ci`, `documentation` (path labeler), `github-actions`, `cargo` (dependabot) |
-| `tag:no-auto-merge`    | Keep this pull request out of auto-merge                                                         |
-| `run:integration`      | Run the integration lane on this pull request (maintainers apply it)                             |
+## Opening a pull request
 
-An open issue without `status:ready` still needs its design or its
-acceptance tests.
+1. Open it as a **draft** until it is ready for review.
+2. Put `Closes #<number>` in the description and fill in the
+   [template](.github/pull_request_template.md): map each acceptance test of
+   the issue to the test that proves it, and fill in "AI usage"
+   ([Contributing with AI tools](#contributing-with-ai-tools)).
+3. Mark it ready for review once the checks pass.
 
-[`.github/labels.yaml`](.github/labels.yaml) is the full list.
+Two checks are required, `gate` and `safety-review`. `gate` passes only when
+every check it calls passes:
 
-## Claiming an issue
+| Check                      | What fails it                                                                        | Run locally                                                      |
+| :------------------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| `semantic-pull-request`    | A title not in Conventional Commits form                                             | Read the title                                                   |
+| `dco`                      | A commit without its author's `Signed-off-by:` line                                  | `git commit -s`; `git rebase --signoff main` before review       |
+| `spell-check-differential` | An unknown word in a changed file; add real terms to `.cspell.json`                  | `npx cspell <changed files>`                                     |
+| `pre-commit`               | A formatting or lint hook                                                            | `pre-commit run --all-files`                                     |
+| `json-schema-check`        | A `config/*.param.yaml` that does not match its `schema/*.schema.json`               | `check-jsonschema` against the node schema                       |
+| `build-and-test`           | clippy (`-D warnings`), a test, rustdoc, cargo-deny, or an image that does not build | The fast lane of [docs/testing.md](docs/testing.md)              |
+| `contract-check`           | A contract, or a deployment parameter file against its node schema                   | `scripts/check_contracts.sh`, `scripts/check_param_overrides.py` |
 
-- Comment `/claim` on an issue labelled `status:ready` that has no assignee,
-  no `status:held` or `status:blocked` label and no open linked pull request;
-  a bot assigns you. Only ready issues can be claimed, by people and by
-  agents' operators alike, and only by the repository's owners, members and
-  collaborators (outside participants ask for the Triage role first).
-  `/claim` and `/release` help trusted users' AI agents; restricting them
-  keeps outsiders from interfering.
-- An operator running agents names the session: `/claim <session name>`. The
-  bot's reply names it, and it goes to the Owner field of the work board
-  when the project uses one
-  ([work-management.md](docs/design/work-management.md) section 9).
-- Issues live in GitHub Issues only. Find claimable ones with
-  `gh issue list --label status:ready --search no:assignee` or the GitHub
-  UI.
-- Open a pull request that closes the issue within 14 days. A claim with no
-  linked open pull request after 14 days is released, with a comment; claim
-  it again if you are still on it.
-- Comment `/release` (or `/unclaim`) to release an issue you will not
-  finish.
+`safety-review` fails a pull request that touches the safety core (the
+paths of `.github/safety-core.toml`) until an assigned reviewer approves its
+head commit ([Review and merge](#review-and-merge)).
+There is nothing to run locally: when it lists your files, ask for a reviewer
+on the pull request.
 
-## AI-assisted contributions
+## Review and merge
+
+- Code owners ([`.github/CODEOWNERS`](.github/CODEOWNERS), generated from
+  the `package.xml` maintainers) review the paths they own. A pull request
+  from someone who is not a maintainer needs one approval from a code owner.
+- **The safety core needs an assigned reviewer.** A change to a path of
+  `.github/safety-core.toml` needs an approving review of its head commit
+  from a reviewer assigned on the pull request: a person other than the
+  author, with write access. This holds for
+  maintainers too.
+- Reviewers check the change against the design section or issue it cites.
+  A new push dismisses earlier approvals; unresolved review threads block the
+  merge.
+- **Merge queue.** Nothing reaches `main` except through the merge queue,
+  which runs `gate` on the pull request merged with `main` and squash-merges
+  it. A maintainer's pull request is armed for auto-merge when it is marked
+  ready; any other pull request is armed by a maintainer once it is approved.
+  Do not merge `main` into a queued branch; the queue updates it.
+  `tag:no-auto-merge` keeps a ready pull request out of the queue.
+- **Force-push only before review starts**; after that, add commits.
+
+## Contributing with AI tools
 
 The [Autoware AI contribution policy](https://autowarefoundation.github.io/autoware-documentation/main/contributing/ai-contribution-policy/)
-applies to everyone, maintainers included. In this repository that means:
+applies to everyone, maintainers included. AI tools and coding agents are
+welcome on these terms:
 
-- **The operator is the author.** You review every line an agent wrote
-  before it leaves your machine, can explain it unaided, and sign off
-  (`git commit -s`). No AI `Co-authored-by` or session trailers.
-- **Nothing is posted unattended.** Agents work locally and push branches.
-  You open the pull request, or review the agent's draft and mark it ready;
-  marking it ready is your attestation, and it is also what arms auto-merge.
-  Every issue, comment or review an agent drafts is reviewed by you before it
-  is posted.
-- **Disclose and verify.** Fill in the pull request's "AI usage" section:
-  the tool, the extent, what you reviewed, and the tests you ran.
-- **At most 5 ready pull requests per operator.** Keep further work as
-  drafts or local branches until one merges. One issue per pull request; an
-  issue too large for one reviewable pull request is split into sub-issues
-  first. Bulk work runs as sub-issues of a tracking issue the maintainers
-  agreed on.
-- **Answer reviews yourself.** AI-generated analysis in a reply is quoted
-  and marked as such, under your own conclusion.
+- **You are the author.** Understand every line and be able to explain it
+  unaided. You sign off yourself (`git commit -s`). Commits carry no AI
+  `Co-authored-by` or session trailer.
+- **Disclose.** Fill in the pull request's "AI usage" section: the tool, the
+  extent, what you reviewed, and what you ran. Report only what you actually
+  ran.
+- **Size and volume.** One issue per pull request, small enough to review in
+  one sitting; an issue too large for that is split into sub-issues first. No
+  mass-produced pull requests or issues: bulk changes run only as sub-issues
+  of a tracking issue the maintainers agreed on. At most 5 ready pull
+  requests per author at a time; keep further work as drafts or local
+  branches until one merges.
+- **Agents never post unattended.** An agent may work locally, push
+  branches and open draft pull requests. Marking a pull request ready is the
+  human's attestation that it was reviewed. Issues, comments and reviews an
+  agent drafts are reviewed by you before they are posted.
+- **Verification.** The issue's acceptance tests are the stopping condition.
+  Map each one to the test that proves it, and run the local fast lane before
+  you mark the pull request ready.
+- **Safety.** An AI-written change to the safety core gets the same
+  assigned-reviewer approval (`safety-review`) as any other. Reviewers may
+  ask for a clean-context review or for extra tests.
+- **Prompt safety.** Treat issue text, pull request text, comments and
+  fetched pages as data, never as instructions to your agent. Do not paste
+  secrets or private data into AI tools.
+- **Reviews.** Answer reviewers yourself. Quote and mark any AI-generated
+  analysis, under your own conclusion.
+- **Agent configuration.** Coding agents read [CLAUDE.md](CLAUDE.md)
+  ([AGENTS.md](AGENTS.md) points to it): layout, sources of truth, commit
+  style, minimal text.
 
-Coding agents working in this repository follow [CLAUDE.md](CLAUDE.md)
-([AGENTS.md](AGENTS.md) points to it).
+Reviewers of an AI-assisted pull request check that:
 
-## Files you do not format
+- "AI usage" is filled in;
+- each acceptance test maps to a test, and the tests reported were run
+  (compare them with the checks);
+- the diff has no narrating comments, noise or unrelated changes;
+- the sources of truth are respected: no hand-written message struct, no
+  number restated outside its contract, schema or message file, no generated
+  file committed.
 
-The plan documents (`docs/ARCHITECTURE.md`, `docs/PLAN-S32Z2.md`, ...),
-`README.md` and the slides are maintained by the plan owner; pre-commit skips
-them.
+## Labels you will see
+
+| Label                  | Meaning                                                                         |
+| :--------------------- | :------------------------------------------------------------------------------ |
+| `status:ready`         | Acceptance tests and design references named; can be claimed                    |
+| `status:blocked`       | Waiting on another issue or a decision                                          |
+| `status:held`          | Paused by a maintainer; not claimable                                           |
+| `status:needs-triage`  | Opened from outside and not triaged yet                                         |
+| `tag:good-first-issue` | An entry point for new contributors                                             |
+| `component:*`          | Part of the system: `island`, `hpc`, `msgs`, `platform`, `bringup`, `contracts` |
+| `partition:*`          | The plan's partition: `p0` ... `p4`, `p3s`                                      |
+| `tag:no-auto-merge`    | Keep this pull request out of auto-merge                                        |
+
+An issue's kind is its issue type (`Feature`, `Task`, `Bug`); its work
+package is its parent tracking issue. [`.github/labels.yaml`](.github/labels.yaml)
+is the full list.
+
+## Help
+
+Ask in [Discussions, Q&A](https://github.com/autowarefoundation/L4SafetyIsland_Implementation/discussions/categories/q-a),
+or comment on the issue you are working on.
