@@ -115,7 +115,7 @@ repos:
       - id: workflow-script-tests
         name: workflow script tests
         description: Run the tests and self-tests of the issue-workflow scripts.
-        entry: env PYTHONPATH=.github/scripts python3 -B -m unittest test_claim test_dev_workflow
+        entry: env PYTHONPATH=.github/scripts python3 -B -m unittest test_claim test_dev_workflow test_auto_arm
         language: system
         files: ^\.github/(scripts/.*\.py|dev-workflow\.toml|labels\.yaml)$
         pass_filenames: false
