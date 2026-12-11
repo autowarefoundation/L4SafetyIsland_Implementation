@@ -9,8 +9,10 @@ This page lists what is specific to it. The conventions behind it are in
 
 1. Pick an issue labelled `status:ready` and claim it with a `/claim`
    comment (below), or open one with an issue form and agree on the approach
-   there. Questions and ideas go to
-   [Discussions](https://github.com/autowarefoundation/L4SafetyIsland_Implementation/discussions).
+   there. Questions go to the Q&A category of
+   [Discussions](https://github.com/autowarefoundation/L4SafetyIsland_Implementation/discussions),
+   ideas to its Ideas category. Not a collaborator yet? See
+   [Outside contributors](#outside-contributors).
 2. Fork the repository and branch from `main`. Start the branch name with the
    issue number, for example `16-msgs-hpc-link`.
 3. Make the change in small commits, each signed off (below).
@@ -119,7 +121,7 @@ acceptance tests.
   no `status:held` or `status:blocked` label and no open linked pull request;
   a bot assigns you. Only ready issues can be claimed, by people and by
   agents' operators alike, and only by the repository's owners, members and
-  collaborators (outside participants ask for the Triage role first).
+  collaborators (outside participants ask for the Triage role first, below).
   `/claim` and `/release` help trusted users' AI agents; restricting them
   keeps outsiders from interfering.
 - An operator running agents names the session: `/claim <session name>`. The
@@ -134,6 +136,22 @@ acceptance tests.
   it again if you are still on it.
 - Comment `/release` (or `/unclaim`) to release an issue you will not
   finish.
+
+## Outside contributors
+
+`/claim` needs the Triage role or more. To get it, comment on the issue you
+want to work on: say that you would like to take it and ask a maintainer for
+the Triage role. The maintainer adds you as a collaborator with that role,
+and you then `/claim` the issue.
+
+Without the role you can still:
+
+- comment on issues and pull requests, and ask in
+  [Discussions](https://github.com/autowarefoundation/L4SafetyIsland_Implementation/discussions);
+- fork the repository and open a pull request that closes a `status:ready`
+  issue with no assignee (`Closes #<number>`). Say so on the issue first, so
+  nobody else starts on it. A code owner reviews it, and a maintainer arms it
+  for the merge queue.
 
 ## AI-assisted contributions
 
