@@ -3,13 +3,21 @@
 Usage: check_dco.py BASE HEAD
 
 A commit passes when one of its `Signed-off-by:` trailers names the commit
-author's e-mail address. Merge commits are skipped, as the DCO app does.
+author's e-mail address. Merge commits are skipped, and so are commits
+authored by a GitHub App bot (dependabot, the sync workflows), as the DCO
+app does: a bot cannot certify the DCO.
 """
 
 import re
 import subprocess
 import sys
 
+# GitHub's no-reply addresses of the bots that commit here: dependabot and
+# github-actions (the sync workflows). Listed by account id, not by suffix.
+BOT_AUTHORS = {
+    "49699333+dependabot[bot]@users.noreply.github.com",
+    "41898282+github-actions[bot]@users.noreply.github.com",
+}
 SIGN_OFF = re.compile(r"^Signed-off-by:\s*(?P<name>.*?)\s*<(?P<email>[^>]+)>\s*$", re.MULTILINE)
 
 
@@ -23,6 +31,8 @@ def unsigned_commits(base, head):
     missing = []
     for sha in shas:
         email, subject = git("show", "-s", "--format=%ae%n%s", sha).split("\n", 1)
+        if email.lower() in BOT_AUTHORS:
+            continue
         body = git("show", "-s", "--format=%B", sha)
         signers = {m.group("email").lower() for m in SIGN_OFF.finditer(body)}
         if email.lower() not in signers:
