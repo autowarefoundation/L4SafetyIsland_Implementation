@@ -1,6 +1,8 @@
 # Daily: drop a claim made by the claim workflow when it is 14 days old and
 # no open pull request is linked to the issue, and comment why. Assignments
-# made by people stay. The logic is .github/scripts/claim.py.
+# made by people stay. The logic is .github/scripts/claim.py. Once the work
+# board is configured (docs/design/work-management.md section 9.4), the
+# released issues' Owner is cleared and their Status reconciled.
 
 name: claim-expiry
 
@@ -30,8 +32,11 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Drop expired claims
+        id: expire
         env:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry-run }}
@@ -41,3 +46,25 @@ jobs:
           else
             python3 -B .github/scripts/claim.py expire
           fi
+
+      - name: Mint the board token
+        id: board-token
+        if: >-
+          vars.L4SI_BOARD_OWNER != '' && vars.L4SI_BOARD_NUMBER != '' && vars.L4SI_BOARD_APP_ID != '' &&
+          steps.expire.outputs.released != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.L4SI_BOARD_APP_ID }}
+          private-key: ${{ secrets.L4SI_BOARD_APP_KEY }}
+          owner: ${{ vars.L4SI_BOARD_OWNER }}
+
+      - name: Clear the released issues' Owner on the board
+        if: steps.board-token.outputs.token != ''
+        env:
+          BOARD_GH_TOKEN: ${{ steps.board-token.outputs.token }}
+          BOARD: ${{ vars.L4SI_BOARD_OWNER }}/${{ vars.L4SI_BOARD_NUMBER }}
+          RELEASED: ${{ steps.expire.outputs.released }}
+        run: |
+          for issue in $RELEASED; do
+            python3 -B .github/scripts/board_status.py --board "$BOARD" --issue "$issue" --owner ""
+          done

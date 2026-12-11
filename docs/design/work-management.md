@@ -2,7 +2,7 @@
 
 |            |                                                                                                                                                                            |
 | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status     | **Decided** (2026-11-26, by the user); the open points are listed in section 8                                                                                             |
+| Status     | **Decided** (2026-11-26, by the user); amended 2026-12-10 (section 9); the open points are listed in section 8                                                             |
 | Supersedes | C7 of [implementation-conventions.md](implementation-conventions.md) (the README progress counts)                                                                          |
 | Inputs     | Autoware's contribution guidelines, its AI contribution policy, `autowarefoundation/sync-file-templates`, the `.github/` of `autoware_universe`, nano-ros's agent workflow |
 
@@ -21,8 +21,8 @@ participation and large-scale AI contribution need.
   labeler, the stale bot, CODEOWNERS from `package.xml`, `sync-files` from
   `sync-file-templates`, and squash merges.
 - **Open participation.** Issues move from `status:needs-design` to
-  `status:ready`; anyone claims a ready issue with `/claim`; claims expire;
-  outside participants get Triage.
+  `status:ready`; owners, members and collaborators claim a ready issue
+  with `/claim`; claims expire; outside participants get Triage.
 - **Large-scale AI contribution inside Autoware's AI contribution policy.**
   Agents work on ready issues with acceptance tests; the human operator
   reviews every item before it is posted, signs off and discloses; a cap per
@@ -78,8 +78,7 @@ Modelled on rust-lang's tracking issues:
 - **Status:** comments on the tracking issue ("this week: N3 merged, N7
   blocked on #18"). The history a phase document kept becomes the thread.
 - **Label:** `tag:tracking`; only maintainers edit the body.
-- **Views:** a GitHub Project over the issues (board by `status:`, table by
-  milestone) for planning; optional.
+- **Views:** optionally, the work board of section 9.3, over the issues.
 
 `docs/MILESTONES.md` shrinks to an index of tracking-issue links. The README
 progress counts are dropped: sub-issue progress shows the same numbers live.
@@ -150,9 +149,12 @@ Discussion      -> issue               -> design decided, -> status:ready -> /cl
 - **Ready means checkable.** A maintainer sets `status:ready` only when the
   issue names its acceptance tests and design references. Ready issues are
   the only ones open to claiming, by people and by agents alike.
-- **Claims.** A `/claim` comment on a ready, unassigned issue makes a bot
-  assign the commenter (`claim.yaml`, on `issue_comment`); `/unclaim`
-  releases it. A daily job (`claim-expiry.yaml`) drops a claim that has no
+- **Claims.** A `/claim [session name]` comment on a ready, unassigned issue
+  makes a bot assign the commenter (`claim.yaml`, on `issue_comment`;
+  section 9.3); `/release` or `/unclaim` releases it. Only the repository's
+  owners, members and collaborators may claim: `/claim` and `/release` help
+  trusted users' AI agents, and restricting them keeps outsiders from
+  interfering. A daily job (`claim-expiry.yaml`) drops a claim that has no
   linked open pull request 14 days after it was made, and comments why. It
   touches only assignments the claim bot made; maintainers' own assignments
   stay. `tag:good-first-issue` and `status:help-wanted` mark entry points.
@@ -241,6 +243,9 @@ approved.
 | 4   | Labels: rename and create per section 4.1 (`sync_labels.py --apply`)                                                                                                                                                                         | maintainer           |
 | 5   | Tracking issues M0-M7 and areas; attach existing issues as sub-issues; `status:ready` on issues with acceptance tests                                                                                                                        | maintainer, scripted |
 | 6   | Settings: auto-merge on, squash only, Discussions on, Actions may create pull requests; rulesets A and B; organization App secrets for sync-files and CODEOWNERS ([repository-setup.md](../ci/repository-setup.md))                          | maintainer           |
+| 7   | Section 9: `dev-workflow.toml`, the copied tools in `.github/scripts/`, `needs-triage.yaml`, `board-status.yaml`, `claim.yaml` with Owner                                                                                                    | pull request         |
+| 8   | Labels `status:held` and `status:needs-triage` (`sync_labels.py --apply`)                                                                                                                                                                    | maintainer           |
+| 9   | Only if the project wants status on a board: the board's organization, App, board and repository variables (section 9.4)                                                                                                                     | operator             |
 
 | Question                                                                                                          | State                                                                                          |
 | :---------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -251,4 +256,171 @@ approved.
 | Adopt Autoware's workflow: labels, sync-files, labeler, stale, CODEOWNERS, squash, Discussions, `run:integration` | **Decided**                                                                                    |
 | Per-operator cap of 5 ready pull requests                                                                         | **Decided**                                                                                    |
 | Agents push branches and the operator opens the pull request, versus agents open drafts the operator marks ready  | Open: confirm the reading of "do not let agents post unattended" with the Autoware maintainers |
-| GitHub Project board                                                                                              | Optional                                                                                       |
+| GitHub Project board                                                                                              | Optional (2026-12-11): only when the project wants status on a board (section 9.4)             |
+| `/claim <session name>` to Owner, optional Status automation, triage loop from nano-ros RFC-0149 D3               | **Decided** (2026-12-10), section 9                                                            |
+| An issues mirror (RFC-0149 D3)                                                                                    | **Not adopted** (2026-12-11): issues live in GitHub Issues only                                |
+| Claims only from owners, members and collaborators                                                                | **Decided** (2026-12-10), sections 5 and 9.3                                                   |
+| Swap the copied tools for nano-ros's shared ones                                                                  | Open: when nano-ros#6210 lands (section 9.5)                                                   |
+
+## 9. Claim owner, triage loop and optional work board
+
+Amendment of 2026-12-10, decided by the operator. It adopts the issue
+workflow of nano-ros
+[RFC-0149](https://github.com/NEWSLabNTU/nano-ros/blob/116679610978eebe923f72ff092f39dd51ecc988/docs/design/0149-dev-ci-workflow.md)
+D3 and its 2026-12-05 amendment ("work items as sub-issues, and one board"),
+whose tools are in phase-596 W3, W11 to W11l and W12. The tools are copied
+into [`.github/scripts/`](../../.github/scripts/), each with a header naming
+its nano-ros path and commit, until
+[nano-ros#6210](https://github.com/NEWSLabNTU/nano-ros/issues/6210) makes
+them shareable (section 9.5).
+
+### 9.1 What is adopted, what stays Autoware's
+
+| From RFC-0149 D3                                                  | Here                                                                                                                                                                                           |
+| :---------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Each open work item is a sub-issue of its tracking issue          | Already section 3.2; an item that splits gets sub-issues of its own. Titles keep this repository's form, not `phase-NNN Wn`                                                                    |
+| One Projects (v2) board with Status, Phase, Release, Owner        | Optional. If used: Status, Owner and GitHub's own Milestone, Parent issue and Sub-issues progress. Milestone replaces Phase; Release waits for the first tagged release                        |
+| `/claim <session name>` writes Owner; the assignee is the account | Adopted: every agent session of an operator acts through the operator's account, so the session name goes to Owner when a board is used. `/release` clears it; `/unclaim` stays as its synonym |
+| Status follows the checkpoints contributors already pass          | Adopted as an option (section 9.3): only when the project wants status on a board                                                                                                              |
+| Agents read a local mirror of the issues, never poll the API      | Not adopted: issues live in GitHub Issues only, with no mirror and no issue documents; agents find work with `gh issue list` or the GitHub UI                                                  |
+| A `needs-triage` loop for outside contributors (phase-596 W12)    | Adopted with `status:needs-triage` (section 9.2)                                                                                                                                               |
+| `A-`, `C-`, `S-`, `P-`, `R-` labels                               | Not adopted: the tools read roles, mapped onto Autoware's namespaces (section 9.2)                                                                                                             |
+| nano-ros's merge-queue arming, first-pass review agent (D9)       | Not adopted: `auto-arm` and the squash queue stay (section 7); no review bot for now                                                                                                           |
+
+What stays as Autoware has it: the label namespaces (section 4.1), the one
+required check `gate` with no path filter, `sync-files`, DCO, Conventional
+Commit titles, the squash merge queue and `auto-arm`. The new workflows are
+not required checks; the tools' tests run in `pre-commit`, inside `gate`.
+
+### 9.2 Roles and labels
+
+The copied tools read label names by role from
+[`.github/dev-workflow.toml`](../../.github/dev-workflow.toml), in the format
+nano-ros#6210 proposes, so no tool names a label of its own:
+
+| Role         | nano-ros                  | Here                            | Read by                                              |
+| :----------- | :------------------------ | :------------------------------ | :--------------------------------------------------- |
+| `hold`       | `S-held`, `S-parked`, ... | `status:held`, `status:blocked` | `/claim` refuses; the board shows Held               |
+| `release`    | `R-nrosN`                 | none yet                        | the board's Release                                  |
+| `area`       | `A-` prefix               | `component:` prefix             | triage                                               |
+| `class`      | `C-` prefix               | `type:` prefix                  | (none yet; kept for the shared tools)                |
+| `triage`     | `needs-triage`            | `status:needs-triage`           | `needs-triage.yaml` adds it                          |
+| `triaged_by` | area or class             | area only                       | an issue with a `component:` label counts as triaged |
+| `ready`      | (none)                    | `status:ready`                  | `/claim` needs it (section 5)                        |
+
+- **One hold list.** nano-ros holds claims on `S-held`, `S-parked`,
+  `S-deferred` and `S-needs-ruling` but shows `S-held`, `S-parked` and
+  `S-blocked` as Held; here one list serves both, so a held item is never
+  claimable and never In progress.
+- **Info-needed is not a hold.** `status:info-needed` means further
+  information is requested from someone; it does not pause the work, so it
+  is not Held (nano-ros's Held is `S-held`, `S-parked`, `S-blocked`; its
+  `S-needs-ruling` is likewise not Held).
+- **Triage.** An issue opened by someone who is not an owner, member or
+  collaborator, with no `component:` label, gets `status:needs-triage`. A
+  `type:` label does not count, because the work-item form applies
+  `type:task` itself. A maintainer triages it: the first reply, the
+  `component:` and `type:` labels, then removes `status:needs-triage`. The
+  queue is `gh issue list --label status:needs-triage`.
+- **Finding work.** Issues live in GitHub Issues only. Agents and people
+  find work with `gh issue list` (for example
+  `gh issue list --label status:ready --search no:assignee`) or the GitHub
+  UI.
+- **New labels**, in [`labels.yaml`](../../.github/labels.yaml):
+  `status:held` (paused by a maintainer; not claimable) and
+  `status:needs-triage`.
+
+### 9.3 Claims, Owner and Status
+
+- `/claim [session name]` assigns the commenter when the commenter is an
+  owner, member or collaborator of the repository (outside participants get
+  Triage, section 5, and are collaborators), the issue is open and labelled
+  `status:ready`, it has no assignee, no hold label and no open linked pull
+  request. A linked pull request is one that closes the issue (a closing
+  keyword, or the Development sidebar); a mention does not count. Otherwise
+  the bot replies with every reason
+  ([`issue_claim.py`](../../.github/scripts/issue_claim.py)). The 14-day
+  expiry of section 5 is unchanged. `/claim` and `/release` help trusted
+  users' AI agents; restricting them to owners, members and collaborators
+  keeps outsiders from interfering.
+- The session name, for example `/claim l4 agent 3`, is reported in the
+  bot's reply and, when a board is configured, written to its Owner;
+  `/release` and the expiry clear it.
+- The board is optional: it is used only when the project wants status on
+  a board. If it is, [`board-status.yaml`](../../.github/workflows/board-status.yaml)
+  keeps Status a function of the issue's state, on issue events and every
+  10 minutes:
+
+| State, highest first                | Status      |
+| :---------------------------------- | :---------- |
+| closed                              | Done        |
+| a hold label                        | Held        |
+| an open pull request that closes it | In review   |
+| an assignee                         | In progress |
+| otherwise                           | Todo        |
+
+- The board writes use a token minted from a GitHub App holding only the
+  board organization's Projects read and write; a workflow's `GITHUB_TOKEN`
+  cannot write an organization board. Issue writes (assign, label, comment)
+  stay on `GITHUB_TOKEN`.
+- Every board step is skipped until the variables and secret of section
+  9.4 are set.
+
+### 9.4 Setting up the board (optional, operator)
+
+Only when the project wants status on a board. The board lives in an
+organization the operator controls, not in `autowarefoundation`. Until
+these steps are done, the board steps do nothing.
+
+1. **Organization.** Create or pick the organization that will own the
+   board. A board owned by a personal account does not work with an App's
+   organization permission.
+2. **App.** In that organization, Settings > Developer settings > GitHub
+   Apps > New GitHub App: no webhook; organization permission **Projects:
+   read and write**; no repository permission. Generate a private key and
+   note the App ID. Install the App on that organization only.
+3. **Board.** In that organization, Projects > New project (table), for
+   example "L4 work". Fields: Status (single select: Todo, In progress, In
+   review, Held, Done), Owner (text); show Milestone, Parent issue and
+   Sub-issues progress. Views: In review (`status:"In review"`, grouped by
+   Parent issue); Remaining in a milestone (`milestone:"M1 ..."
+-status:Done`); Held (`status:Held`); By owner (`is:open`, sorted by
+   Owner); Untriaged (`label:status:needs-triage is:open`). Built-in
+   workflows: item closed sets Done.
+4. **Items.** Add this repository's tracking issues and work items to the
+   board (Add item, then search the repository). Whether the built-in
+   auto-add workflow offers a repository of another owner is to be checked;
+   nothing here adds items (section 9.5).
+5. **Repository settings.** Settings > Secrets and variables > Actions:
+   variables `L4SI_BOARD_OWNER` (the organization's login),
+   `L4SI_BOARD_NUMBER` (the board's number, from its URL) and
+   `L4SI_BOARD_APP_ID`; secret `L4SI_BOARD_APP_KEY` (the private key). Once
+   the three variables are set, a missing or wrong key fails the board steps
+   rather than skipping them.
+6. **Check.** Run `board-status` by hand (Actions > board-status > Run
+   workflow) and read "swept N item(s)" in its log; then `/claim <name>` on
+   a test issue on the board and see Status and Owner change.
+
+### 9.5 Rollout, and what waits for nano-ros#6210
+
+The pieces land in one pull request and switch on in this order:
+
+1. **Triage and claim.** Create `status:held` and `status:needs-triage`
+   (`sync_labels.py --apply`, [repository-setup.md](../ci/repository-setup.md)
+   section 3) before merging, or the triage job fails on the first outside
+   issue. The claim rules apply on merge.
+2. **Board, if wanted.** Section 9.4, when the organization and the App
+   exist.
+
+Left to nano-ros#6210, and not done here:
+
+- **Adding items.** The board automation never adds an item; a board of
+  another owner may need `addProjectV2ItemById` in the sweep.
+- **Reading this repository with the board App's token.** The App is
+  installed on the board's organization only; that its token reads this
+  public repository's issues in the same query as the board is to be
+  checked when the board exists.
+- **A shared, pinned copy.** When #6210 moves the tools to a repository of
+  their own, the copies here and this file's loader are replaced by it, and
+  [`dev-workflow.toml`](../../.github/dev-workflow.toml) follows its final
+  format.

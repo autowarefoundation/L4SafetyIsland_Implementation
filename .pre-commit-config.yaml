@@ -112,6 +112,13 @@ repos:
         entry: python3 -B scripts/check_msg_bounds.py
         language: system
         files: ^src/.*/(msg|srv)/.*\.(msg|srv)$
+      - id: workflow-script-tests
+        name: workflow script tests
+        description: Run the tests and self-tests of the issue-workflow scripts.
+        entry: env PYTHONPATH=.github/scripts python3 -B -m unittest test_claim test_dev_workflow
+        language: system
+        files: ^\.github/(scripts/.*\.py|dev-workflow\.toml|labels\.yaml)$
+        pass_filenames: false
       - id: cargo-fmt
         name: cargo fmt
         description: Format the Rust workspace and the Rust node packages with rustfmt.

@@ -24,6 +24,7 @@
     "geofence",
     "idents",
     "ifdef",
+    "klass",
     "NETC",
     "NROS",
     "nros",
@@ -33,6 +34,8 @@
     "rustdoc",
     "RUSTDOCFLAGS",
     "tele",
+    "unassigns",
+    "untriaged",
     "xrce"
   ]
 }

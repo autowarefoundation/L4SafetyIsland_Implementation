@@ -1,0 +1,34 @@
+# A new issue from someone without access to the repository, with no
+# component: label, gets status:needs-triage, the queue a maintainer answers
+# (`gh issue list --label status:needs-triage`). The rule is
+# .github/scripts/issue_needs_triage.py; docs/design/work-management.md
+# section 9.2 describes it.
+#
+# The issues event runs the workflow of the default branch; the script reads
+# the event payload and adds one label, so GITHUB_TOKEN suffices.
+
+name: needs-triage
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  needs-triage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+
+      - name: Label an untriaged issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/scripts/issue_needs_triage.py --event "$GITHUB_EVENT_PATH" --repo "$GITHUB_REPOSITORY"
