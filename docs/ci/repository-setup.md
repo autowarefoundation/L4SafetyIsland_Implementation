@@ -82,7 +82,14 @@ python3 .github/scripts/sync_labels.py --apply
 ```
 
 It needs `gh` with a token that may edit labels, and PyYAML. Labels the file
-does not know (`duplicate`, `invalid`) are left as they are.
+does not know are left as they are. `--delete` deletes them too, except
+GitHub's own (`duplicate`, `invalid`, under `keep`); a name the file defines
+or replaces is never deleted. Check its dry run first:
+
+```bash
+python3 .github/scripts/sync_labels.py --delete           # dry run
+python3 .github/scripts/sync_labels.py --delete --apply
+```
 
 ## 4. Organization App secrets
 

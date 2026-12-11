@@ -54,6 +54,19 @@ class LeftoversTest(unittest.TestCase):
         )
 
 
+class DeletionsTest(unittest.TestCase):
+    def test_deletes_the_leftovers_except_the_kept_ones(self):
+        defined = [label("type:ci", ["ci"])]
+        found = existing("type:ci", "ci", "wp:0", "duplicate")
+        self.assertEqual(["wp:0"], sync_labels.deletions(defined, found, ["duplicate"]))
+
+    def test_the_repository_file_keeps_the_default_labels(self):
+        defined = sync_labels.load_defined(sync_labels.LABELS_FILE)
+        keep = sync_labels.load_keep(sync_labels.LABELS_FILE)
+        found = existing("duplicate", "invalid", "wp:0", *(x["name"] for x in defined))
+        self.assertEqual(["wp:0"], sync_labels.deletions(defined, found, keep))
+
+
 class GhCommandTest(unittest.TestCase):
     def test_rename_uses_label_edit_with_the_new_name(self):
         cmd = sync_labels.gh_command(("rename", "wp0", label("wp:0", ["wp0"])), "o/r")

@@ -3,6 +3,7 @@
 # To make changes, update the source repository and follow the guidelines in its README.
 
 name: Bug
+type: Bug
 description: Report a bug
 body:
   - type: checkboxes

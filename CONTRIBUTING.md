@@ -85,23 +85,31 @@ passes:
 Each fact has one source; do not restate a number in code or docs that a
 contract, schema or message file already states.
 
-## Labels
+## Issues and labels
 
-| Label                                        | Meaning                                                                                          |
-| :------------------------------------------- | :----------------------------------------------------------------------------------------------- |
-| `status:needs-design`                        | The design or the acceptance tests are still open; not claimable                                 |
-| `status:ready`                               | Acceptance tests and design references are named; owners, members and collaborators may claim it |
-| `status:blocked`, `status:info-needed`       | Waiting on another issue, a decision or an answer                                                |
-| `status:held`                                | Paused by a maintainer; not claimable                                                            |
-| `status:needs-triage`                        | Opened from outside and not triaged yet (set by a bot)                                           |
-| `status:help-wanted`, `tag:good-first-issue` | Entry points for new contributors                                                                |
-| `status:stale`                               | No recent activity (set by the stale bot; nothing is closed automatically)                       |
-| `type:*`                                     | Kind of change: `bug`, `new-feature`, `improvement`, `documentation`, `ci`, `task`, ...          |
-| `component:*`                                | Part of the system: `island`, `hpc`, `msgs`, `platform`, `bringup`, `contracts`                  |
-| `wp:*`, `partition:*`, `platform:*`          | The plan's work package, partition and target                                                    |
-| `tag:tracking`                               | A tracking issue: its sub-issues are the work, its comments the status                           |
-| `tag:no-auto-merge`                          | Keep this pull request out of auto-merge                                                         |
-| `run:integration`                            | Run the integration lane on this pull request (maintainers apply it)                             |
+An issue's kind is its issue type: `Feature` (a node or a port), `Task`
+(work-package tasks and demos) or `Bug`. Its work package is its parent: each
+milestone has a work-package tracking issue (`WP0` ... `WP10`), and the work
+items, tasks and demos are its sub-issues. A tracking issue is an issue with
+sub-issues. An issue that will not be worked on is closed as "not planned".
+
+| Label                  | Meaning                                                                                          |
+| :--------------------- | :----------------------------------------------------------------------------------------------- |
+| `status:ready`         | Acceptance tests and design references are named; owners, members and collaborators may claim it |
+| `status:blocked`       | Waiting on another issue or a decision                                                           |
+| `status:held`          | Paused by a maintainer; not claimable                                                            |
+| `status:needs-triage`  | Opened from outside and not triaged yet (set by a bot)                                           |
+| `status:stale`         | No recent activity (set by the stale bot; nothing is closed automatically)                       |
+| `component:*`          | Part of the system: `island`, `hpc`, `msgs`, `platform`, `bringup`, `contracts`                  |
+| `partition:*`          | The plan's partition: `p0` ... `p4`, `p3s`                                                       |
+| `tag:imported-node`    | An Autoware node ported to the island (`I*`)                                                     |
+| `tag:good-first-issue` | An entry point for new contributors                                                              |
+| `type:*`               | Pull requests only: `ci`, `documentation` (path labeler), `github-actions`, `cargo` (dependabot) |
+| `tag:no-auto-merge`    | Keep this pull request out of auto-merge                                                         |
+| `run:integration`      | Run the integration lane on this pull request (maintainers apply it)                             |
+
+An open issue without `status:ready` still needs its design or its
+acceptance tests.
 
 [`.github/labels.yaml`](.github/labels.yaml) is the full list.
 

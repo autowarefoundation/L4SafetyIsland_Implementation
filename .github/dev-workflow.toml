@@ -17,17 +17,31 @@ hold = ["status:held", "status:blocked"]
 # repository has no release labels yet, so Release is not set.
 release = ""
 
-# The area and class label prefixes.
+# The area and class label prefixes. Class labels mark pull requests only:
+# an issue's class is its issue type (Task, Bug, Feature).
 area = "component:"
 class = "type:"
 
 # The label of an outside issue that nobody has triaged yet.
 triage = "status:needs-triage"
 
-# The roles whose labels mean an issue is triaged. Class is left out: the
-# work-item form applies `type:task` itself.
+# The roles whose labels mean an issue is triaged. Class is left out: issues
+# carry no class label.
 triaged_by = ["area"]
 
 # Not in the nano-ros proposal: only issues with this label can be claimed
 # (docs/design/work-management.md section 5).
 ready = "status:ready"
+
+# Not in the nano-ros proposal: the board's Severity, from the partition
+# labels, most severe first; the first one an issue carries wins. An issue
+# with none of them keeps the Severity it has
+# (docs/design/work-management.md section 9.3).
+severity = [
+  ["partition:p0", "Critical"],
+  ["partition:p1", "High"],
+  ["partition:p2", "Medium"],
+  ["partition:p3", "Low"],
+  ["partition:p3s", "Low"],
+  ["partition:p4", "Low"],
+]

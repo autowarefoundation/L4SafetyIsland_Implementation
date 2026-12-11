@@ -81,8 +81,8 @@ def self_test(roles: dev_workflow.Roles | None = None, quiet: bool = False) -> i
         ("a first-time contributor too", issue("FIRST_TIME_CONTRIBUTOR"), True),
         ("a past contributor (no write access) too", issue("CONTRIBUTOR"), True),
         (
-            "an outsider's issue with only a platform label is labelled",
-            issue(labels=["platform:host"]),
+            "an outsider's issue with only a partition label is labelled",
+            issue(labels=["partition:p0"]),
             True,
         ),
         ("an issue already labelled is left alone", issue(labels=[roles.triage]), False),
@@ -93,11 +93,11 @@ def self_test(roles: dev_workflow.Roles | None = None, quiet: bool = False) -> i
         ("a bot's issue is left alone", issue(bot=True), False),
         ("a pull request is never labelled", issue(pr=True), False),
     ]
-    klass = roles.klass + "task"
+    klass = roles.klass + "ci"
     if "class" in roles.triaged_by:
         cases.append(("an issue with a class label is triaged", issue(labels=[klass]), False))
     else:
-        cases.append(("a class label alone (a form's) is not triage", issue(labels=[klass]), True))
+        cases.append(("a class label alone is not triage", issue(labels=[klass]), True))
     bad = 0
     for name, d, want in cases:
         got, why = wants_label(d, roles)

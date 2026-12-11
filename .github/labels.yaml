@@ -3,22 +3,19 @@
 # names: .github/scripts/sync_labels.py renames an old label to the new
 # name, so the issues and pull requests keep it.
 #
+# An issue's class is its issue type (Task, Bug, Feature) and its work
+# package is its parent tracking issue, so `type:` labels mark pull requests
+# only.
+#
 #   python3 .github/scripts/sync_labels.py            # dry run
 #   python3 .github/scripts/sync_labels.py --apply
+#   python3 .github/scripts/sync_labels.py --delete --apply  # and delete the rest
+
+# GitHub's own labels, kept as GitHub defines them; --delete leaves them.
+keep: [duplicate, invalid]
 
 labels:
-  # type: what kind of change
-  - name: type:bug
-    color: d73a4a
-    description: Something does not work
-    replaces: [bug]
-  - name: type:new-feature
-    color: a2eeef
-    description: New feature or capability
-    replaces: [enhancement]
-  - name: type:improvement
-    color: a2eeef
-    description: Improvement of something that works
+  # type: what kind of change (pull requests; pr-labeler and dependabot)
   - name: type:documentation
     color: 0075ca
     description: Documentation
@@ -26,20 +23,6 @@ labels:
   - name: type:ci
     color: 0075ca
     description: Continuous integration and repository automation
-  - name: type:testing
-    color: 0075ca
-    description: Tests and the test harness
-  - name: type:build
-    color: 0075ca
-    description: Build system and toolchains
-  - name: type:task
-    color: bfd4f2
-    description: Work-package task
-    replaces: [work-item]
-  - name: type:demo
-    color: e99695
-    description: Milestone demo (D1-D5)
-    replaces: [demo]
   - name: type:github-actions
     color: 0075ca
     description: GitHub Actions dependency update (dependabot)
@@ -70,9 +53,6 @@ labels:
     description: Node contracts (rates, budgets, FTTIs, monitors)
 
   # status: where the work stands
-  - name: status:needs-design
-    color: fbca04
-    description: Design or acceptance tests still to be decided
   - name: status:ready
     color: 0e8a16
     description: Acceptance tests and design references named; open to /claim
@@ -85,21 +65,10 @@ labels:
   - name: status:needs-triage
     color: ededed
     description: Opened from outside; a maintainer has not triaged it yet
-  - name: status:info-needed
-    color: d876e3
-    description: Further information is requested
-    replaces: [question]
-  - name: status:help-wanted
-    color: 008672
-    description: Extra attention is needed
-    replaces: [help wanted]
+  # Set by the synced stale.yml.
   - name: status:stale
     color: cccccc
     description: No recent activity
-  - name: status:wont-fix
-    color: ffffff
-    description: This will not be worked on
-    replaces: [wontfix]
 
   # partition: the plan's partitions
   - name: partition:p0
@@ -127,72 +96,7 @@ labels:
     description: "Partition P4: non-real-time"
     replaces: [P4]
 
-  # wp: the plan's work packages
-  - name: wp:0
-    color: c2e0c6
-    description: "Work package 0: foundations"
-    replaces: [wp0]
-  - name: wp:1
-    color: c2e0c6
-    description: "Work package 1: phase 0 on the board"
-    replaces: [wp1]
-  - name: wp:2
-    color: c2e0c6
-    description: "Work package 2: base layer"
-    replaces: [wp2]
-  - name: wp:3
-    color: c2e0c6
-    description: "Work package 3: authority core and B4"
-    replaces: [wp3]
-  - name: wp:4
-    color: c2e0c6
-    description: "Work package 4: fallback control tier"
-    replaces: [wp4]
-  - name: wp:5
-    color: c2e0c6
-    description: "Work package 5: island sensing chain"
-    replaces: [wp5]
-  - name: wp:6
-    color: c2e0c6
-    description: "Work package 6: B3 pull over"
-    replaces: [wp6]
-  - name: wp:7
-    color: c2e0c6
-    description: "Work package 7: guardian role and B1"
-    replaces: [wp7]
-  - name: wp:8
-    color: c2e0c6
-    description: "Work package 8: B6 joystick and B5 tele-operation"
-    replaces: [wp8]
-  - name: wp:9
-    color: c2e0c6
-    description: "Work package 9: B2 lane hold"
-    replaces: [wp9]
-  - name: wp:10
-    color: c2e0c6
-    description: "Work package 10: audit and options"
-    replaces: [wp10]
-
-  # platform: where it runs
-  - name: platform:s32z2
-    color: bfdadc
-    description: NXP S32Z2 / S32Z280-400EVB
-    replaces: [s32z2]
-  - name: platform:x5h
-    color: bfdadc
-    description: R-Car X5H
-  - name: platform:host
-    color: bfdadc
-    description: Host build (Linux, POSIX FreeRTOS)
-  - name: simulator:carla
-    color: bfdadc
-    description: CARLA scenario runs
-
   # tag: everything else
-  - name: tag:tracking
-    color: 5319e7
-    description: Tracking issue; its sub-issues are the work
-    replaces: [tracking]
   - name: tag:imported-node
     color: 1d76db
     description: Autoware node migrated to the safety island (I*)
@@ -201,6 +105,8 @@ labels:
     color: 7057ff
     description: Good for newcomers
     replaces: [good first issue]
+  # Set by the synced sync-files and update-codeowners-from-packages
+  # workflows.
   - name: tag:bot
     color: ededed
     description: Opened by automation

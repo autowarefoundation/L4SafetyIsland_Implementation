@@ -2,7 +2,7 @@
 
 |            |                                                                                                                                                                            |
 | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status     | **Decided** (2026-11-26, by the user); amended 2026-12-10 (section 9); the open points are listed in section 8                                                             |
+| Status     | **Decided** (2026-11-26, by the user); amended 2026-12-10 (section 9) and 2026-12-11 (section 4.1); the open points are listed in section 8                                |
 | Supersedes | C7 of [implementation-conventions.md](implementation-conventions.md) (the README progress counts)                                                                          |
 | Inputs     | Autoware's contribution guidelines, its AI contribution policy, `autowarefoundation/sync-file-templates`, the `.github/` of `autoware_universe`, nano-ros's agent workflow |
 
@@ -20,8 +20,8 @@ participation and large-scale AI contribution need.
   and pull request templates, Conventional Commit titles, DCO, the path
   labeler, the stale bot, CODEOWNERS from `package.xml`, `sync-files` from
   `sync-file-templates`, and squash merges.
-- **Open participation.** Issues move from `status:needs-design` to
-  `status:ready`; owners, members and collaborators claim a ready issue
+- **Open participation.** An issue gets `status:ready` once its acceptance
+  tests are named; owners, members and collaborators claim a ready issue
   with `/claim`; claims expire; outside participants get Triage.
 - **Large-scale AI contribution inside Autoware's AI contribution policy.**
   Agents work on ready issues with acceptance tests; the human operator
@@ -57,7 +57,8 @@ Before this change:
   only). The narrative moves to tracking issues.
 - Issue forms (`.github/ISSUE_TEMPLATE/`): Autoware's synced `bug.yaml` and
   `task.yaml`, plus an L4 `work-item.yaml`: behaviour, nodes, work package,
-  acceptance tests (checklist), RFC references. `config.yml` turns blank
+  acceptance tests (checklist), RFC references. Each sets its issue type
+  (section 4.1). `config.yml` turns blank
   issues off and sends questions, feature requests and ideas to this
   repository's Discussions, as Autoware does.
 - Design decisions stay in `docs/design/` (conventions, C1-C7, ASI reuse).
@@ -68,16 +69,19 @@ Before this change:
 
 Modelled on rust-lang's tracking issues:
 
-- **One tracking issue per milestone** (M0-M7) and per cross-cutting area
-  (`I*` import = #1, CI and runner, S32Z2 board bring-up, X5H platform after
-  C5).
+- **One tracking issue per work package** (`WP0: ...` to `WP10: ...`), in
+  its milestone, and per cross-cutting area (CI and runner, S32Z2 board
+  bring-up, X5H platform after C5). The structure is milestone, then
+  work-package tracking issue, then its work items, tasks and demos as
+  sub-issues (section 4.1).
 - **Body:** goal, exit criteria, design links, open questions. Kept current by
   the owner.
 - **Children:** GitHub sub-issues, not markdown checklists. Closing a child
   updates the parent's progress bar.
 - **Status:** comments on the tracking issue ("this week: N3 merged, N7
   blocked on #18"). The history a phase document kept becomes the thread.
-- **Label:** `tag:tracking`; only maintainers edit the body.
+- **No label:** an issue with sub-issues is a tracking issue; only
+  maintainers edit the body.
 - **Views:** optionally, the work board of section 9.3, over the issues.
 
 `docs/MILESTONES.md` shrinks to an index of tracking-issue links. The README
@@ -92,7 +96,7 @@ them the last gap the guard left open (a branch could edit its own
 | Autoware convention                                              | Here                                                                                                                                                                                                                                                                                                                                                                |
 | :--------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `sync-files` from `autowarefoundation/sync-file-templates`       | Adopted with `.github/sync-files.yaml` listing the files that apply unchanged (below). Its pull requests carry `tag:bot`, `tag:sync-files` and go through the queue. Needs the organization's `APP_ID` / `PRIVATE_KEY` secrets; it skips without them                                                                                                               |
-| Synced issue templates (`bug`, `task`, `config`)                 | Adopted, plus the L4 `work-item` form. `config.yml` is synced with its Discussions links rewritten to this repository                                                                                                                                                                                                                                               |
+| Synced issue templates (`bug`, `task`, `config`)                 | Adopted, plus the L4 `work-item` form. `config.yml` is synced with its Discussions links rewritten to this repository; `bug.yaml` and `task.yaml` with a `type:` line added (issue types `Bug`, `Task`), each by a `pre-commands` rewrite in `sync-files.yaml`                                                                                                      |
 | Synced PR template                                               | Kept as is: L4's already matches and adds "Effects on system behavior" and "AI usage"                                                                                                                                                                                                                                                                               |
 | `semantic-pull-request` (Conventional Commit title)              | Kept, reported through `gate`. With squash merges the title becomes the commit subject on `main`                                                                                                                                                                                                                                                                    |
 | Scope = component (advisory)                                     | `feat(si_hpc_supervisor): ...`, `fix(si-hal): ...`, `ci: ...`                                                                                                                                                                                                                                                                                                       |
@@ -107,7 +111,8 @@ them the last gap the guard left open (a branch could edit its own
 | `github-release`, `bump-version`                                 | Later, with the first tagged release                                                                                                                                                                                                                                                                                                                                |
 | AI contribution policy                                           | Binding; section 6 shows how the AI lane fits it                                                                                                                                                                                                                                                                                                                    |
 
-The synced set is the files L4 uses unchanged: the issue templates,
+The synced set is the files L4 uses unchanged or with a `pre-commands`
+rewrite: the issue templates,
 `stale.yml`, `sync-files.yaml`, `update-codeowners-from-packages.yaml`,
 `.markdownlint.yaml`, `.prettierrc.yaml`, `.prettierignore`, `.yamllint.yaml`
 and `CODE_OF_CONDUCT.md`. Not synced, because L4 changed them on purpose:
@@ -116,34 +121,55 @@ and `CODE_OF_CONDUCT.md`. Not synced, because L4 changed them on purpose:
 workflows (called from `gate` with `workflow_call`, not on `pull_request`),
 `CONTRIBUTING.md` (the L4 section) and the pull request template.
 
-### 4.1 Labels
+### 4.1 Issue types, sub-issues and labels
 
-Autoware's namespaces, with the L4 terms mapped onto them. Renames keep the
-labels on their issues (`gh label edit --name`).
+Amended 2026-12-11: issues are classified by GitHub's issue types and
+sub-issues, not by labels, and the label set shrinks to what types and
+sub-issues cannot say.
+
+- **Issue types** (the organization's): `Feature` for a node or a port
+  (the `work-item` form), `Task` for a work-package task or a demo (the
+  `task` form; a demo's title is `Demo Dn: ...`), `Bug` (the `bug` form).
+- **Structure:** milestone, then the work package's tracking issue
+  (`WP0: ...` to `WP10: ...`), then its work items, tasks and demos as
+  sub-issues. A tracking issue is an issue that has sub-issues; it needs no
+  label. The work package of an issue is its parent, so there are no `wp:`
+  labels.
+- **Not planned:** an issue that will not be worked on is closed as "not
+  planned", not labelled.
+- **Design still open:** an open issue without `status:ready`; there is no
+  `needs-design` label.
+
 [`.github/labels.yaml`](../../.github/labels.yaml) is the list and
 [`.github/scripts/sync_labels.py`](../../.github/scripts/sync_labels.py)
-applies it (dry run by default).
+applies it (dry run by default; `--delete` removes the labels the file no
+longer lists). Renames keep the labels on their issues
+(`gh label edit --name`).
 
-| Namespace    | Labels                                                                                                                                 | Replaces                                                   |
-| :----------- | :------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
-| `type:`      | `bug`, `new-feature`, `improvement`, `documentation`, `ci`, `testing`, `build`, `task`, `demo`; `github-actions`, `cargo` (dependabot) | `bug`, `enhancement`, `documentation`, `demo`, `work-item` |
-| `component:` | `island`, `hpc`, `msgs`, `platform`, `bringup`, `contracts`                                                                            | `island-node`, `hpc-node`                                  |
-| `status:`    | `needs-design`, `ready`, `blocked`, `info-needed`, `help-wanted`, `stale`, `wont-fix`                                                  | `help wanted`, `wontfix`, `question`                       |
-| `partition:` | `p0` ... `p4`, `p3s` (the plan's partitions)                                                                                           | `P0` ... `P4`, `P3s`                                       |
-| `wp:`        | `0` ... `10`                                                                                                                           | `wp0` ... `wp10`                                           |
-| `platform:`  | `s32z2`, `x5h`, `host`; `simulator:carla`                                                                                              | `s32z2`                                                    |
-| `tag:`       | `tracking`, `imported-node`, `good-first-issue`, `bot`, `sync-files`, `update-codeowners-from-packages`, `no-auto-merge`               | `tracking`, `imported-node`, `good first issue`            |
-| `run:`       | `integration`                                                                                                                          | new                                                        |
+| Namespace    | Labels                                                                                                                                       | Replaces                            |
+| :----------- | :------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------- |
+| `type:`      | Pull requests only: `documentation`, `ci` (path labeler); `github-actions`, `cargo` (dependabot)                                             | `documentation`                     |
+| `component:` | `island`, `hpc`, `msgs`, `platform`, `bringup`, `contracts`                                                                                  | `island-node`, `hpc-node`           |
+| `status:`    | `ready`, `blocked`, `held`, `needs-triage`; `stale` (the synced `stale.yml` sets it)                                                         | new                                 |
+| `partition:` | `p0` ... `p4`, `p3s` (the plan's partitions)                                                                                                 | `P0` ... `P4`, `P3s`                |
+| `tag:`       | `imported-node`, `good-first-issue`, `no-auto-merge`; `bot`, `sync-files`, `update-codeowners-from-packages` (the synced workflows set them) | `imported-node`, `good first issue` |
+| `run:`       | `integration`                                                                                                                                | new                                 |
 
 `P0`-`P4` and `P3s` name the plan's partitions ("Partition P0: safety
 core"), not priorities, so they move to `partition:` rather than Autoware's
-`priority:`. `duplicate` and `invalid` stay as GitHub defines them.
+`priority:`; the work board derives its Severity from them (section 9.3).
+`duplicate` and `invalid` stay as GitHub defines them. Removed on
+2026-12-11: `wp:*` (the parent issue), `type:bug`, `type:new-feature`,
+`type:improvement`, `type:task`, `type:demo` (issue types), `type:testing`,
+`type:build`, `status:needs-design`, `status:info-needed`,
+`status:help-wanted`, `status:wont-fix`, `platform:*`, `simulator:carla`,
+`tag:tracking` (an issue with sub-issues).
 
 ## 5. Open participation
 
 ```text
-Discussion      -> issue               -> design decided, -> status:ready -> /claim     -> pull request
-(idea, design)     status:needs-design    tests written                     (assigned)     Closes #N
+Discussion      -> issue           -> design decided, -> status:ready -> /claim     -> pull request
+(idea, design)     (not ready)        tests written                     (assigned)     Closes #N
 ```
 
 - **Ready means checkable.** A maintainer sets `status:ready` only when the
@@ -157,7 +183,7 @@ Discussion      -> issue               -> design decided, -> status:ready -> /cl
   interfering. A daily job (`claim-expiry.yaml`) drops a claim that has no
   linked open pull request 14 days after it was made, and comments why. It
   touches only assignments the claim bot made; maintainers' own assignments
-  stay. `tag:good-first-issue` and `status:help-wanted` mark entry points.
+  stay. `tag:good-first-issue` marks entry points.
 - **Roles.** Outside participants get Triage (label, assign, close
   duplicates). Write and Maintain stay with the core team; code ownership
   follows `package.xml`.
@@ -235,17 +261,18 @@ approved.
 
 ## 8. Changes and decisions
 
-| #   | Change                                                                                                                                                                                                                                       | Who                  |
-| :-- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------- |
-| 1   | This note; conventions sections 4-6, C7 superseded; `CONTRIBUTING.md` L4 section; `CLAUDE.md` / `AGENTS.md`                                                                                                                                  | pull request         |
-| 2   | `.github/`: issue forms, `labeler.yaml` + `pr-labeler.yaml`, `stale.yml`, `sync-files.yaml` + workflow, `update-codeowners-from-packages.yaml`, `auto-arm.yaml`, `claim.yaml` + `claim-expiry.yaml`; `integration.yaml` on `run:integration` | pull request         |
-| 3   | Remove the issue JSON, its scripts and workflows, `update-progress.yml`, the progress script, the dispatched-gate guard, the README counts; `MILESTONES.md` becomes an index                                                                 | pull request         |
-| 4   | Labels: rename and create per section 4.1 (`sync_labels.py --apply`)                                                                                                                                                                         | maintainer           |
-| 5   | Tracking issues M0-M7 and areas; attach existing issues as sub-issues; `status:ready` on issues with acceptance tests                                                                                                                        | maintainer, scripted |
-| 6   | Settings: auto-merge on, squash only, Discussions on, Actions may create pull requests; rulesets A and B; organization App secrets for sync-files and CODEOWNERS ([repository-setup.md](../ci/repository-setup.md))                          | maintainer           |
-| 7   | Section 9: `dev-workflow.toml`, the copied tools in `.github/scripts/`, `needs-triage.yaml`, `board-status.yaml`, `claim.yaml` with Owner                                                                                                    | pull request         |
-| 8   | Labels `status:held` and `status:needs-triage` (`sync_labels.py --apply`)                                                                                                                                                                    | maintainer           |
-| 9   | Only if the project wants status on a board: the board's organization, App, board and repository variables (section 9.4)                                                                                                                     | operator             |
+| #   | Change                                                                                                                                                                                                                                       | Who                      |
+| :-- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------- |
+| 1   | This note; conventions sections 4-6, C7 superseded; `CONTRIBUTING.md` L4 section; `CLAUDE.md` / `AGENTS.md`                                                                                                                                  | pull request             |
+| 2   | `.github/`: issue forms, `labeler.yaml` + `pr-labeler.yaml`, `stale.yml`, `sync-files.yaml` + workflow, `update-codeowners-from-packages.yaml`, `auto-arm.yaml`, `claim.yaml` + `claim-expiry.yaml`; `integration.yaml` on `run:integration` | pull request             |
+| 3   | Remove the issue JSON, its scripts and workflows, `update-progress.yml`, the progress script, the dispatched-gate guard, the README counts; `MILESTONES.md` becomes an index                                                                 | pull request             |
+| 4   | Labels: rename and create per section 4.1 (`sync_labels.py --apply`)                                                                                                                                                                         | maintainer               |
+| 5   | Tracking issues M0-M7 and areas; attach existing issues as sub-issues; `status:ready` on issues with acceptance tests                                                                                                                        | maintainer, scripted     |
+| 6   | Settings: auto-merge on, squash only, Discussions on, Actions may create pull requests; rulesets A and B; organization App secrets for sync-files and CODEOWNERS ([repository-setup.md](../ci/repository-setup.md))                          | maintainer               |
+| 7   | Section 9: `dev-workflow.toml`, the copied tools in `.github/scripts/`, `needs-triage.yaml`, `board-status.yaml`, `claim.yaml` with Owner                                                                                                    | pull request             |
+| 8   | Labels `status:held` and `status:needs-triage` (`sync_labels.py --apply`)                                                                                                                                                                    | maintainer               |
+| 9   | Only if the project wants status on a board: the board's organization, App, board and repository variables (section 9.4)                                                                                                                     | operator                 |
+| 10  | Section 4.1 amendment: issue types on the forms, `Kind` and `Severity` on the board; after merge `sync_labels.py --apply`, then `sync_labels.py --delete --apply`                                                                            | pull request, maintainer |
 
 | Question                                                                                                          | State                                                                                          |
 | :---------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -261,6 +288,7 @@ approved.
 | An issues mirror (RFC-0149 D3)                                                                                    | **Not adopted** (2026-12-11): issues live in GitHub Issues only                                |
 | Claims only from owners, members and collaborators                                                                | **Decided** (2026-12-10), sections 5 and 9.3                                                   |
 | Swap the copied tools for nano-ros's shared ones                                                                  | Open: when nano-ros#6210 lands (section 9.5)                                                   |
+| Classify issues by issue type and sub-issues; fewer labels                                                        | **Decided** (2026-12-11), section 4.1                                                          |
 
 ## 9. Claim owner, triage loop and optional work board
 
@@ -279,7 +307,7 @@ them shareable (section 9.5).
 | From RFC-0149 D3                                                  | Here                                                                                                                                                                                           |
 | :---------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Each open work item is a sub-issue of its tracking issue          | Already section 3.2; an item that splits gets sub-issues of its own. Titles keep this repository's form, not `phase-NNN Wn`                                                                    |
-| One Projects (v2) board with Status, Phase, Release, Owner        | Optional. If used: Status, Owner and GitHub's own Milestone, Parent issue and Sub-issues progress. Milestone replaces Phase; Release waits for the first tagged release                        |
+| One Projects (v2) board with Status, Phase, Release, Owner        | Optional. If used: Status, Owner, Kind, Severity and GitHub's own Milestone, Parent issue and Sub-issues progress. Milestone replaces Phase; Release waits for the first tagged release        |
 | `/claim <session name>` writes Owner; the assignee is the account | Adopted: every agent session of an operator acts through the operator's account, so the session name goes to Owner when a board is used. `/release` clears it; `/unclaim` stays as its synonym |
 | Status follows the checkpoints contributors already pass          | Adopted as an option (section 9.3): only when the project wants status on a board                                                                                                              |
 | Agents read a local mirror of the issues, never poll the API      | Not adopted: issues live in GitHub Issues only, with no mirror and no issue documents; agents find work with `gh issue list` or the GitHub UI                                                  |
@@ -303,24 +331,21 @@ nano-ros#6210 proposes, so no tool names a label of its own:
 | `hold`       | `S-held`, `S-parked`, ... | `status:held`, `status:blocked` | `/claim` refuses; the board shows Held               |
 | `release`    | `R-nrosN`                 | none yet                        | the board's Release                                  |
 | `area`       | `A-` prefix               | `component:` prefix             | triage                                               |
-| `class`      | `C-` prefix               | `type:` prefix                  | (none yet; kept for the shared tools)                |
+| `class`      | `C-` prefix               | `type:` prefix                  | (none yet; pull request labels only)                 |
 | `triage`     | `needs-triage`            | `status:needs-triage`           | `needs-triage.yaml` adds it                          |
 | `triaged_by` | area or class             | area only                       | an issue with a `component:` label counts as triaged |
 | `ready`      | (none)                    | `status:ready`                  | `/claim` needs it (section 5)                        |
+| `severity`   | (none)                    | `partition:` label to Severity  | the board's Severity (section 9.3)                   |
 
 - **One hold list.** nano-ros holds claims on `S-held`, `S-parked`,
   `S-deferred` and `S-needs-ruling` but shows `S-held`, `S-parked` and
   `S-blocked` as Held; here one list serves both, so a held item is never
   claimable and never In progress.
-- **Info-needed is not a hold.** `status:info-needed` means further
-  information is requested from someone; it does not pause the work, so it
-  is not Held (nano-ros's Held is `S-held`, `S-parked`, `S-blocked`; its
-  `S-needs-ruling` is likewise not Held).
 - **Triage.** An issue opened by someone who is not an owner, member or
-  collaborator, with no `component:` label, gets `status:needs-triage`. A
-  `type:` label does not count, because the work-item form applies
-  `type:task` itself. A maintainer triages it: the first reply, the
-  `component:` and `type:` labels, then removes `status:needs-triage`. The
+  collaborator, with no `component:` label, gets `status:needs-triage`.
+  Issues carry no `type:` label; the form sets the issue type. A maintainer
+  triages it: the first reply, the `component:` label, the issue type and
+  the parent, then removes `status:needs-triage`. The
   queue is `gh issue list --label status:needs-triage`.
 - **Finding work.** Issues live in GitHub Issues only. Agents and people
   find work with `gh issue list` (for example
@@ -359,6 +384,16 @@ nano-ros#6210 proposes, so no tool names a label of its own:
 | an assignee                         | In progress |
 | otherwise                           | Todo        |
 
+- When the board has the fields Kind and Severity, the same run keeps them
+  too; a board without them is left alone. Kind, first match: an issue with
+  sub-issues is Tracking; issue type `Bug` is Bug; a title starting with the word `Demo`
+  is Demo; issue type `Task` is Task; issue type `Feature` is Work item;
+  otherwise Discussion. Severity comes from the `severity` role of
+  `dev-workflow.toml`: `partition:p0` Critical, `p1` High, `p2` Medium,
+  `p3`, `p3s`, `p4` Low; an issue with no partition label keeps the
+  Severity it has. `board_status.py --sweep --dry-run` prints the changes
+  without writing.
+
 - The board writes use a token minted from a GitHub App holding only the
   board organization's Projects read and write; a workflow's `GITHUB_TOKEN`
   cannot write an organization board. Issue writes (assign, label, comment)
@@ -381,7 +416,9 @@ these steps are done, the board steps do nothing.
    note the App ID. Install the App on that organization only.
 3. **Board.** In that organization, Projects > New project (table), for
    example "L4 work". Fields: Status (single select: Todo, In progress, In
-   review, Held, Done), Owner (text); show Milestone, Parent issue and
+   review, Held, Done), Owner (text), optionally Kind (Tracking, Work item,
+   Demo, Task, Bug, Discussion) and Severity (Critical, High, Medium, Low);
+   show Milestone, Parent issue and
    Sub-issues progress. Views: In review (`status:"In review"`, grouped by
    Parent issue); Remaining in a milestone (`milestone:"M1 ..."
 -status:Done`); Held (`status:Held`); By owner (`is:open`, sorted by
