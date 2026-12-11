@@ -115,6 +115,46 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+  # The Cortex-R52 image in QEMU (`qemu_r52`, board mps3-an536-freertos),
+  # booted with `nros run` and graded by its console. No CARLA. Under the
+  # same conditions as `integration`; ci/scripts/emulator.sh skips (exit 0)
+  # while system.toml has no such image.
+  emulator:
+    needs: require-label
+    if: >-
+      !cancelled() &&
+      vars.L4SI_INTEGRATION_RUNNER == 'true' &&
+      (
+        (github.event_name == 'pull_request' && needs.require-label.outputs.result == 'true') ||
+        (github.event_name == 'merge_group' && vars.L4SI_INTEGRATION_IN_MERGE_QUEUE == 'true') ||
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch'
+      )
+    runs-on: [self-hosted, l4si-integration]
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Versions
+        run: |
+          echo "L4SI_WORK=$RUNNER_TEMP/l4si-emulator" >> "$GITHUB_ENV"
+          cat /etc/l4si/versions
+
+      - name: Boot the emulated image
+        run: ci/scripts/emulator.sh
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.L4SI_WORK }}/artifacts
+          retention-days: 14
+          if-no-files-found: ignore
+
   # The real board on a hardware runner (S32Z280-400EVB). Reserved: no runner
   # carries the label yet; set L4SI_HIL_RUNNER=true once one does.
   hil:

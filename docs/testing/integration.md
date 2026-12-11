@@ -82,6 +82,7 @@ where each is pinned.
 | `collect-artifacts.sh`           | summary, merged JUnit, run directories, stack, router and island logs, versions into `$L4SI_WORK/artifacts`                                                                          |
 | `stack-down.sh`                  | stops the stack's process group, the island and the router; CARLA stays                                                                                                              |
 | `island-up.sh`, `island-down.sh` | the island hook (`L4SI_ISLAND_TARGET=host`, `qemu`, `external`; `hil` reserved)                                                                                                      |
+| `emulator.sh [image]`            | the emulator lane, apart from the stack: `nros setup`, `nros build` and `nros run --expect` of an emulated image (below)                                                             |
 
 Settings are environment variables (`ci/scripts/lib.sh` lists them): `L4SI_WORK`,
 `CARLA_HOST`, `CARLA_PORT`, `L4SI_READY_TIMEOUT`, `L4SI_PILOT_TIMEOUT`, `L4SI_MAP`,
@@ -126,6 +127,38 @@ limit; a step at 75 % of its limit or more is marked `NEAR LIMIT`.
 | `stack.log`, `zenohd.log`, `island*.log`, `runs.log` | the processes the scripts started                                                                                                                                                               |
 | `readiness.txt`, `readiness.log`                     | each readiness step's time against its limit (above)                                                                                                                                            |
 | `versions.txt`, `scensim.lock`                       | what ran, and the map dataset's pinned commit                                                                                                                                                   |
+
+## The emulator lane
+
+The workflow's `emulator` job runs `ci/scripts/emulator.sh` on the same runner, under the
+same conditions as `integration`, without CARLA: the Cortex-R52 image `qemu_r52` of
+`src/autoware_safety_island_bringup/system.toml` (board `mps3-an536-freertos`, QEMU's
+MPS3-AN536) gets its census (`nros configure --census`: the native image of the same
+launch file, run in census mode, as build-and-test does), is built with `nros build` and
+booted with `nros run`, which starts QEMU and
+a zenoh router in the job's container; the guest reaches the router through QEMU's user
+network. The run passes when every expected console text appears within
+`L4SI_EMULATOR_TIMEOUT` (120 s).
+
+- The expectations are `[image.qemu_r52] expect` of `expect.toml` beside `system.toml`
+  when it has that table, else `L4SI_EMULATOR_EXPECT` (one text per line; default
+  `si_placeholder_cpp: heartbeat`, the C++ placeholder receiving the Rust placeholder's
+  heartbeat).
+- While `system.toml` has no `qemu_r52` the script logs a skip and exits 0; an image
+  named by argument or `L4SI_EMULATOR_IMAGE` that does not exist is refused (3). A build
+  failure or a missing expectation is a failure (1).
+- The stack image carries what `nros setup linux` and `nros setup mps3-an536-freertos`
+  provision for its `NROS_VERSION` (the cross toolchain, QEMU, the FreeRTOS and lwIP
+  sources) and `ninja` for the census build, so a job whose `nros-toolchain.toml` pins
+  that release downloads nothing; another pin fetches its own set on first use.
+- It leaves `setup.log`, `build.log` and `console.log` in `$L4SI_WORK/artifacts`,
+  uploaded as `emulator-<run>-<attempt>`.
+
+Locally, in the stack image:
+
+```bash
+docker compose -f ci/runner/compose.yaml run --rm local bash /work/ci/scripts/emulator.sh
+```
 
 ## Run it locally
 

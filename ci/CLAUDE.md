@@ -11,14 +11,16 @@ Overview: `docs/testing/integration.md`; runner admin: `ci/runner/README.md`.
   `runner`, `local`; `carla-0916` behind the profile of that name), `register.sh`,
   `entrypoint.sh`, `host.yaml` (scensim host settings), `env.sh` (step environment).
 - `ci/scripts/`: `integration.sh` = `stack-up.sh` + `run-scenarios.sh` +
-  `collect-artifacts.sh` + `stack-down.sh`; `island-up.sh`/`island-down.sh` the island hook.
+  `collect-artifacts.sh` + `stack-down.sh`; `island-up.sh`/`island-down.sh` the island hook;
+  `emulator.sh` the emulator lane (an emulated image of `system.toml` under `nros run`).
 - `ci/testbench/`: the scensim testbench (project directory form): `testbench.yaml`,
   `scensim.lock`, `config/`, `scenarios/`, `suites/`.
 
 ## Rules
 
 - **One code path.** CI and local runs use the same `ci/scripts/*.sh`; the workflow only
-  calls `ci/scripts/integration.sh`. Do not put test logic in the workflow YAML.
+  calls `ci/scripts/integration.sh` and `ci/scripts/emulator.sh`. Do not put test logic in
+  the workflow YAML.
 - **Exit codes are scensim's**: 0 passed, 1 failed, 2 error (stack could not judge), 3
   refused. Keep every script on that contract.
 - **Settings are environment variables** (`L4SI_*`, `CARLA_HOST`, `CARLA_PORT`), listed in
