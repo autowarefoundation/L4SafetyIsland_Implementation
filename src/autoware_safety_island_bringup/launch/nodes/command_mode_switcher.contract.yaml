@@ -1,7 +1,7 @@
 # I3 command_mode_switcher (Autoware, C++ port, static configuration):
 # partition P0 (design V1.0 sections 4.3, 9.1). Source selection to I1 (D21).
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

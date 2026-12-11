@@ -22,7 +22,7 @@
 # /si/command/*, /si/ego/*, /si/sensing/*, /si/can/*) are the node
 # contracts'.
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 use: { iso26262: ^1 }
 
@@ -35,8 +35,9 @@ hazards:
       The HPC stops: its heartbeat goes silent, so nothing outside the island
       is planning. The island must have its own stop command on the CAN FD
       bus within the section 9.2 budget.
-    # I7 notices the same loss on its own availability input (D1); both
-    # detectors must fit the budget.
+    # I7 notices the same loss on its own availability input (D1), by an
+    # age limit it checks on its P0 tick (nodes/mrm_handler.launch.xml);
+    # both detectors must fit the budget.
     monitors: [/si/verified/heartbeat, /system/operation_mode/availability]
     on: omission
     ftti: 70ms

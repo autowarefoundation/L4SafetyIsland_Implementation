@@ -3,7 +3,7 @@
 # I16 (F3), echoed toward the HPC (section 8.2) and to N9 (F6).
 # WP3 connects I3 (D21), I6 (E8), I7 (E9), I5 (E10), I9 (E1) and N1 (E3).
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

@@ -1,7 +1,7 @@
 # I2 command_mode_decider (Autoware, C++ port, plugins replaced by a static
 # table): partition P0 (design V1.0 sections 4.3, 9.1).
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

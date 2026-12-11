@@ -4,7 +4,7 @@
 # stream has been silent past the debounce, and publishes IslandSensorHealth
 # at 5 Hz (section 8.2).
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:
@@ -16,7 +16,6 @@ nodes:
         max_age: 200ms
         fault_reaction:
           on: [omission]
-          mechanism: application
           reaction: declare_blackout
     pub:
       sensor_validity: {}

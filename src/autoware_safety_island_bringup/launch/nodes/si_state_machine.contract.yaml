@@ -3,7 +3,7 @@
 # IslandState toward the HPC through N1 (section 8.2, 50 Hz). The ODD
 # status is latched for v_odd (section 6.1).
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

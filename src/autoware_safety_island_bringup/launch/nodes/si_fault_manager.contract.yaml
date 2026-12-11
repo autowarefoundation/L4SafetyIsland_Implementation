@@ -3,7 +3,7 @@
 # WP3); the single FaultVerdict for N3 (D13) and I2 (D14), 100 Hz. The FSI
 # SOC_ERROR line (A12, section 8.5) is a GPIO, not a topic.
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

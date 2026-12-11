@@ -2,7 +2,7 @@
 # island): partition P0 (design V1.0 sections 4.1, 9.1). Stop command and
 # gear P at standstill to I1 (E10, 100 Hz) from the vehicle status (badge V).
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:

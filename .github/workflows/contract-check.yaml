@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 20
     container: ros:${{ inputs.ros-edition }}-ros-base
     env:
-      PLAY_LAUNCH_VERSION: 0.35.0
+      PLAY_LAUNCH_VERSION: 0.44.0
       ROS_EDITION: ${{ inputs.ros-edition }}
       # Newer pip refuses system-wide installs without it; older pip ignores it.
       PIP_BREAK_SYSTEM_PACKAGES: 1
