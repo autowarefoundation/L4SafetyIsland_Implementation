@@ -90,24 +90,26 @@ branch name with the issue number, for example `16-msgs-hpc-link`.
 ## Opening a pull request
 
 1. Open it as a **draft** until it is ready for review.
-2. Put `Closes #<number>` in the description and fill in the
-   [template](.github/pull_request_template.md): map each acceptance test of
-   the issue to the test that proves it, and fill in "AI usage"
+2. Put `Closes #<number>` in the description (required for `feat` and `fix`)
+   and fill in the [template](.github/pull_request_template.md): under
+   "Acceptance", map each acceptance test of the issue to the test that
+   proves it, and fill in "AI usage"
    ([Contributing with AI tools](#contributing-with-ai-tools)).
 3. Mark it ready for review once the checks pass.
 
 One check is required, `gate`. It passes only when every check it calls
 passes:
 
-| Check                      | What fails it                                                                        | Run locally                                                      |
-| :------------------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------- |
-| `semantic-pull-request`    | A title not in Conventional Commits form                                             | Read the title                                                   |
-| `dco`                      | A commit without its author's `Signed-off-by:` line                                  | `git commit -s`; `git rebase --signoff main` before review       |
-| `spell-check-differential` | An unknown word in a changed file; add real terms to `.cspell.json`                  | `npx cspell <changed files>`                                     |
-| `pre-commit`               | A formatting or lint hook                                                            | `pre-commit run --all-files`                                     |
-| `json-schema-check`        | A `config/*.param.yaml` that does not match its `schema/*.schema.json`               | `check-jsonschema` against the node schema                       |
-| `build-and-test`           | clippy (`-D warnings`), a test, rustdoc, cargo-deny, or an image that does not build | The fast lane of [docs/testing.md](docs/testing.md)              |
-| `contract-check`           | A contract, or a deployment parameter file against its node schema                   | `scripts/check_contracts.sh`, `scripts/check_param_overrides.py` |
+| Check                      | What fails it                                                                                | Run locally                                                      |
+| :------------------------- | :------------------------------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| `semantic-pull-request`    | A title not in Conventional Commits form                                                     | Read the title                                                   |
+| `dco`                      | A commit without its author's `Signed-off-by:` line                                          | `git commit -s`; `git rebase --signoff main` before review       |
+| `closes-issue`             | A `feat` or `fix` pull request whose description has no closing keyword (`Closes #<number>`) | Read the description                                             |
+| `spell-check-differential` | An unknown word in a changed file; add real terms to `.cspell.json`                          | `npx cspell <changed files>`                                     |
+| `pre-commit`               | A formatting or lint hook                                                                    | `pre-commit run --all-files`                                     |
+| `json-schema-check`        | A `config/*.param.yaml` that does not match its `schema/*.schema.json`                       | `check-jsonschema` against the node schema                       |
+| `build-and-test`           | clippy (`-D warnings`), a test, rustdoc, cargo-deny, or an image that does not build         | The fast lane of [docs/testing.md](docs/testing.md)              |
+| `contract-check`           | A contract, or a deployment parameter file against its node schema                           | `scripts/check_contracts.sh`, `scripts/check_param_overrides.py` |
 
 `safety-review` also runs. It lists the safety-core files (the paths of
 `.github/safety-core.toml`) a pull request touches and fails until an
@@ -147,8 +149,8 @@ welcome on these terms:
   unaided. You sign off yourself (`git commit -s`). Commits carry no AI
   `Co-authored-by` or session trailer.
 - **Disclose.** Fill in the pull request's "AI usage" section: the tool, the
-  extent, what you reviewed, and what you ran. Report only what you actually
-  ran.
+  extent, the agent session (the name given to `/claim`), what you reviewed,
+  and what you ran. Report only what you actually ran.
 - **Size and volume.** One issue per pull request, small enough to review in
   one sitting; an issue too large for that is split into sub-issues first. No
   mass-produced pull requests or issues: bulk changes run only as sub-issues
