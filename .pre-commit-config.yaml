@@ -1,8 +1,8 @@
 # Autoware's pre-commit hooks (sync-file-templates, as in autoware_core) that
 # apply to this repository, plus the Rust formatter.
 #
-# The plan documents, README.md and the slides are excluded: their owner
-# formats them.
+# The plan documents and the slides are excluded: their owner formats them.
+# README.md is user facing and checked like the other docs.
 
 ci:
   autofix_commit_msg: "style(pre-commit): autofix"
@@ -11,7 +11,6 @@ ci:
 
 exclude: |
   (?x)^(
-    README\.(md|html)|
     docs/(ARCHITECTURE|MILESTONES|PLATFORM-CHOICE|PLAN-S32Z2|WP0-WP3-SafetyFloor)\.(md|html)|
     slides/.*
   )$
