@@ -232,8 +232,12 @@ branch           -> operator review, -> PR ready      -> auto-arm     -> approva
 - It arms a pull request that is not a draft, has no `tag:no-auto-merge`, and
   whose author has the `maintain` or `admin` role (collaborator permission
   API, `role_name`). Action: `gh pr merge --auto --squash`.
-- It never checks out pull request code; permissions `contents: write`,
-  `pull-requests: write`.
+- It enforces the per-operator cap of section 6: when the author has more
+  than 5 open non-draft pull requests in this repository, this one included,
+  it does not arm and comments why, once per pull request
+  ([`auto_arm.py`](../../.github/scripts/auto_arm.py)).
+- It checks out the default branch for its script, never the pull request's
+  code; permissions `contents: write`, `pull-requests: write`.
 - Auto-merge armed with the workflow token merges as `github-actions[bot]`,
   and GitHub starts no workflow for that push, so `gate` does not run again
   on `main` after such a merge; the pull request's own `gate` run (or the

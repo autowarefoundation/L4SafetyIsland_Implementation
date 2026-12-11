@@ -151,7 +151,9 @@ applies to everyone, maintainers included. In this repository that means:
 - **Disclose and verify.** Fill in the pull request's "AI usage" section:
   the tool, the extent, what you reviewed, and the tests you ran.
 - **At most 5 ready pull requests per operator.** Keep further work as
-  drafts or local branches until one merges. One issue per pull request; an
+  drafts or local branches until one merges. Auto-arm enforces the cap: it
+  does not arm a pull request whose author already has more than 5 open
+  non-draft pull requests here, counting it, and says so in a comment. One issue per pull request; an
   issue too large for one reviewable pull request is split into sub-issues
   first. Bulk work runs as sub-issues of a tracking issue the maintainers
   agreed on.
