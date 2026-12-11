@@ -1,0 +1,32 @@
+# A feat or fix pull request closes the issue it implements: its description
+# has a closing keyword (`Closes #<number>`), so the issue, its acceptance
+# tests and the claim are tied to the pull request. Other types are exempt.
+# The rule is .github/scripts/check_closes_issue.py.
+#
+# The title and body reach the script through env, never through ${{ }} in
+# the script text: the pull request's author wrote them.
+
+name: closes-issue
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  closes-issue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Check the closing keyword
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: python3 -B .github/scripts/check_closes_issue.py

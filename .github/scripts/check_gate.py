@@ -10,7 +10,12 @@ import json
 import os
 import sys
 
-PULL_REQUEST_ONLY = {"semantic-pull-request", "dco", "spell-check-differential"}
+PULL_REQUEST_ONLY = {
+    "semantic-pull-request",
+    "dco",
+    "spell-check-differential",
+    "closes-issue",
+}
 
 
 def failures(needs, event):
