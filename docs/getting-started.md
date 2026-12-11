@@ -130,6 +130,6 @@ pre-commit install
 | Image `host`, `host_maximum_safety`                         | Built and run as Linux processes                                                                                                                             |
 | Image `s32z2`                                               | Built and linked, stack floor checked (in-tree FreeRTOS `ARM_CRx_No_GIC` port). Booting needs the NXP GIC port, NETC driver and RTD configuration (WP1, #20) |
 | Image `host_freertos` (FreeRTOS POSIX)                      | Built and linked, stack floor checked                                                                                                                        |
-| Cortex-R52 in QEMU (`mps3-an536-freertos`)                  | Not wired yet; candidate for a hardware-free run lane                                                                                                        |
+| Image `qemu_r52` (Cortex-R52 in QEMU, `mps3-an536-freertos`) | Built and booted in QEMU (`nros run autoware_safety_island_bringup:qemu_r52`); heartbeats reach the C++ node and a ROS 2 Humble `rmw_zenoh_cpp` subscriber |
 
 See [testing.md](testing.md) for the test levels and CI lanes.
