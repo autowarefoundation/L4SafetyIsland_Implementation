@@ -69,22 +69,31 @@ jobs:
         with:
           command: check bans licenses sources
 
+  # The image matrix: every [image.<id>] of the bringup's system.toml with its
+  # board, and for each image run on the host the console texts its entry in
+  # expect.toml beside system.toml requires.
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Read the images of system.toml
+        id: read
+        run: python3 -B .github/scripts/image_matrix.py >> "$GITHUB_OUTPUT"
+
   nros-images:
+    name: nros-images (${{ matrix.image }})
+    needs: images
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     container: ros:${{ inputs.ros-edition }}-ros-base
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - image: host
-            board: linux
-          - image: host_maximum_safety
-            board: linux
-          - image: host_freertos
-            board: freertos-posix
-          - image: s32z2
-            board: s32z270-freertos
+      matrix: ${{ fromJSON(needs.images.outputs.matrix) }}
     env:
       NROS_HOME: /github/home/.nros
       ROS_EDITION: ${{ inputs.ros-edition }}
@@ -149,19 +158,18 @@ jobs:
           source "/opt/ros/$ROS_EDITION/setup.bash"
           nros build ${{ matrix.image }}
 
-      # Run a host image: the C++ placeholder must receive
-      # the Rust placeholder's heartbeat, and the Rust node must run at the
-      # period its branch's parameter file sets.
+      # Run a host image: every text of its expect.toml entry must appear on
+      # its console.
       - name: Run image ${{ matrix.image }}
-        if: matrix.board == 'linux'
+        if: matrix.run
         shell: bash
         env:
           IMAGE: ${{ matrix.image }}
+          EXPECT: ${{ toJSON(matrix.expect) }}
         run: |
           source "/opt/ros/$ROS_EDITION/setup.bash"
-          branch=$(sed -n "/^\[image\.$IMAGE\]/,/^\[/s/^args = { branch = \"\(.*\)\" }/\1/p" \
-            src/autoware_safety_island_bringup/system.toml)
-          period=$(sed -n 's/^ *period_ms: *//p' \
-            "src/autoware_safety_island_bringup/config/$branch/si_placeholder_rust.param.yaml")
-          nros run "autoware_safety_island_bringup:$IMAGE" --timeout 300 \
-            --expect "si_placeholder_cpp: heartbeat" --expect "Publishing every $period ms"
+          args=()
+          while IFS= read -r text; do
+            args+=(--expect "$text")
+          done < <(python3 -c 'import json, os; print("\n".join(json.loads(os.environ["EXPECT"])))')
+          nros run "autoware_safety_island_bringup:$IMAGE" --timeout 300 "${args[@]}"

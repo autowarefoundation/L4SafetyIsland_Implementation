@@ -36,6 +36,11 @@ nros build --all
   stop, freeze and corrupt faults, the HPC stub, a runner in simulated time,
   and a golden trace. `SI_BLESS_GOLDEN=1 cargo test` rewrites a golden file;
   review its diff like code.
+- `build-and-test` builds every `[image.<id>]` of the bringup's
+  `system.toml` and runs each host image with `nros run --expect`. The texts a
+  run must see live in `expect.toml` beside `system.toml`, one table per image;
+  a `linux` image without one is refused
+  (`.github/scripts/image_matrix.py`).
 - A test for a fix must fail without the fix.
 - A ported C++ package keeps Autoware's tests (`test/`) and runs them on the
   host image.
