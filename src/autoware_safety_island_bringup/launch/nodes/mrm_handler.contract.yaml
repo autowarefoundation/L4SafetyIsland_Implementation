@@ -19,12 +19,12 @@ nodes:
         # mrm_handler treats the availability as lost once it is older than
         # this parameter, checked on its own clock.
         max_age: $(param timeout_operation_mode_availability) s
-        on_violation:
+        fault_reaction:
           on: [omission]
           mechanism: application
           reaction: call_mrm
       island_mode: {}
-      emergency_stop_status: { state: true }
+      emergency_stop_status: { sampled: true }
     cli:
       operate_emergency_stop: {}
     pub:

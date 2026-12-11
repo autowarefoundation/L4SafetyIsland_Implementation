@@ -11,9 +11,9 @@ nodes:
   vehicle_interface:
     sub:
       control_cmd: {}
-      gear_cmd: { state: true }
-      turn_indicators_cmd: { state: true }
-      hazard_lights_cmd: { state: true }
+      gear_cmd: { sampled: true }
+      turn_indicators_cmd: { sampled: true }
+      hazard_lights_cmd: { sampled: true }
       actuator_feedback: {}
     pub:
       actuation_cmd: {}
