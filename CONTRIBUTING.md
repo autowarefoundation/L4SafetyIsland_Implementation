@@ -16,7 +16,9 @@ This page lists what is specific to it. The conventions behind it are in
 3. Make the change in small commits, each signed off (below).
 4. Run the fast lane locally ([docs/testing.md](docs/testing.md)).
 5. Open a pull request with the template filled in and `Closes #<number>` in
-   its description. Open it as a draft until it is ready for review.
+   its description (required for `feat` and `fix`). Its "Acceptance" section
+   maps each acceptance item of the issue to the test that proves it. Open it
+   as a draft until it is ready for review.
 6. Mark it ready for review. A maintainer's pull request is armed for
    auto-merge at once; an outside pull request needs one approval from a code
    owner, and a maintainer then arms it. The merge queue runs the gate on the
@@ -36,6 +38,7 @@ passes:
 | `semantic-pull-request`    | Title not in Conventional Commits form                                                                      |
 | `dco`                      | A commit without its author's `Signed-off-by:` line                                                         |
 | `spell-check-differential` | An unknown word in a changed file; add real terms to `.cspell.json`                                         |
+| `closes-issue`             | A `feat` or `fix` pull request whose description has no closing keyword (`Closes #<number>`)                |
 | `pre-commit`               | A formatting or lint hook (`pre-commit run --all-files` locally)                                            |
 | `json-schema-check`        | A `config/*.param.yaml` that does not match its `schema/*.schema.json`                                      |
 | `build-and-test`           | clippy (`-D warnings`), a test, rustdoc, cargo-deny, or an image that does not build                        |
@@ -149,7 +152,8 @@ applies to everyone, maintainers included. In this repository that means:
   Every issue, comment or review an agent drafts is reviewed by you before it
   is posted.
 - **Disclose and verify.** Fill in the pull request's "AI usage" section:
-  the tool, the extent, what you reviewed, and the tests you ran.
+  the tool, the extent, the agent session (the name given to `/claim`),
+  what you reviewed, and the tests you ran.
 - **At most 5 ready pull requests per operator.** Keep further work as
   drafts or local branches until one merges. One issue per pull request; an
   issue too large for one reviewable pull request is split into sub-issues

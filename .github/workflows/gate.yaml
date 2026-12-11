@@ -26,8 +26,9 @@ permissions:
   pull-requests: read
 
 jobs:
-  # Checks of the pull request itself: they judge its title and commits, which
-  # a merge group does not change, so they run on pull requests only.
+  # Checks of the pull request itself: they judge its title, description and
+  # commits, which a merge group does not change, so they run on pull requests
+  # only.
   semantic-pull-request:
     if: github.event_name == 'pull_request'
     uses: autowarefoundation/autoware-github-actions/.github/workflows/semantic-pull-request.yaml@v1
@@ -39,6 +40,10 @@ jobs:
   spell-check-differential:
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/spell-check-differential.yaml
+
+  closes-issue:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/closes-issue.yaml
 
   # The ROS 2 edition and the RMW, from the bringup's system.toml: the one
   # switch for each. The image and contract jobs take them as inputs.
@@ -82,6 +87,7 @@ jobs:
       - semantic-pull-request
       - dco
       - spell-check-differential
+      - closes-issue
       - system
       - pre-commit
       - json-schema-check

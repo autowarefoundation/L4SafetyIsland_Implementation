@@ -27,8 +27,10 @@ CONTRIBUTING.md wins and this file is out of date.
   certification is theirs.
 - Pull request titles: Conventional Commits, lower-case description; the
   title becomes the commit subject on `main`. Fill in the template, including
-  "AI usage" with a verification statement (tool, extent, self-review,
-  tests run) for the operator to edit.
+  "Acceptance" (each acceptance item of the issue to the test that proves it)
+  and "AI usage" with a verification statement (tool, agent session, extent,
+  self-review, tests run) for the operator to edit. A `feat` or `fix` pull
+  request closes its issue (`Closes #<number>`); the gate checks it.
 - Nothing is posted unattended. Push branches; the operator opens the pull
   request, or reviews a draft you opened at their request, and marks it
   ready, which also arms auto-merge (whether agents may open drafts is still
