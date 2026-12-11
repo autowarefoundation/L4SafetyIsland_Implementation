@@ -29,10 +29,10 @@ one exists.
 
 ## 2. Protect `main` with the two rulesets
 
-| Ruleset                                                          | Rules                                                                                                                                                                                                                         | Bypass                           |
-| :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------- |
-| A, [`main.json`](../../.github/rulesets/main.json)               | Pull request required, review threads resolved; merge queue: squash, all-green grouping, up to 5 entries, 5 min wait to fill a group, 60 min check timeout; required check `gate`; linear history; no force push; no deletion | none                             |
-| B, [`main-review.json`](../../.github/rulesets/main-review.json) | One approving review from a code owner; stale approvals dismissed on push                                                                                                                                                     | Maintain role, for pull requests |
+| Ruleset                                                          | Rules                                                                                                                                                                                                                                              | Bypass                           |
+| :--------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------- |
+| A, [`main.json`](../../.github/rulesets/main.json)               | Pull request required, review threads resolved; merge queue: squash, all-green grouping, up to 5 entries, 5 min wait to fill a group, 60 min check timeout; required checks `gate` and `safety-review`; linear history; no force push; no deletion | none                             |
+| B, [`main-review.json`](../../.github/rulesets/main-review.json) | One approving review from a code owner; stale approvals dismissed on push                                                                                                                                                                          | Maintain role, for pull requests |
 
 Apply them with the GitHub CLI:
 

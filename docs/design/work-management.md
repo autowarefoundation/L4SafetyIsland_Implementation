@@ -244,10 +244,10 @@ branch           -> operator review, -> PR ready      -> auto-arm     -> approva
 
 ### 7.2 Rulesets
 
-| Ruleset                                                                          | Rules                                                                                                                                                                 | Bypass                           |
-| :------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------- |
-| `main` (A, [`main.json`](../../.github/rulesets/main.json))                      | Pull request required; merge queue (`SQUASH`, all-green grouping, up to 5); required check `gate`; linear history; no force push or deletion; review threads resolved | nobody                           |
-| `main-review` (B, [`main-review.json`](../../.github/rulesets/main-review.json)) | One approving review from a code owner; stale approvals dismissed on push                                                                                             | Maintain role, for pull requests |
+| Ruleset                                                                          | Rules                                                                                                                                                                                                    | Bypass                           |
+| :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------- |
+| `main` (A, [`main.json`](../../.github/rulesets/main.json))                      | Pull request required; merge queue (`SQUASH`, all-green grouping, up to 5); required checks `gate` and `safety-review` (section 7.3); linear history; no force push or deletion; review threads resolved | nobody                           |
+| `main-review` (B, [`main-review.json`](../../.github/rulesets/main-review.json)) | One approving review from a code owner; stale approvals dismissed on push                                                                                                                                | Maintain role, for pull requests |
 
 Result: outside pull requests wait for a code owner's approval and merge on
 it; maintainer pull requests merge when `gate` and the queue pass.
@@ -266,6 +266,56 @@ Once each component has two code owners, turn the bypass off; auto-arm still
 saves the round trip, because an armed pull request merges the moment it is
 approved.
 
+### 7.3 Safety-core review
+
+Decided by the operator on 2026-12-11: a change to the safety core needs an
+approving review from a reviewer assigned on the pull request, a person
+other than the author with write access, not from a fixed code owner. For
+the safety core this replaces the code-owner review of ruleset B, and the
+Maintain bypass does not apply to it.
+
+- **Scope**, one file:
+  [`.github/safety-core.toml`](../../.github/safety-core.toml). The code of
+  the partition-P0 nodes of [PLAN-S32Z2.md](../PLAN-S32Z2.md) section 1.2
+  (`N1`-`N4`, `N8`, `I1`-`I3`, `I5`-`I7`, `I16`: their `crates/si-nodes`
+  modules, their packages in `src/`, their bringup launch, expect and branch
+  parameter files), `crates/si-core`, the bringup contracts and `rlm.lock`,
+  `system.toml` and the top-level launch files, `platforms/s32z2`, the E2E
+  configuration and its checker, and the rule's own files. A unit test keeps
+  the node list equal to the P0 rows of the plan.
+- **Why a check and not a ruleset rule.** A ruleset cannot scope a required
+  review to paths, and a global approval count would hold every pull
+  request. The workflow
+  [`safety-review.yaml`](../../.github/workflows/safety-review.yaml) runs
+  [`check_safety_review.py`](../../.github/scripts/check_safety_review.py)
+  and reports `safety-review`, a required status check of ruleset A. It runs
+  on `pull_request` (opened, synchronize, reopened, ready for review),
+  `pull_request_review` (submitted, dismissed, edited) and `merge_group`.
+  It is separate from `gate` because a review does not rerun `gate`.
+- **Rule.** No safety-core path touched (new or old path of each changed
+  file): pass. Otherwise pass only if, among reviewers other than the author
+  whose collaborator role is write, maintain or admin, the latest review of
+  at least one is an approval of the current head commit. A comment does not
+  replace an approval; a later "changes requested" or a dismissal does; an
+  approval of an earlier commit does not count, as with
+  `dismiss_stale_reviews_on_push`. A failure lists the safety-core files and
+  says "assign a reviewer on the pull request".
+- **Merge queue.** The check passes on `merge_group` without looking: a pull
+  request is queued only with its required checks passed, a push takes it out
+  of the queue, and a required check that does not report for a merge group
+  stalls the queue.
+- **Security.** Permissions `contents: read`, `pull-requests: read`. The job
+  never checks out or runs pull request code: it checks out the base branch
+  for the script and the list, and reads the files and reviews through the
+  API. A read-only token is enough, so pull requests and reviews from forks
+  work. Residual gap: on `pull_request` and `pull_request_review` GitHub runs
+  the workflow file of the pull request's merge commit, so a pull request
+  that edits `safety-review.yaml` runs its own copy. That file is in the
+  safety core, so the change shows as one; reviewers and the merge-queue
+  operator must not merge a change to it without review. Closing the gap needs a
+  `workflow_run` relay that evaluates from the default branch and posts the
+  check through the Checks API.
+
 ## 8. Changes and decisions
 
 | #   | Change                                                                                                                                                                                                                                       | Who                      |
@@ -280,23 +330,25 @@ approved.
 | 8   | Labels `status:held` and `status:needs-triage` (`sync_labels.py --apply`)                                                                                                                                                                    | maintainer               |
 | 9   | Only if the project wants status on a board: the board's organization, App, board and repository variables (section 9.4)                                                                                                                     | operator                 |
 | 10  | Section 4.1 amendment: issue types on the forms, `Kind` and `Severity` on the board; after merge `sync_labels.py --apply`, then `sync_labels.py --delete --apply`                                                                            | pull request, maintainer |
+| 11  | Section 7.3: `safety-core.toml`, `safety-review.yaml`, `check_safety_review.py`; after merge, add `safety-review` to ruleset A's required checks (`main.json`)                                                                               | pull request, maintainer |
 
-| Question                                                                                                          | State                                                                                                                   |
-| :---------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| Issues on GitHub, tracking issues replace phase documents                                                         | **Decided**                                                                                                             |
-| Drop the README progress counts                                                                                   | **Decided**                                                                                                             |
-| Outside pull requests need one code-owner approval; maintainers auto-armed                                        | **Decided**, pending the bypass test (section 7.2)                                                                      |
-| `/claim` bot with 14-day expiry                                                                                   | **Decided**                                                                                                             |
-| Adopt Autoware's workflow: labels, sync-files, labeler, stale, CODEOWNERS, squash, Discussions, `run:integration` | **Decided**                                                                                                             |
-| Per-operator cap of 5 ready pull requests                                                                         | **Decided**                                                                                                             |
-| Agents push branches and the operator opens the pull request, versus agents open drafts the operator marks ready  | **Decided** (2026-12-11): agents may open drafts and post `/claim` and `/release`; the operator marks ready (section 6) |
-| GitHub Project board                                                                                              | Optional (2026-12-11): only when the project wants status on a board (section 9.4)                                      |
-| `/claim <session name>` to Owner, optional Status automation, triage loop from nano-ros RFC-0149 D3               | **Decided** (2026-12-10), section 9                                                                                     |
-| An issues mirror (RFC-0149 D3)                                                                                    | **Not adopted** (2026-12-11): issues live in GitHub Issues only                                                         |
-| Claims only from owners, members and collaborators                                                                | **Decided** (2026-12-10), sections 5 and 9.3                                                                            |
-| Sign-off timing for agent-written commits                                                                         | **Decided** (2026-12-11): at the operator's first approval, before ready (section 6)                                    |
-| Swap the copied tools for nano-ros's shared ones                                                                  | Open: when nano-ros#6210 lands (section 9.5)                                                                            |
-| Classify issues by issue type and sub-issues; fewer labels                                                        | **Decided** (2026-12-11), section 4.1                                                                                   |
+| Question                                                                                                           | State                                                                                                                   |
+| :----------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| Issues on GitHub, tracking issues replace phase documents                                                          | **Decided**                                                                                                             |
+| Drop the README progress counts                                                                                    | **Decided**                                                                                                             |
+| Outside pull requests need one code-owner approval; maintainers auto-armed                                         | **Decided**, pending the bypass test (section 7.2)                                                                      |
+| `/claim` bot with 14-day expiry                                                                                    | **Decided**                                                                                                             |
+| Adopt Autoware's workflow: labels, sync-files, labeler, stale, CODEOWNERS, squash, Discussions, `run:integration`  | **Decided**                                                                                                             |
+| Per-operator cap of 5 ready pull requests                                                                          | **Decided**                                                                                                             |
+| Agents push branches and the operator opens the pull request, versus agents open drafts the operator marks ready   | **Decided** (2026-12-11): agents may open drafts and post `/claim` and `/release`; the operator marks ready (section 6) |
+| GitHub Project board                                                                                               | Optional (2026-12-11): only when the project wants status on a board (section 9.4)                                      |
+| `/claim <session name>` to Owner, optional Status automation, triage loop from nano-ros RFC-0149 D3                | **Decided** (2026-12-10), section 9                                                                                     |
+| An issues mirror (RFC-0149 D3)                                                                                     | **Not adopted** (2026-12-11): issues live in GitHub Issues only                                                         |
+| Claims only from owners, members and collaborators                                                                 | **Decided** (2026-12-10), sections 5 and 9.3                                                                            |
+| Sign-off timing for agent-written commits                                                                          | **Decided** (2026-12-11): at the operator's first approval, before ready (section 6)                                    |
+| Swap the copied tools for nano-ros's shared ones                                                                   | Open: when nano-ros#6210 lands (section 9.5)                                                                            |
+| Classify issues by issue type and sub-issues; fewer labels                                                         | **Decided** (2026-12-11), section 4.1                                                                                   |
+| Safety-core changes need an assigned reviewer's approval (not a code owner), enforced by the `safety-review` check | **Decided** (2026-12-11), section 7.3                                                                                   |
 
 ## 9. Claim owner, triage loop and optional work board
 

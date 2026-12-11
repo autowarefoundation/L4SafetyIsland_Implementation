@@ -17,7 +17,9 @@ CONTRIBUTING.md wins and this file is out of date.
   squash-merges it. Never push to `main`, never merge `main` into a branch
   that is in the queue, never force-push a branch once its review has
   started; add commits instead.
-- One required check, `gate`. Run the fast lane before pushing:
+- Required checks `gate` and `safety-review` (the latter needs an assigned
+  reviewer's approval when the change touches `.github/safety-core.toml`
+  paths). Run the fast lane before pushing:
   `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`,
   the Cortex-R52 clippy line of [docs/testing.md](docs/testing.md),
   `pre-commit run --all-files`, and `nros build --all` when `src/` changed.

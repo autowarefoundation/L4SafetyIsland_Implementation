@@ -170,8 +170,10 @@ are the starting point for #18.
   ([work-management.md](work-management.md) section 7.2):
   - A, [`.github/rulesets/main.json`](../../.github/rulesets/main.json):
     review threads resolved, linear history, no force push or deletion,
-    merge queue (squash, all-green grouping, up to 5 entries), and one
-    required status check, `gate`. Nobody bypasses it.
+    merge queue (squash, all-green grouping, up to 5 entries), and the
+    required status checks `gate` and `safety-review` (an assigned
+    reviewer's approval for safety-core changes, work-management.md section 7.3).
+    Nobody bypasses it.
   - B, [`.github/rulesets/main-review.json`](../../.github/rulesets/main-review.json):
     one approving review from a code owner, stale approvals dismissed on
     push. The Maintain role bypasses it for pull requests.

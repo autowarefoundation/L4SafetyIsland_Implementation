@@ -19,8 +19,10 @@ This page lists what is specific to it. The conventions behind it are in
    its description. Open it as a draft until it is ready for review.
 6. Mark it ready for review. A maintainer's pull request is armed for
    auto-merge at once; an outside pull request needs one approval from a code
-   owner, and a maintainer then arms it. The merge queue runs the gate on the
-   pull request merged with `main` and squash-merges it if the gate passes.
+   owner, and a maintainer then arms it. A pull request that touches the
+   safety core also needs an approving review from an assigned reviewer
+   (Review, below). The merge queue runs the gate on the pull request merged
+   with `main` and squash-merges it if the gate passes.
 
 Nothing reaches `main` except through the merge queue. Do not merge `main`
 into a queued branch; the queue updates it. A draft is never armed; add
@@ -28,8 +30,9 @@ into a queued branch; the queue updates it. A draft is never armed; add
 
 ## Required checks
 
-One check is required: **`gate`**. It passes only when every check it calls
-passes:
+Two checks are required: **`gate`** and **`safety-review`**.
+
+`gate` passes only when every check it calls passes:
 
 | Check                      | What fails it                                                                                               |
 | :------------------------- | :---------------------------------------------------------------------------------------------------------- |
@@ -40,6 +43,13 @@ passes:
 | `json-schema-check`        | A `config/*.param.yaml` that does not match its `schema/*.schema.json`                                      |
 | `build-and-test`           | clippy (`-D warnings`), a test, rustdoc, cargo-deny, or an image that does not build                        |
 | `contract-check`           | `play_launch check --locked --strict` on a contract, or a deployment parameter file against its node schema |
+
+`safety-review` ([`.github/workflows/safety-review.yaml`](.github/workflows/safety-review.yaml))
+fails a pull request that touches the safety core until a qualifying review
+approves its head commit (Review, below). It is a separate check because it
+must rerun when a review is submitted or dismissed, and a review does not
+rerun `gate`. It passes at once for a pull request that touches no
+safety-core path, and in the merge queue.
 
 ## Commits and titles
 
@@ -71,6 +81,16 @@ passes:
   the `package.xml` maintainers) review the paths they own. An outside pull
   request needs one approval from a code owner; maintainers' own pull
   requests may merge on the gate alone while the project has few code owners.
+- **The safety core needs an assigned reviewer.** A pull request that
+  touches a path of [`.github/safety-core.toml`](.github/safety-core.toml)
+  (the code of the partition-P0 nodes of
+  [docs/PLAN-S32Z2.md](docs/PLAN-S32Z2.md) section 1.2, the bringup
+  contracts, the system and platform files that realize the fault reaction,
+  and the E2E configuration) needs an approving review of its head commit
+  from a reviewer assigned on the pull request: a person other than the
+  author, with write access. This holds for maintainers too. The
+  `safety-review` check enforces it and lists the safety-core files the pull
+  request touches; assign a reviewer on the pull request when it fails.
 - A new push dismisses earlier approvals; unresolved review threads block the
   merge.
 - Reviewers check the change against the design section or issue it cites.

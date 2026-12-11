@@ -1,0 +1,114 @@
+# The safety core: paths whose changes need an approving review from a
+# reviewer assigned on the pull request, a person other than the author with
+# write access. The `safety-review` check (.github/workflows/safety-review.yaml,
+# .github/scripts/check_safety_review.py) reads this file from the base branch
+# and fails a pull request that touches one of these paths until such a review
+# approves its head commit. CONTRIBUTING.md "Review" and
+# docs/design/work-management.md section 7.3 describe the rule.
+#
+# Scope: the code of the partition-P0 nodes (docs/PLAN-S32Z2.md section 1.2,
+# Partition column), the bringup contracts and the system and platform files
+# that realize the fault reaction, and the E2E configuration.
+#
+# Globs: `*` matches within one path segment, `**` across segments; paths are
+# relative to the repository root. A file matches if its new or its old path
+# (a rename) matches.
+
+# One [[node]] per P0 node of docs/PLAN-S32Z2.md section 1.2. Each expands to:
+#   crates/si-nodes/src/<module>.rs and crates/si-nodes/src/<module>/**  (N* only)
+#   src/<package>/**
+#   src/autoware_safety_island_bringup/launch/nodes/<name>.*
+#   src/autoware_safety_island_bringup/launch/expect/<name>.*
+#   src/autoware_safety_island_bringup/config/*/<name>.param.yaml
+# A node added to P0 in the plan gets an entry here in the same pull request.
+
+[[node]]
+id = "N1"
+name = "si_safety_gateway"
+package = "autoware_si_safety_gateway"
+module = "safety_gateway"
+
+[[node]]
+id = "N2"
+name = "si_hpc_supervisor"
+package = "autoware_si_hpc_supervisor"
+module = "hpc_supervisor"
+
+[[node]]
+id = "N3"
+name = "si_state_machine"
+package = "autoware_si_state_machine"
+module = "state_machine"
+
+[[node]]
+id = "N4"
+name = "si_vehicle_state_estimator"
+package = "autoware_si_vehicle_state_estimator"
+module = "vehicle_state_estimator"
+
+[[node]]
+id = "N8"
+name = "si_fault_manager"
+package = "autoware_si_fault_manager"
+module = "fault_manager"
+
+[[node]]
+id = "I1"
+name = "control_command_gate"
+package = "autoware_control_command_gate"
+
+[[node]]
+id = "I2"
+name = "command_mode_decider"
+package = "autoware_command_mode_decider"
+
+[[node]]
+id = "I3"
+name = "command_mode_switcher"
+package = "autoware_command_mode_switcher"
+
+[[node]]
+id = "I5"
+name = "stop_mode_operator"
+package = "autoware_stop_mode_operator"
+
+[[node]]
+id = "I6"
+name = "mrm_emergency_stop_operator"
+package = "autoware_mrm_emergency_stop_operator"
+
+[[node]]
+id = "I7"
+name = "mrm_handler"
+package = "autoware_mrm_handler"
+
+# I16 is new per vehicle; the golf cart's is the first. Add each further
+# vehicle interface package here.
+[[node]]
+id = "I16"
+name = "vehicle_interface"
+package = "autoware_golf_cart_interface"
+
+[paths]
+globs = [
+  # The island state machine, v_hold ramp, timers and fault bookkeeping of
+  # N3 and N8 (crates/si-core/src/lib.rs).
+  "crates/si-core/**",
+  # The bringup contracts: rates, budgets, FTTIs, priorities, monitors and
+  # hazards, and the lock of the contract checker.
+  "src/autoware_safety_island_bringup/launch/**/*.contract.yaml",
+  "src/autoware_safety_island_bringup/launch/rlm.lock",
+  "src/autoware_safety_island_bringup/launch/*.expect",
+  # The deployments and the launch files that compose the node set.
+  "src/autoware_safety_island_bringup/system.toml",
+  "src/autoware_safety_island_bringup/launch/*.launch.xml",
+  # The island platform: partitions, watchdog and the safe state on the board.
+  "platforms/s32z2/**",
+  # The E2E configuration and its checker.
+  "src/autoware_safety_island_bringup/config/e2e.yaml",
+  "scripts/check_e2e.py",
+  # This rule itself.
+  ".github/safety-core.toml",
+  ".github/workflows/safety-review.yaml",
+  ".github/scripts/check_safety_review.py",
+]

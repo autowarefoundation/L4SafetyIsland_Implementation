@@ -1,0 +1,60 @@
+# The safety-core review rule: a pull request that touches a path of
+# .github/safety-core.toml needs an approving review of its head commit from
+# a reviewer other than the author with write access. The `safety-review` job
+# is the second required status check of the main branch ruleset
+# (.github/rulesets/main.json). It is separate from `gate` because a review
+# does not rerun `gate`; this workflow runs on reviews as well.
+# CONTRIBUTING.md "Review"; docs/design/work-management.md section 7.3.
+#
+# It never checks out or runs the pull request's code: it runs the script and
+# reads the safety-core list from the base branch, and reads the pull
+# request's files and reviews through the API. A read-only token is enough,
+# so it also works for pull requests and reviews from forks.
+#
+# On merge_group it passes at once: a pull request enters the queue only
+# with its required checks passed, and a new push takes it out of the queue.
+
+name: safety-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+  merge_group:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'merge_group' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  safety-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pass the merge group
+        if: github.event_name == 'merge_group'
+        run: echo "safety-review: passed -- merge group; each pull request passed before queueing"
+
+      - name: Check out the base branch
+        if: github.event_name != 'merge_group'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+          sparse-checkout: .github
+
+      - name: Require a safety-core review
+        if: github.event_name != 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f .github/scripts/check_safety_review.py ]; then
+            echo "safety-review: passed -- the rule is not on the base branch yet"
+            exit 0
+          fi
+          python3 -B .github/scripts/check_safety_review.py --core .github/safety-core.toml
