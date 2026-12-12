@@ -50,3 +50,11 @@ args = { branch = "least_cost" }
 [image.s32z2]
 board = "s32z270-freertos"
 args = { branch = "least_cost" }
+
+# Cortex-R52 in QEMU (MPS3-AN536, FreeRTOS): the same CPU and kernel port as
+# s32z2, on a board QEMU models, so the R52 image boots without hardware.
+# `nros run ...:qemu_r52` starts QEMU; the guest reaches the zenoh router on
+# the host through QEMU's user network (gateway 10.0.2.2).
+[image.qemu_r52]
+board = "mps3-an536-freertos"
+args = { branch = "least_cost" }
