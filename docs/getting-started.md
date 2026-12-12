@@ -10,14 +10,25 @@ contracts. No board is needed.
   the same way once the bringup selects it (below).
 - About 10 GB of free disk for the toolchains and build trees.
 
-## 1. Clone with the design submodule
+## 1. Clone with the submodules
 
 ```bash
 git clone --recurse-submodules https://github.com/autowarefoundation/L4SafetyIsland_Implementation.git
 cd L4SafetyIsland_Implementation
 ```
 
+In a clone made without `--recurse-submodules`, and after a pull that moves
+a submodule:
+
+```bash
+git submodule update --init
+```
+
 `design/RFC_L4_SafetyIslandDesign` is the design baseline (tag `v1.0`).
+`external/` holds Autoware's message repositories at the versions Autoware
+2.1.0 pins; the images build without them only until a node uses an Autoware
+type ([external/README.md](../external/README.md) lists the versions and how
+to move them).
 
 ## 2. Install ROS 2 Humble
 
@@ -26,11 +37,13 @@ Follow the [ROS 2 Humble installation](https://docs.ros.org/en/humble/Installati
 
 ```bash
 sudo apt-get install -y python3-colcon-common-extensions ninja-build zstd \
-  python3-catkin-pkg python3-empy python3-lark python3-yaml ros-humble-rmw-zenoh-cpp
+  python3-catkin-pkg python3-empy python3-lark python3-yaml ros-humble-rmw-zenoh-cpp \
+  ros-humble-geographic-msgs
 ```
 
-nano-ros generates the message bindings from this install; `nros run` starts the
-zenoh router of `ros-humble-rmw-zenoh-cpp`.
+ROS 2 must be installed: nano-ros generates the standard message packages
+(`std_msgs`, `geographic_msgs`, ...) from this install and Autoware's from
+`external/`; `nros run` starts the zenoh router of `ros-humble-rmw-zenoh-cpp`.
 
 ### Switching the ROS 2 edition or the RMW
 

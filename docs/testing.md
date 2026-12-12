@@ -16,6 +16,9 @@ says where each level lives and which CI lane runs it.
 
 ## Running the fast lane locally
 
+The image build needs ROS 2 installed and sourced and the submodules checked
+out (`git submodule update --init`, [getting-started.md](getting-started.md)).
+
 ```bash
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
