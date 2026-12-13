@@ -1,0 +1,16 @@
+# How the posix target realizes the contracts of safety_floor.launch.xml
+# (rlm v0.3.36: a fault reaction's mechanism is the target's, not the
+# contract's; nano-ros book, reference/contract-format.md, the
+# `fault_reaction` table). A cross image that runs this node set needs the
+# same entries in its own <stem>.system.<target>.yaml.
+target: posix
+priority_assignment: manual
+
+realization:
+  nodes:
+    # Both nodes evaluate the age limit of the input on their own timer, so
+    # it notices silence: the max_age counts for `on: omission`.
+    mrm_handler:
+      fault_reaction: { availability: { mechanism: application } }
+    si_sensor_health:
+      fault_reaction: { camera: { mechanism: application } }

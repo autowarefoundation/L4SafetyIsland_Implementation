@@ -3,17 +3,17 @@
 # status), the island IMU (A4) and the HPC reference (B9), cross-checked;
 # divergence or loss to N8.
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:
   si_vehicle_state_estimator:
     sub:
-      velocity_status: { state: true }
-      steering_status: { state: true }
-      imu: { state: true }
-      reference_kinematic_state: { state: true }
-      reference_acceleration: { state: true }
+      velocity_status: { sampled: true }
+      steering_status: { sampled: true }
+      imu: { sampled: true }
+      reference_kinematic_state: { sampled: true }
+      reference_acceleration: { sampled: true }
     pub:
       kinematic_state: {}
       acceleration: {}

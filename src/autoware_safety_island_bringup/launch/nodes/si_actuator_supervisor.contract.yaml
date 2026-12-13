@@ -2,15 +2,15 @@
 # Commanded (F6, from I1) against achieved (F5, from I16's status);
 # ACTUATOR_NOT_TRACKING and non-response to N8 (D22).
 
-rlm: v0.3.21
+rlm: v0.3.36
 version: 1
 
 nodes:
   si_actuator_supervisor:
     sub:
-      commanded: { state: true }
+      commanded: { sampled: true }
       velocity_status: {}
-      steering_status: { state: true }
+      steering_status: { sampled: true }
     pub:
       fault_event: { aperiodic: true }
     paths:
