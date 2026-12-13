@@ -30,7 +30,9 @@ into a queued branch; the queue updates it. A draft is never armed; add
 
 ## Required checks
 
-Two checks are required: **`gate`** and **`safety-review`**.
+One check is required: **`gate`**. **`safety-review`** also runs; it is
+advisory while the project has a single maintainer and becomes required
+again when a second maintainer can review.
 
 `gate` passes only when every check it calls passes:
 
