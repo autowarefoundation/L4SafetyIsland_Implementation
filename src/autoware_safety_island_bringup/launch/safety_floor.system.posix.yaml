@@ -8,9 +8,11 @@ priority_assignment: manual
 
 realization:
   nodes:
-    # Both nodes evaluate the age limit of the input on their own timer, so
+    # These nodes evaluate the age limit of the input on their own timer, so
     # it notices silence: the max_age counts for `on: omission`.
     mrm_handler:
       fault_reaction: { availability: { mechanism: application } }
     si_sensor_health:
       fault_reaction: { camera: { mechanism: application } }
+    si_hpc_supervisor:
+      fault_reaction: { heartbeat: { mechanism: application } }

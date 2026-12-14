@@ -1,0 +1,7 @@
+/**:
+  ros__parameters:
+    heartbeat_timeout_ms: 30
+    heartbeat_max_latency_ms: 20
+    capability_max_gap_ms: 300
+    capability_max_latency_ms: 300
+    qualification_window_ms: 1000
