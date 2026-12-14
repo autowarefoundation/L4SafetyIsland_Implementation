@@ -22,6 +22,7 @@
 #![no_std]
 
 pub mod fault_manager;
+pub mod hpc_supervisor;
 pub mod state_machine;
 
 use si_hal::Instant;

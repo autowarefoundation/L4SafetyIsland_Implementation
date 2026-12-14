@@ -10,6 +10,8 @@ Node logic of the new island nodes (`N*`) as pure step functions.
 - `fault_manager`: `N8` `si_fault_manager`, the single fault verdict, its
   source ports, fault tree and reaction table
   ([src/autoware_si_fault_manager](../../src/autoware_si_fault_manager/README.md)).
+- `hpc_supervisor`: `N2` `si_hpc_supervisor`, HPC liveness and availability
+  ([src/autoware_si_hpc_supervisor](../../src/autoware_si_hpc_supervisor/README.md)).
 - `state_machine`: `N3` `si_state_machine`, the island safety state machine
   over `si_core::island_mode`
   ([src/autoware_si_state_machine](../../src/autoware_si_state_machine/README.md)).
