@@ -24,3 +24,8 @@ expect = [
   "si_placeholder_cpp: heartbeat",
   "Publishing every {param:si_placeholder_rust.period_ms} ms",
 ]
+
+# Host tests (launch/test/): the script prints PASS once it has seen every
+# expected reaction.
+[image.host_test_mrm_handler]
+expect = ["mrm_handler_script: PASS"]
