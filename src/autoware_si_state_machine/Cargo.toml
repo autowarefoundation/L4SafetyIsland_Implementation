@@ -1,0 +1,25 @@
+[package]
+name = "autoware_si_state_machine"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Island node N3 si_state_machine: the island safety state machine."
+
+# A nano-ros node package: a library; the image entry `nros build` generates
+# owns the executor. `nros build` writes the message crate rows below from
+# package.xml.
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.nros.node]
+class = "autoware_si_state_machine::StateMachineNode"
+name = "si_state_machine"
+
+[dependencies]
+nros = { version = "*", default-features = false, features = ["alloc", "rmw-cffi", "macros"] }
+nros-log = { version = "*", default-features = false }
+si-core = { path = "../../crates/si-core" }
+si-hal = { path = "../../crates/si-hal" }
+si-nodes = { path = "../../crates/si-nodes" }
+autoware_safety_island_msgs = { path = "../../generated/autoware_safety_island_msgs", default-features = false }  # nros-managed

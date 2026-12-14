@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parameters for si_state_machine",
+  "type": "object",
+  "definitions": {
+    "si_state_machine": {
+      "type": "object",
+      "properties": {
+        "hold_budget_ms": {
+          "type": "integer",
+          "description": "B2's hold budget T_hold: how long the island holds the lane after HPC loss before it forks to B3 or B4 (design V1.0 section 3.1 B2: typically 8-15 s). PROVISIONAL; unused while the B2 guard is stubbed false (WP3).",
+          "default": 10000,
+          "minimum": 8000,
+          "maximum": 15000
+        }
+      },
+      "required": ["hold_budget_ms"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/si_state_machine"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}
