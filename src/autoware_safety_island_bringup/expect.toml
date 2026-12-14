@@ -29,3 +29,6 @@ expect = [
 # expected reaction.
 [image.host_test_mrm_handler]
 expect = ["mrm_handler_script: PASS"]
+
+[image.host_test_mrm_service_path]
+expect = ["mrm_service_path_script: PASS"]
