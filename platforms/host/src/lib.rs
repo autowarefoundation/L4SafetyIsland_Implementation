@@ -15,7 +15,10 @@
 //! Host platform: `si-hal` implemented on `std`, for unit tests,
 //! software-in-the-loop runs and the WP0 test harness.
 
+mod dtc_store;
 pub mod harness;
+
+pub use dtc_store::FileDtcStore;
 
 use std::time::Instant as StdInstant;
 
