@@ -140,7 +140,7 @@ verdict carries `stale` and `publisher_changed` (section 2).
    `stale` verdict reads the carrier's publication timestamp, the
    publisher's wall clock against the island's, so it holds only while the
    two clocks agree; the island's time base is valid only while `N12`
-   reports it (A3). Should `N1` treat every verdict as unjudged while `A3`
+   reports it (A3). Should `N1` disregard the freshness verdict while `A3`
    is invalid?
 6. **Vehicle status topic.** Section 8.2 writes
    `/vehicle/status/control_mode_status`; the contracts use Autoware's
