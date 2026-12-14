@@ -21,15 +21,15 @@ section 5.
 
 ## Versions
 
-| Part      | Version                                                                                                                                         | Where                                                                       |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Autoware  | 2.1.0 (`ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0`)                                                                             | `Dockerfile` `AUTOWARE_VERSION`                                             |
-| CARLA     | 1.0 (`carlasim/carla:1.0` + AdditionalMaps pack, sha256-pinned); fallback 0.9.16                                                                | `carla.Dockerfile`, `compose.yaml`; `Dockerfile` `CARLA_VERSION` must match |
-| scensim   | `b1647478` (main: v0.2.1 + the pilot middleware keys of its roadmap 096)                                                                        | `Dockerfile` `SCENSIM_REF`                                                  |
-| HPC RMW   | `rmw_zenoh_cpp` (ROS 2 Humble's), one `rmw_zenohd` router per job                                                                               | `ci/testbench/testbench.yaml`, `host.yaml`, `stack-up.sh`                   |
-| Ego fixes | autoware_launch 0.53.1 configs; autoware_universe and autoware_core fork fixes; rclcpp 16.0.21 + #2445 patch                                    | `Dockerfile` `fixes-build`, `patches/`                                      |
-| Emulator  | `nros setup` of nros 0.6.0-nros11 for `linux` and `mps3-an536-freertos`: QEMU 11.0.0-nros8 (machine `mps3-an536`), arm-none-eabi-gcc 13.2-nros5 | `Dockerfile` `NROS_VERSION`, `NROS_SETUP_BOARDS`                            |
-| Others    | play_launch 0.42.0, Rust 1.99.0, just 1.59.0, nros 0.6.0-nros11, runner 2.338.2                                                                 | `Dockerfile`                                                                |
+| Part      | Version                                                                                                                                               | Where                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Autoware  | 2.1.0 (`ghcr.io/autowarefoundation/autoware:universe-humble-2.1.0`)                                                                                   | `Dockerfile` `AUTOWARE_VERSION`                                             |
+| CARLA     | 1.0 (`carlasim/carla:1.0` + AdditionalMaps pack, sha256-pinned); fallback 0.9.16                                                                      | `carla.Dockerfile`, `compose.yaml`; `Dockerfile` `CARLA_VERSION` must match |
+| scensim   | `b1647478` (main: v0.2.1 + the pilot middleware keys of its roadmap 096)                                                                              | `Dockerfile` `SCENSIM_REF`                                                  |
+| HPC RMW   | `rmw_zenoh_cpp` (ROS 2 Humble's), one `rmw_zenohd` router per job                                                                                     | `ci/testbench/testbench.yaml`, `host.yaml`, `stack-up.sh`                   |
+| Ego fixes | autoware_launch 0.53.1 configs; autoware_universe and autoware_core fork fixes; rclcpp 16.0.21 + #2445 patch                                          | `Dockerfile` `fixes-build`, `patches/`                                      |
+| Emulator  | `nros setup` of nros nightly-2026-12-12 for `linux` and `mps3-an536-freertos`: QEMU 11.0.0-nros9 (machine `mps3-an536`), arm-none-eabi-gcc 13.2-nros5 | `Dockerfile` `NROS_VERSION`, `NROS_SETUP_BOARDS`                            |
+| Others    | play_launch 0.44.0, Rust 1.99.0, just 1.59.0, nros nightly-2026-12-12, runner 2.338.2                                                                 | `Dockerfile`                                                                |
 
 Autoware 2.0.0, the release the design targets, and 2.1.0 have byte-identical messages
 for everything L4 uses; 2.1.0 is the release the lab's MRM scenarios pass on.

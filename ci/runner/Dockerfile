@@ -195,10 +195,10 @@ USER root
 ARG ROS_DISTRO
 ARG AUTOWARE_VERSION
 ARG CARLA_VERSION
-ARG PLAY_LAUNCH_VERSION=0.42.0
+ARG PLAY_LAUNCH_VERSION=0.44.0
 # The nros CLI release (https://github.com/NEWSLabNTU/nano-ros/releases). A job pins the
 # exact toolchain its checkout declares (nros-toolchain.toml) at run time.
-ARG NROS_VERSION=0.6.0-nros11
+ARG NROS_VERSION=nightly-2026-12-12
 # Boards `nros setup` provisions for NROS_VERSION (cross toolchain, QEMU, sources) for the
 # emulator lane (ci/scripts/emulator.sh). mps3-an536-freertos: Cortex-R52 on QEMU's
 # MPS3-AN536 (QEMU >= 9.0), image qemu_r52; linux: the native build of the census a cross
