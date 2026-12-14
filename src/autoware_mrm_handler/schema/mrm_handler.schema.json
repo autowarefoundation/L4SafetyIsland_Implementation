@@ -9,7 +9,7 @@
         "update_rate": {
           "type": "integer",
           "description": "Timer callback period.",
-          "default": 10
+          "default": 100
         },
         "timeout_operation_mode_availability": {
           "type": "number",
