@@ -35,6 +35,7 @@
     "rustdoc",
     "RUSTDOCFLAGS",
     "tele",
+    "tomli",
     "unassigns",
     "untriaged",
     "xrce"

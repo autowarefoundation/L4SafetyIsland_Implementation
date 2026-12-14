@@ -9,6 +9,12 @@ rmw = "zenoh"
 ros_edition = "humble"
 domain_id = 0
 default_launch = "system.launch.xml"
+# SI-E2E/A and /B (design V1.0 section 8.4) on nano-ros's built-in E2E
+# protocol (decision Q1): every publisher attaches a CRC-32 and a sequence
+# number, every validated subscription reports the verdict. Only the zenoh
+# backend carries it; nano-ros refuses an image that declares it on another
+# RMW. The per-interface Data ID and profile are in config/e2e.yaml.
+features = ["safety"]
 
 [[component]]
 pkg = "autoware_si_placeholder_rust"
