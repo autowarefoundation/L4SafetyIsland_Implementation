@@ -18,6 +18,7 @@
     "clippy",
     "codegen",
     "devicetree",
+    "dtcs",
     "eabihf",
     "empy",
     "ftti",
