@@ -1,8 +1,9 @@
 # Rules for coding agents
 
 These rules apply to any coding agent working in this repository. They
-restate [CONTRIBUTING.md](CONTRIBUTING.md) for agents; where the two differ,
-CONTRIBUTING.md wins and this file is out of date.
+restate [CONTRIBUTING.md](CONTRIBUTING.md) and the operator section of
+[docs/maintainers.md](docs/maintainers.md) for agents; where they differ,
+those two win and this file is out of date.
 
 ## Flow
 

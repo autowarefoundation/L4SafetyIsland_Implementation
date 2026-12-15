@@ -187,9 +187,12 @@ Discussion      -> issue           -> design decided, -> status:ready -> /claim 
 - **Roles.** Outside participants get Triage (label, assign, close
   duplicates). Write and Maintain stay with the core team; code ownership
   follows `package.xml`.
-- **Docs.** `CONTRIBUTING.md` (Autoware's guidelines, with an L4 section): the
-  label meanings, the claim flow, the AI lane, the pull request cap.
-  `getting-started.md` and `testing.md` exist.
+- **Docs.** `CONTRIBUTING.md` (Autoware's guidelines, with an L4 section),
+  for public contributors: the label meanings, the claim flow, the AI lane,
+  the pull request cap. [`maintainers.md`](../maintainers.md), for
+  maintainers and operators: triage, readiness, agent sessions, the board,
+  labels, rulesets and the workflow table. `getting-started.md` and
+  `testing.md` exist.
 
 ## 6. Large-scale AI contribution
 
