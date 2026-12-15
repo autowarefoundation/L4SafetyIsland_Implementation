@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MRM Emergency Stop Operator",
+  "type": "object",
+  "definitions": {
+    "mrm_emergency_stop_operator": {
+      "type": "object",
+      "properties": {
+        "update_rate": {
+          "type": "integer",
+          "description": "Timer callback frequency [Hz]",
+          "default": 100
+        },
+        "target_acceleration": {
+          "type": "number",
+          "description": "Target acceleration for emergency stop [m/s^2]. On the island it is a_emg, B4's emergency deceleration; PROVISIONAL until design V1.0 open decision 15(b) sets it.",
+          "default": -2.5
+        },
+        "target_jerk": {
+          "type": "number",
+          "description": "Target jerk for emergency stop [m/s^3]",
+          "default": -1.5
+        },
+        "steering_relaxation_rate": {
+          "type": "number",
+          "description": "Rate at which the held steering tire angle relaxes toward straight during the emergency stop [rad/s] (island, B4). PROVISIONAL until design V1.0 open decision 15(c) sets it.",
+          "default": 0.1,
+          "minimum": 0.0
+        }
+      },
+      "required": ["update_rate", "target_acceleration", "target_jerk", "steering_relaxation_rate"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/mrm_emergency_stop_operator"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}

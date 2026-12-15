@@ -7,6 +7,7 @@
   <maintainer email="jerry73204@gmail.com">Hsiang-Jui Lin</maintainer>
   <license>Apache License 2.0</license>
 
+  <exec_depend>autoware_mrm_emergency_stop_operator</exec_depend>
   <exec_depend>autoware_mrm_handler</exec_depend>
   <exec_depend>autoware_si_placeholder_cpp</exec_depend>
   <exec_depend>autoware_si_placeholder_rust</exec_depend>
