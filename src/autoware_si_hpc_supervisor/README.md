@@ -89,12 +89,11 @@ offers `autonomous` and logs an error.
 
 ## Assumptions / Known limits
 
-- **Not in the images' node set yet.** With this node's launch file included
-  in `system.launch.xml` and its `system.toml` component row, the cross
-  image's census refuses the contract's `availability` publisher and
-  `velocity_status` subscription, which the package does not create yet
-  (below). The include and the component row land with those endpoints or
-  a census waiver.
+- **Not in the images' node set yet.** The contract declares the
+  `availability` publisher and the `velocity_status` subscription, which the
+  package does not create yet (below), so the cross images' entity census
+  refuses both. The include in `system.launch.xml` and the `system.toml` row
+  land with those endpoints.
 - **The availability is not published yet.** The step function computes the
   value every cycle and the harness tests check it; the package does not
   create the `OperationModeAvailability` publisher yet (`tier4_system_msgs`
