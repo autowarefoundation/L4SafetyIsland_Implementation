@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of I7 (issue #6): the WP0 harness scripts I7's inputs and stubs
+       I6's OperateMrm server (a feedback edge, docs/PLAN-S32Z2.md section 2.1). -->
+  <include file="$(dirname)/../nodes/mrm_handler.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="mrm_handler_script" name="mrm_handler_script"/>
+</launch>
