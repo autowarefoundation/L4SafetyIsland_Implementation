@@ -31,8 +31,10 @@ those two win and this file is out of date.
   that rebase is the only force-push allowed after the operator's review.
 - Pull request titles: Conventional Commits, lower-case description; the
   title becomes the commit subject on `main`. Fill in the template, including
-  "AI usage" with a verification statement (tool, extent, self-review,
-  tests run) for the operator to edit.
+  "Acceptance" (each acceptance item of the issue to the test that proves it)
+  and "AI usage" with a verification statement (tool, agent session, extent,
+  self-review, tests run) for the operator to edit. A `feat` or `fix` pull
+  request closes its issue (`Closes #<number>`); the gate checks it.
 - You may push branches, open pull requests as drafts, and post
   `/claim <session name>` and `/release` for your operator. Never mark a pull request
   ready or arm auto-merge yourself: ready is the operator's attestation.
