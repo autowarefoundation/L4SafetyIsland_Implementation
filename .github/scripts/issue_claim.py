@@ -1,8 +1,9 @@
 # Copied from nano-ros scripts/ci/issue-claim.py at
 # NEWSLabNTU/nano-ros@116679610978eebe923f72ff092f39dd51ecc988 (MIT OR
 # Apache-2.0) and adapted: label names come from .github/dev-workflow.toml,
-# a claim also needs the ready label, `/unclaim` is kept beside `/release`,
-# and a claim that takes is answered with the expiry rule. Replace it with the
+# a claim also needs the ready label, an open blocking issue can refuse it,
+# `/unclaim` is kept beside `/release`, and a claim that takes is answered
+# with the expiry rule. Replace it with the
 # shared tool when https://github.com/NEWSLabNTU/nano-ros/issues/6210 lands.
 """`/claim`, `/release` and `/unclaim` on a GitHub issue (claim.yaml).
 
@@ -17,8 +18,11 @@ the commands:
               3. it carries the ready label (role `ready`);
               4. it has no assignee;
               5. it carries none of the hold labels (role `hold`);
-              6. no OPEN pull request is linked to it.
-            Otherwise it replies naming every reason that failed.
+              6. no OPEN pull request is linked to it;
+              7. when the role `open_blocker_holds` is on, no OPEN issue
+                 blocks it (GitHub's issue dependencies, "blocked by").
+            Otherwise it replies naming every reason that failed, each
+            open blocker by number.
   /release, /unclaim
             unassigns the commenter when they are assigned; otherwise it
             replies with why not.
@@ -33,6 +37,7 @@ step acts only on a claim that took.
 LINKED PULL REQUEST means one in the issue's `closedByPullRequestsReferences`:
 a closing keyword in the pull request, or a link in its Development sidebar.
 A passing mention is not a link. Closed and merged pull requests do not block.
+A closed blocking issue does not block either.
 
 The decision is `decide()`, a pure function of the comment and the issue's
 state, tested offline by the self-test.
@@ -93,11 +98,11 @@ def report_outcome(outcome: str, owner: str = "") -> None:
         fh.write(f"outcome={outcome}\nowner={owner.replace(chr(10), ' ')}\n")
 
 
-def _pr_ref(pr: dict[str, Any], repo: str) -> str:
-    other = pr.get("repo")
+def _ref(item: dict[str, Any], repo: str) -> str:
+    other = item.get("repo")
     if other and other != repo:
-        return f"{other}#{pr['number']}"
-    return f"#{pr['number']}"
+        return f"{other}#{item['number']}"
+    return f"#{item['number']}"
 
 
 def _who(logins: list[str]) -> str:
@@ -117,7 +122,8 @@ def decide(
 
         {"repo": "o/n", "state": "OPEN|CLOSED", "assignees": [login],
          "labels": [name],
-         "linked_prs": [{"number": n, "state": "OPEN|CLOSED|MERGED", "repo": "o/n"}]}
+         "linked_prs": [{"number": n, "state": "OPEN|CLOSED|MERGED", "repo": "o/n"}],
+         "blocked_by": [{"number": n, "state": "OPEN|CLOSED", "repo": "o/n"}]}
 
     Returns {"action": "none"|"assign"|"unassign"|"refuse", ...}; a refusal
     carries `reasons` (one line each) and the `comment` to post.
@@ -152,7 +158,11 @@ def decide(
                 reasons.append(f"it carries the label `{have[lab.casefold()]}`")
         for pr in state.get("linked_prs", []):
             if pr.get("state") == "OPEN":
-                reasons.append(f"it has an open linked pull request, {_pr_ref(pr, repo)}")
+                reasons.append(f"it has an open linked pull request, {_ref(pr, repo)}")
+        if roles.open_blocker_holds:
+            for issue in state.get("blocked_by", []):
+                if issue.get("state") == "OPEN":
+                    reasons.append(f"it is blocked by {_ref(issue, repo)}, which is open")
         if not reasons:
             return {"action": "assign", "login": actor}
         ready = f"the label `{roles.ready}`, " if roles.ready else ""
@@ -161,7 +171,11 @@ def decide(
             + ready
             + "no assignee, none of the labels "
             + ", ".join(f"`{x}`" for x in roles.hold)
-            + ", and no open linked pull request."
+            + (
+                ", no open linked pull request and no open blocking issue."
+                if roles.open_blocker_holds
+                else ", and no open linked pull request."
+            )
         )
     else:
         if actor in assignees:
@@ -215,6 +229,7 @@ query($o:String!,$r:String!,$n:Int!){
       closedByPullRequestsReferences(first:50, includeClosedPrs:true){
         nodes{number state repository{nameWithOwner}}
       }
+      blockedBy(first:50){nodes{number state repository{nameWithOwner}}}
     }
   }
 }
@@ -258,6 +273,10 @@ def parse_state(repo: str, node: dict[str, Any]) -> dict[str, Any]:
             {"number": p["number"], "state": p["state"], "repo": p["repository"]["nameWithOwner"]}
             for p in node["closedByPullRequestsReferences"]["nodes"]
         ],
+        "blocked_by": [
+            {"number": b["number"], "state": b["state"], "repo": b["repository"]["nameWithOwner"]}
+            for b in (node.get("blockedBy") or {}).get("nodes", [])
+        ],
     }
 
 
@@ -271,7 +290,8 @@ def run(repo: str, issue: int, comment_id: int, body: str, actor: str, associati
     print(
         f"#{issue} ({state['state']}) by @{actor} ({association or 'no association'}): "
         f"assignees={state['assignees']} labels={state['labels']} "
-        f"linked={[(p['number'], p['state']) for p in state['linked_prs']]}"
+        f"linked={[(p['number'], p['state']) for p in state['linked_prs']]} "
+        f"blocked_by={[(b['number'], b['state']) for b in state['blocked_by']]}"
     )
     print(f"action: {act['action']}")
     kind = act["action"]
@@ -332,13 +352,14 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
 
     R = "o/n"
 
-    def st(assignees=(), labels=(), prs=(), state="OPEN", is_ready=True):
+    def st(assignees=(), labels=(), prs=(), state="OPEN", is_ready=True, blockers=()):
         return {
             "repo": R,
             "state": state,
             "assignees": list(assignees),
             "labels": (ready if is_ready else []) + list(labels),
             "linked_prs": [dict(p) for p in prs],
+            "blocked_by": [dict(b) for b in blockers],
         }
 
     def dec(body, actor, state, association="COLLABORATOR"):
@@ -468,6 +489,32 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
         d.get("reasons") == ["it has an open linked pull request, x/y#3"],
     )
 
+    blockers = [
+        {"number": 5, "state": "CLOSED", "repo": R},
+        {"number": 18, "state": "OPEN", "repo": R},
+        {"number": 4, "state": "OPEN", "repo": "x/y"},
+    ]
+    d = dec("/claim", "a", st(blockers=blockers))
+    if roles.open_blocker_holds:
+        chk(
+            "each open blocker refuses, named; a closed one does not",
+            d["action"] == "refuse"
+            and d.get("reasons")
+            == ["it is blocked by #18, which is open", "it is blocked by x/y#4, which is open"]
+            and "#18" in d["comment"]
+            and "no open blocking issue" in d["comment"],
+        )
+    else:
+        chk("without the role a blocker does not refuse", d["action"] == "assign")
+    chk(
+        "only closed blockers do not refuse",
+        dec("/claim", "a", st(blockers=blockers[:1]))["action"] == "assign",
+    )
+    chk(
+        "release ignores blockers",
+        dec("/release", "a", st(assignees=["a"], blockers=blockers))["action"] == "unassign",
+    )
+
     d = dec(
         "/claim",
         "a",
@@ -476,6 +523,7 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
             labels=list(roles.hold),
             prs=[{"number": 9, "state": "OPEN", "repo": R}],
             state="CLOSED",
+            blockers=[{"number": 2, "state": "OPEN", "repo": R}],
         ),
         "NONE",
     )
@@ -489,6 +537,7 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
             "it is already assigned to @b, @c",
             *[f"it carries the label `{h}`" for h in roles.hold],
             "it has an open linked pull request, #9",
+            *(["it is blocked by #2, which is open"] if roles.open_blocker_holds else []),
         ],
     )
 
@@ -538,6 +587,9 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
         "closedByPullRequestsReferences": {
             "nodes": [{"number": 5, "state": "OPEN", "repository": {"nameWithOwner": R}}]
         },
+        "blockedBy": {
+            "nodes": [{"number": 6, "state": "OPEN", "repository": {"nameWithOwner": "x/y"}}]
+        },
     }
     chk(
         "parse_state reads the query's shape",
@@ -548,6 +600,7 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
             "assignees": ["b"],
             "labels": ["status:held"],
             "linked_prs": [{"number": 5, "state": "OPEN", "repo": R}],
+            "blocked_by": [{"number": 6, "state": "OPEN", "repo": "x/y"}],
         },
     )
     chk(
@@ -557,6 +610,7 @@ def self_test(quiet: bool = False, roles: dev_workflow.Roles | None = None) -> i
             for s in (
                 "includeClosedPrs:true",
                 "closedByPullRequestsReferences",
+                "blockedBy",
                 "nameWithOwner",
                 "assignees",
                 "labels",

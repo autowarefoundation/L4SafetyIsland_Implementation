@@ -35,6 +35,7 @@ class Roles:
     triaged_by: tuple = ("area", "class")
     ready: str = ""
     severity: tuple = ()
+    open_blocker_holds: bool = False
 
     def release_of(self, labels):
         """Return the Release value the labels name, the highest of several, or None."""
@@ -63,7 +64,17 @@ class Roles:
 def parse(text):
     """Roles from the TOML text of a dev-workflow.toml."""
     doc = tomllib.loads(text).get("roles", {})
-    known = {"hold", "release", "area", "class", "triage", "triaged_by", "ready", "severity"}
+    known = {
+        "hold",
+        "release",
+        "area",
+        "class",
+        "triage",
+        "triaged_by",
+        "ready",
+        "severity",
+        "open_blocker_holds",
+    }
     unknown = sorted(set(doc) - known)
     if unknown:
         raise ValueError(f"dev-workflow.toml: unknown roles {unknown}")
@@ -72,6 +83,8 @@ def parse(text):
     severity = doc.get("severity", ())
     if not all(isinstance(p, list) and len(p) == 2 for p in severity):
         raise ValueError("dev-workflow.toml: severity takes [label, Severity] pairs")
+    if not isinstance(doc.get("open_blocker_holds", False), bool):
+        raise ValueError("dev-workflow.toml: open_blocker_holds takes true or false")
     base = Roles()
     return Roles(
         hold=tuple(doc.get("hold", base.hold)),
@@ -82,6 +95,7 @@ def parse(text):
         triaged_by=tuple(doc.get("triaged_by", base.triaged_by)),
         ready=doc.get("ready", base.ready),
         severity=tuple(tuple(p) for p in severity) or base.severity,
+        open_blocker_holds=doc.get("open_blocker_holds", base.open_blocker_holds),
     )
 
 

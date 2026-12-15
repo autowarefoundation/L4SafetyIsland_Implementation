@@ -33,10 +33,15 @@ Maintainers: see [docs/maintainers.md](docs/maintainers.md).
   or in the GitHub UI.
 - **Claiming.** Owners, members and collaborators comment `/claim` on a
   ready issue that has no assignee, no `status:held` or `status:blocked`
-  label and no open pull request that closes it; a bot assigns them, or
-  replies with every reason it refused. `/release` gives the issue back. A
+  label, no open pull request that closes it and no open issue blocking it;
+  a bot assigns them, or replies with every reason it refused, naming each
+  open blocker. `/release` gives the issue back. A
   claim with no open pull request that closes the issue is released after 14
   days; claim it again if you are still on it.
+- **Dependencies.** When an issue cannot start before another issue is done,
+  mark it as blocked by that issue under Relationships. It becomes claimable
+  when its last blocker closes. Keep `status:blocked` for a wait that is not
+  an issue, such as a decision or an outside party.
 - **Outside contributors.** `/claim` needs the Triage role or more. Comment
   on the issue you want: say that you would like to take it and ask a
   maintainer for the Triage role. Meanwhile you may fork the repository and
@@ -192,7 +197,7 @@ Reviewers of an AI-assisted pull request check that:
 | Label                  | Meaning                                                                         |
 | :--------------------- | :------------------------------------------------------------------------------ |
 | `status:ready`         | Acceptance tests and design references named; can be claimed                    |
-| `status:blocked`       | Waiting on another issue or a decision                                          |
+| `status:blocked`       | Waiting on something that is not an issue: a decision or an outside party       |
 | `status:held`          | Paused by a maintainer; not claimable                                           |
 | `status:needs-triage`  | Opened from outside and not triaged yet                                         |
 | `tag:good-first-issue` | An entry point for new contributors                                             |
