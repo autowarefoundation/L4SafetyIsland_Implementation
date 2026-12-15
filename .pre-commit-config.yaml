@@ -114,7 +114,7 @@ repos:
       - id: workflow-script-tests
         name: workflow script tests
         description: Run the tests and self-tests of the workflow scripts.
-        entry: env PYTHONPATH=.github/scripts python3 -B -m unittest test_claim test_dev_workflow test_image_matrix test_check_safety_review test_check_closes_issue
+        entry: env PYTHONPATH=.github/scripts python3 -B -m unittest test_claim test_dev_workflow test_image_matrix test_check_safety_review test_check_closes_issue test_auto_arm
         language: system
         files: ^(\.github/(scripts/.*\.py|dev-workflow\.toml|labels\.yaml|safety-core\.toml)|src/autoware_safety_island_bringup/(system\.toml|expect\.toml|config/.*))$
         pass_filenames: false

@@ -67,7 +67,9 @@ their output. The rules of [CONTRIBUTING.md](../CONTRIBUTING.md), section
   That rebase is the only force-push after your own review; once anyone else
   reviews, add commits.
 - **Cap.** At most 5 ready pull requests per operator at a time; further work
-  stays as drafts or local branches. Bulk work runs only as sub-issues of a
+  stays as drafts or local branches. Auto-arm enforces it: it does not arm a
+  pull request whose author has more than 5 open non-draft pull requests
+  here, counting it, and says so in a comment. Bulk work runs only as sub-issues of a
   tracking issue the maintainers agreed on.
 
 ## Work board (optional)
