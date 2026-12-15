@@ -27,6 +27,16 @@ class = "autoware_si_placeholder_cpp::Placeholder"
 name = "si_placeholder_cpp"
 
 [[component]]
+pkg = "autoware_si_fault_manager"
+class = "autoware_si_fault_manager::FaultManagerNode"
+name = "si_fault_manager"
+
+[[component]]
+pkg = "autoware_si_state_machine"
+class = "autoware_si_state_machine::StateMachineNode"
+name = "si_state_machine"
+
+[[component]]
 pkg = "autoware_mrm_handler"
 class = "autoware::mrm_handler::MrmHandler"
 name = "mrm_handler"

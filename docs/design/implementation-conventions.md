@@ -161,9 +161,9 @@ its sync scripts are gone ([work-management.md](work-management.md) section 3).
 The placeholder message, parameter schema and contract in the scaffold show
 each pattern; WP0 (#16, #18) replaces them with the real sets. The WP2-WP3
 node contracts (#18) are checked through `launch/safety_floor.launch.xml`;
-`system.launch.xml` includes them once their node packages exist. The earlier
-contract drafts of the island and HPC sides (rlm grammar, play_launch 0.34.0)
-are the starting point for #18.
+`system.launch.xml` includes each once its node runs in every image, so far
+`N8` and `N3`. The earlier contract drafts of the island and HPC sides (rlm
+grammar, play_launch 0.34.0) are the starting point for #18.
 
 ## 6. Merge flow and gates
 

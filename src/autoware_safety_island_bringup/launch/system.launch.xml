@@ -3,6 +3,13 @@
   <!-- Design branch: least_cost or maximum_safety (ARCHITECTURE.md section 2). -->
   <arg name="branch" default="least_cost"/>
 
+  <!-- The safety-floor nodes in the images. The README of each node package
+       says what keeps a node out; safety_floor.launch.xml is the planned set. -->
+  <include file="$(dirname)/nodes/si_fault_manager.launch.xml"/>
+  <include file="$(dirname)/nodes/si_state_machine.launch.xml">
+    <arg name="branch" value="$(var branch)"/>
+  </include>
+
   <node pkg="autoware_si_placeholder_rust" exec="si_placeholder_rust" name="si_placeholder_rust">
     <param from="$(dirname)/../config/$(var branch)/si_placeholder_rust.param.yaml"/>
   </node>
