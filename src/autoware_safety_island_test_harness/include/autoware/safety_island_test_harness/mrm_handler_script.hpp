@@ -58,6 +58,7 @@ private:
     const tier4_system_msgs::srv::OperateMrm::Request & request,
     tier4_system_msgs::srv::OperateMrm::Response & response);
 
+  void publishAvailability();
   void publishInputs(const rclcpp::Time & now);
   bool expectOperated(bool operate, std::uint16_t state, std::uint16_t behavior) const;
   void advance(Step next, const rclcpp::Time & now);
@@ -74,6 +75,7 @@ private:
   rclcpp::Subscription<autoware_vehicle_msgs::msg::HazardLightsCommand>::SharedPtr sub_hazard_;
   rclcpp::Service<tier4_system_msgs::srv::OperateMrm>::SharedPtr srv_operate_;
   rclcpp::TimerBase::SharedPtr timer_;
+  rclcpp::TimerBase::SharedPtr timer_availability_;
 
   Step step_{Step::Nominal};
   rclcpp::Time step_start_;
