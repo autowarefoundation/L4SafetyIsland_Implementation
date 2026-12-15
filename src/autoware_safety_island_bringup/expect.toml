@@ -13,16 +13,24 @@
 
 # The C++ placeholder receives the Rust placeholder's heartbeat, and the Rust
 # node runs at the period its branch's parameter file sets.
+# si_fault_manager (N8) registers; si_state_machine (N3) reads its branch's
+# parameter file and its tick takes it to STANDBY.
 [image.host]
 expect = [
   "si_placeholder_cpp: heartbeat",
   "Publishing every {param:si_placeholder_rust.period_ms} ms",
+  "Fault manager up: ",
+  "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
+  "SELF_TEST -> STANDBY",
 ]
 
 [image.host_maximum_safety]
 expect = [
   "si_placeholder_cpp: heartbeat",
   "Publishing every {param:si_placeholder_rust.period_ms} ms",
+  "Fault manager up: ",
+  "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
+  "SELF_TEST -> STANDBY",
 ]
 
 # Host tests (launch/test/): the script prints PASS once it has seen every
