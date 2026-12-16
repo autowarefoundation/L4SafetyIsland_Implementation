@@ -1,0 +1,284 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Control Command Gate",
+  "type": "object",
+  "definitions": {
+    "control_command_gate": {
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 65535
+          },
+          "description": "Command source identifiers (autoware_command_mode_types/sources.hpp; 0-9 are reserved). On the island, every source of design V1.0 section 10.4"
+        },
+        "inputs_names": {
+          "type": "object",
+          "description": "Name of each source in inputs; it names the source's topics (~/inputs/<name>/...)",
+          "patternProperties": {
+            "^[0-9]+$": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rate": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Rate of the selection check and the status publication [Hz]"
+        },
+        "builtin_emergency_acceleration": {
+          "type": "number",
+          "description": "Acceleration of the built-in stop [m/s^2]"
+        },
+        "diag_timeout_warn_duration": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Silence of a source after which its timeout diagnostic warns [s]"
+        },
+        "diag_timeout_error_duration": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Silence of a source after which it is timed out; the selected source falls to the built-in stop [s]. PROVISIONAL on the island"
+        },
+        "diagnostic_updater": {
+          "type": "object",
+          "properties": {
+            "period": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Period of the timeout diagnostics, which decide the timeout [s]"
+            }
+          },
+          "required": ["period"],
+          "additionalProperties": false
+        },
+        "stop_check_duration": {
+          "type": "number",
+          "description": "Duration the vehicle must stand to count as stopped [s]"
+        },
+        "enable_command_limit_filter": {
+          "type": "boolean",
+          "description": "Apply the command filter"
+        },
+        "wheel_base": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Wheel base of the vehicle [m], as VehicleInfoUtils names it. PROVISIONAL on the island"
+        },
+        "nominal_filter": {
+          "type": "object",
+          "properties": {
+            "vel_lim": {
+              "type": "number",
+              "description": "Velocity limit [m/s]"
+            },
+            "reference_speed_points": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Vehicle speeds at which the limits below apply [m/s]"
+            },
+            "steer_cmd_lim": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Steering angle limit per reference speed [rad]"
+            },
+            "steer_rate_lim_for_steer_cmd": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Steering rate limit per reference speed [rad/s]"
+            },
+            "lon_acc_lim_for_lon_vel": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Longitudinal acceleration limit per reference speed [m/s^2]"
+            },
+            "lon_jerk_lim_for_lon_acc": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Longitudinal jerk limit per reference speed [m/s^3]"
+            },
+            "lat_acc_lim_for_steer_cmd": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Lateral acceleration limit per reference speed [m/s^2]"
+            },
+            "lat_jerk_lim_for_steer_cmd": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Lateral jerk limit per reference speed [m/s^3]"
+            },
+            "lat_jerk_lim_for_steer_rate": {
+              "type": "number",
+              "description": "Lateral jerk limit for the steering rate [m/s^3]"
+            },
+            "steer_cmd_diff_lim_from_current_steer": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Limit of the commanded steering angle from the current one per reference speed [rad]"
+            }
+          },
+          "required": [
+            "vel_lim",
+            "reference_speed_points",
+            "steer_cmd_lim",
+            "steer_rate_lim_for_steer_cmd",
+            "lon_acc_lim_for_lon_vel",
+            "lon_jerk_lim_for_lon_acc",
+            "lat_acc_lim_for_steer_cmd",
+            "lat_jerk_lim_for_steer_cmd",
+            "lat_jerk_lim_for_steer_rate",
+            "steer_cmd_diff_lim_from_current_steer"
+          ],
+          "additionalProperties": false
+        },
+        "transition_filter": {
+          "type": "object",
+          "properties": {
+            "vel_lim": {
+              "type": "number",
+              "description": "Velocity limit [m/s]"
+            },
+            "reference_speed_points": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Vehicle speeds at which the limits below apply [m/s]"
+            },
+            "steer_cmd_lim": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Steering angle limit per reference speed [rad]"
+            },
+            "steer_rate_lim_for_steer_cmd": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Steering rate limit per reference speed [rad/s]"
+            },
+            "lon_acc_lim_for_lon_vel": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Longitudinal acceleration limit per reference speed [m/s^2]"
+            },
+            "lon_jerk_lim_for_lon_acc": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Longitudinal jerk limit per reference speed [m/s^3]"
+            },
+            "lat_acc_lim_for_steer_cmd": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Lateral acceleration limit per reference speed [m/s^2]"
+            },
+            "lat_jerk_lim_for_steer_cmd": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Lateral jerk limit per reference speed [m/s^3]"
+            },
+            "lat_jerk_lim_for_steer_rate": {
+              "type": "number",
+              "description": "Lateral jerk limit for the steering rate [m/s^3]"
+            },
+            "steer_cmd_diff_lim_from_current_steer": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "description": "Limit of the commanded steering angle from the current one per reference speed [rad]"
+            }
+          },
+          "required": [
+            "vel_lim",
+            "reference_speed_points",
+            "steer_cmd_lim",
+            "steer_rate_lim_for_steer_cmd",
+            "lon_acc_lim_for_lon_vel",
+            "lon_jerk_lim_for_lon_acc",
+            "lat_acc_lim_for_steer_cmd",
+            "lat_jerk_lim_for_steer_cmd",
+            "lat_jerk_lim_for_steer_rate",
+            "steer_cmd_diff_lim_from_current_steer"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "inputs",
+        "inputs_names",
+        "rate",
+        "builtin_emergency_acceleration",
+        "diag_timeout_warn_duration",
+        "diag_timeout_error_duration",
+        "diagnostic_updater",
+        "stop_check_duration",
+        "enable_command_limit_filter",
+        "wheel_base",
+        "nominal_filter",
+        "transition_filter"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/control_command_gate"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}

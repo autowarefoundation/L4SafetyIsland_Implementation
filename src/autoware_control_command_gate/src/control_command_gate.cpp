@@ -15,13 +15,10 @@
 #include "control_command_gate.hpp"
 
 #include "command/builtin.hpp"
-#include "command/compatibility.hpp"
 #include "command/filter.hpp"
 #include "command/publisher.hpp"
 #include "command/source.hpp"
 #include "command/subscription.hpp"
-
-#include <autoware_vehicle_info_utils/vehicle_info_utils.hpp>
 
 #include <memory>
 #include <string>
@@ -52,8 +49,8 @@ VehicleCmdFilterParam declare_filter_params(rclcpp::Node & node, const std::stri
   return p;
 }
 
-ControlCmdGate::ControlCmdGate(const rclcpp::NodeOptions & options)
-: Node("control_command_gate", options), diag_(this, 0.5)
+ControlCmdGate::ControlCmdGate(rclcpp::NodeHandle handle)
+: Node(handle, "control_command_gate"), diag_(this, 0.5)
 {
   using std::placeholders::_1;
   using std::placeholders::_2;
@@ -72,6 +69,8 @@ ControlCmdGate::ControlCmdGate(const rclcpp::NodeOptions & options)
 
   selector_ = std::make_unique<CommandSelector>(get_logger());
   diag_.setHardwareID("none");
+  // Stop-gap (nano-ros gap): Autoware's Updater takes its period from this parameter.
+  diag_.setPeriod(declare_parameter<double>("diagnostic_updater.period"));
 
   TimeoutDiag::Params params;
   params.warn_duration_ = declare_parameter<double>("diag_timeout_warn_duration");
@@ -80,9 +79,10 @@ ControlCmdGate::ControlCmdGate(const rclcpp::NodeOptions & options)
   auto nominal_filter_params = declare_filter_params(*this, "nominal_filter.");
   auto transition_filter_params = declare_filter_params(*this, "transition_filter.");
   {
-    const auto info = autoware::vehicle_info_utils::VehicleInfoUtils(*this).getVehicleInfo();
-    nominal_filter_params.wheel_base = info.wheel_base_m;
-    transition_filter_params.wheel_base = info.wheel_base_m;
+    // Island: the wheel base alone, by the name VehicleInfoUtils reads (README.md).
+    const auto wheel_base_m = declare_parameter<double>("wheel_base");
+    nominal_filter_params.wheel_base = wheel_base_m;
+    transition_filter_params.wheel_base = wheel_base_m;
   }
 
   const auto inputs = declare_parameter<std::vector<int>>("inputs");
@@ -128,10 +128,7 @@ ControlCmdGate::ControlCmdGate(const rclcpp::NodeOptions & options)
     filter->set_nominal_filter_params(nominal_filter_params);
     filter->set_transition_filter_params(transition_filter_params);
 
-    auto compatibility = std::make_unique<Compatibility>(std::move(filter), *this);
-    compatibility_ = compatibility.get();
-    compatibility->set_prev_control(prev_control);
-    selector_->set_output(std::move(compatibility));
+    selector_->set_output(std::move(filter));
   }
 
   // Select initial command source. Note that the select function calls on_change_source.
@@ -146,7 +143,6 @@ ControlCmdGate::ControlCmdGate(const rclcpp::NodeOptions & options)
 void ControlCmdGate::on_timer()
 {
   selector_->update();
-  compatibility_->publish();
   publish_source_status();
   publish_filter_status();
 }
@@ -217,6 +213,3 @@ void ControlCmdGate::publish_filter_status()
 }
 
 }  // namespace autoware::control_command_gate
-
-#include <rclcpp_components/register_node_macro.hpp>
-RCLCPP_COMPONENTS_REGISTER_NODE(autoware::control_command_gate::ControlCmdGate)

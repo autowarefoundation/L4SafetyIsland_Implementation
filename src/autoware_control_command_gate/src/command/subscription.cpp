@@ -14,6 +14,7 @@
 
 #include "subscription.hpp"
 
+#include <cmath>  // nano-ros gap: rclcpp.hpp does not bring it in
 #include <string>
 
 namespace autoware::control_command_gate
@@ -53,7 +54,8 @@ void CommandSubscription::on_control(const Control & msg)
 {
   // NOTE: The control command filter does not handle NaN.
   if (!validate_command(msg)) {
-    RCLCPP_ERROR_STREAM_THROTTLE(logger_, *clock_, 1000, "invalid control from " + source_name_);
+    // nano-ros gap: no RCLCPP_ERROR_STREAM_THROTTLE.
+    RCLCPP_ERROR_THROTTLE(logger_, *clock_, 1000, "invalid control from %s", source_name_.c_str());
     return;
   }
 
