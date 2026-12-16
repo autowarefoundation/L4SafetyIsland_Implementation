@@ -183,7 +183,7 @@ bool ControlGateInterface::request(const CommandPlugin & plugin, bool transition
   if (requesting_) {
     return false;
   }
-  // nano-ros gap (I3 draft G3): service_is_ready() answers a ResultOf<bool>,
+  // nano-ros gap (nano-ros #6953): service_is_ready() answers a ResultOf<bool>,
   // whose bool is the probe's success, not the server's readiness.
   const auto ready = cli_source_select_->service_is_ready();
   if (!ready.ok() || !ready.value()) {
@@ -216,7 +216,7 @@ bool VehicleGateInterface::request(uint8_t control_mode_command)
   if (requesting_) {
     return false;
   }
-  // nano-ros gap (I3 draft G3): service_is_ready() answers a ResultOf<bool>,
+  // nano-ros gap (nano-ros #6953): service_is_ready() answers a ResultOf<bool>,
   // whose bool is the probe's success, not the server's readiness.
   const auto ready = cli_control_mode_->service_is_ready();
   if (!ready.ok() || !ready.value()) {

@@ -39,7 +39,7 @@ public:
   using Callback = std::function<void()>;
   ControlGateInterface(rclcpp::Node & node, Callback callback);
   bool is_selected(const CommandPlugin & plugin) const;
-  // nano-ros gap (I3 draft G2): a client takes no per-request callback on an
+  // nano-ros gap (nano-ros #6954): a client takes no per-request callback on an
   // image without std::promise, so is_requesting() polls the reply.
   bool is_requesting();
   bool is_in_transition() const;
@@ -70,7 +70,7 @@ public:
   using Callback = std::function<void()>;
   VehicleGateInterface(rclcpp::Node & node, Callback callback);
   bool is_selected(const CommandPlugin & plugin) const;
-  // nano-ros gap (I3 draft G2): a client takes no per-request callback on an
+  // nano-ros gap (nano-ros #6954): a client takes no per-request callback on an
   // image without std::promise, so is_requesting() polls the reply.
   bool is_requesting();
   bool is_autoware_control() const;
