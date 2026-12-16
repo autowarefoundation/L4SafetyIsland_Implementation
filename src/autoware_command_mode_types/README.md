@@ -59,11 +59,14 @@ The following table lists the source IDs defined by this package. To add a new I
 | 13  | local          | operation mode local                         |
 | 14  | remote         | operation mode remote                        |
 | 21  | emergency_stop | MRM emergency stop                           |
+| 22  | fallback       | MRM pull over on the safety island           |
 
 ## On the safety island
 
 This is Autoware's `command_mode_types` from autoware_universe 0.53.2
 (Autoware 2.1.0), `I4` of the safety island: the mode and source IDs that
 `I1`-`I3` and the HPC share (design V1.0 section 4.1). The headers are
-Autoware's, unchanged; `CMakeLists.txt` uses `ament_cmake_auto` instead of
+Autoware's, with one island source added, `fallback` (22): the fallback
+tier of design V1.0 section 10.4 (`I13`, `N7`), on which `I3` puts the pull
+over and `I1` declares a source. `CMakeLists.txt` uses `ament_cmake_auto` instead of
 `autoware_cmake`, which the workspace does not have.
