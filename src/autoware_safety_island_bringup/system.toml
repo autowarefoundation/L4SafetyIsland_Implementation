@@ -86,6 +86,16 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::CommandModeDeciderScript"
 name = "command_mode_decider_script"
 
+[[component]]
+pkg = "autoware_command_mode_switcher"
+class = "autoware::command_mode_switcher::CommandModeSwitcher"
+name = "command_mode_switcher"
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::CommandModeSwitcherScript"
+name = "command_mode_switcher_script"
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"
@@ -116,6 +126,10 @@ out = "stop_mode_model.yaml"
 [[model]]
 launch = "test/command_mode_decider.launch.xml"
 out = "command_mode_decider_model.yaml"
+
+[[model]]
+launch = "test/command_mode_switcher.launch.xml"
+out = "command_mode_switcher_model.yaml"
 
 # Host, Linux process: software in the loop, both branches.
 [image.host]
@@ -152,6 +166,10 @@ launch = "test/command_mode_decider.launch.xml"
 max_string_value_bytes = 64
 max_array_len = 16
 service_inbox_bytes = 1144
+
+[image.host_test_command_mode_switcher]
+board = "linux"
+launch = "test/command_mode_switcher.launch.xml"
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]
