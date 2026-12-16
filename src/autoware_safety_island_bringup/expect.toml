@@ -106,3 +106,6 @@ expect = ["Load p0 up: band 0", "Load i10 up: band 3", "trace: "]
 # prints PASS when the loads' trace keeps the section 9.1 order.
 [image.host_freertos_test_partitions]
 expect = ["priority order: PASS"]
+
+[image.host_test_control_command_gate]
+expect = ["control_command_gate_script: PASS"]
