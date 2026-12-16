@@ -12,17 +12,16 @@
 //  See the License for the specific language governing permissions and
 //  limitations under the License.
 
-#include "remote.hpp"
+#include "autonomous.hpp"
 
 namespace autoware::command_mode_switcher
 {
 
-void RemoteSwitcher::initialize()
+void AutonomousSwitcher::initialize()
 {
+  sub_transition_completed_ = node_->create_subscription<ModeChangeAvailable>(
+    "~/command_mode/transition/completed", rclcpp::QoS(1),
+    [this](const ModeChangeAvailable & msg) { transition_completed_ = msg.available; });
 }
 
 }  // namespace autoware::command_mode_switcher
-
-#include <pluginlib/class_list_macros.hpp>
-PLUGINLIB_EXPORT_CLASS(
-  autoware::command_mode_switcher::RemoteSwitcher, autoware::command_mode_switcher::CommandPlugin)

@@ -12,17 +12,13 @@
 //  See the License for the specific language governing permissions and
 //  limitations under the License.
 
-#include "stop.hpp"
+#include "remote.hpp"
 
 namespace autoware::command_mode_switcher
 {
 
-void StopSwitcher::initialize()
+void RemoteSwitcher::initialize()
 {
 }
 
 }  // namespace autoware::command_mode_switcher
-
-#include <pluginlib/class_list_macros.hpp>
-PLUGINLIB_EXPORT_CLASS(
-  autoware::command_mode_switcher::StopSwitcher, autoware::command_mode_switcher::CommandPlugin)

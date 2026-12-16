@@ -18,7 +18,6 @@
 #include "common/command_container.hpp"
 #include "common/selector_interface.hpp"
 
-#include <pluginlib/class_loader.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include <tier4_system_msgs/msg/command_mode_request.hpp>
@@ -66,7 +65,6 @@ private:
   rclcpp::Publisher<CommandModeStatus>::SharedPtr pub_status_;
 
   // Mode switching.
-  pluginlib::ClassLoader<CommandPlugin> loader_;
   std::vector<std::shared_ptr<Command>> commands_;
   std::unordered_map<uint16_t, std::shared_ptr<Command>> autoware_commands_;
   ControlGateInterface control_gate_interface_;

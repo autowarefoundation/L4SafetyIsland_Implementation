@@ -12,25 +12,13 @@
 //  See the License for the specific language governing permissions and
 //  limitations under the License.
 
-#ifndef LOCAL_HPP_
-#define LOCAL_HPP_
-
-#include <autoware_command_mode_switcher/command_plugin.hpp>
-#include <autoware_command_mode_types/modes.hpp>
-#include <autoware_command_mode_types/sources.hpp>
+#include "pull_over.hpp"
 
 namespace autoware::command_mode_switcher
 {
 
-class LocalSwitcher : public CommandPlugin
+void PullOverSwitcher::initialize()
 {
-public:
-  uint16_t mode() const override { return autoware::command_mode_types::modes::local; }
-  uint16_t source() const override { return autoware::command_mode_types::sources::local; }
-  bool autoware_control() const override { return true; }
-  void initialize() override;
-};
+}
 
 }  // namespace autoware::command_mode_switcher
-
-#endif  // LOCAL_HPP_

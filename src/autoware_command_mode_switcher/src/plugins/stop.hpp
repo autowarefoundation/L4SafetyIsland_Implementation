@@ -12,21 +12,25 @@
 //  See the License for the specific language governing permissions and
 //  limitations under the License.
 
-#include "autonomous.hpp"
+#ifndef PLUGINS__STOP_HPP_
+#define PLUGINS__STOP_HPP_
+
+#include <autoware_command_mode_switcher/command_plugin.hpp>
+#include <autoware_command_mode_types/modes.hpp>
+#include <autoware_command_mode_types/sources.hpp>
 
 namespace autoware::command_mode_switcher
 {
 
-void AutonomousSwitcher::initialize()
+class StopSwitcher : public CommandPlugin
 {
-  sub_transition_completed_ = node_->create_subscription<ModeChangeAvailable>(
-    "~/command_mode/transition/completed", rclcpp::QoS(1),
-    [this](const ModeChangeAvailable & msg) { transition_completed_ = msg.available; });
-}
+public:
+  uint16_t mode() const override { return autoware::command_mode_types::modes::stop; }
+  uint16_t source() const override { return autoware::command_mode_types::sources::stop; }
+  bool autoware_control() const override { return true; }
+  void initialize() override;
+};
 
 }  // namespace autoware::command_mode_switcher
 
-#include <pluginlib/class_list_macros.hpp>
-PLUGINLIB_EXPORT_CLASS(
-  autoware::command_mode_switcher::AutonomousSwitcher,
-  autoware::command_mode_switcher::CommandPlugin)
+#endif  // PLUGINS__STOP_HPP_

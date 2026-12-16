@@ -12,25 +12,13 @@
 //  See the License for the specific language governing permissions and
 //  limitations under the License.
 
-#ifndef PULL_OVER_HPP_
-#define PULL_OVER_HPP_
-
-#include <autoware_command_mode_switcher/command_plugin.hpp>
-#include <autoware_command_mode_types/modes.hpp>
-#include <autoware_command_mode_types/sources.hpp>
+#include "stop.hpp"
 
 namespace autoware::command_mode_switcher
 {
 
-class PullOverSwitcher : public CommandPlugin
+void StopSwitcher::initialize()
 {
-public:
-  uint16_t mode() const override { return autoware::command_mode_types::modes::pull_over; }
-  uint16_t source() const override { return autoware::command_mode_types::sources::main; }
-  bool autoware_control() const override { return true; }
-  void initialize() override;
-};
+}
 
 }  // namespace autoware::command_mode_switcher
-
-#endif  // PULL_OVER_HPP_

@@ -12,8 +12,8 @@
 //  See the License for the specific language governing permissions and
 //  limitations under the License.
 
-#ifndef STOP_HPP_
-#define STOP_HPP_
+#ifndef PLUGINS__REMOTE_HPP_
+#define PLUGINS__REMOTE_HPP_
 
 #include <autoware_command_mode_switcher/command_plugin.hpp>
 #include <autoware_command_mode_types/modes.hpp>
@@ -22,15 +22,15 @@
 namespace autoware::command_mode_switcher
 {
 
-class StopSwitcher : public CommandPlugin
+class RemoteSwitcher : public CommandPlugin
 {
 public:
-  uint16_t mode() const override { return autoware::command_mode_types::modes::stop; }
-  uint16_t source() const override { return autoware::command_mode_types::sources::stop; }
+  uint16_t mode() const override { return autoware::command_mode_types::modes::remote; }
+  uint16_t source() const override { return autoware::command_mode_types::sources::remote; }
   bool autoware_control() const override { return true; }
   void initialize() override;
 };
 
 }  // namespace autoware::command_mode_switcher
 
-#endif  // STOP_HPP_
+#endif  // PLUGINS__REMOTE_HPP_

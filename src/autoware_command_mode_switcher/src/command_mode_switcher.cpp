@@ -14,6 +14,13 @@
 
 #include "command_mode_switcher.hpp"
 
+#include "plugins/autonomous.hpp"
+#include "plugins/emergency_stop.hpp"
+#include "plugins/local.hpp"
+#include "plugins/pull_over.hpp"
+#include "plugins/remote.hpp"
+#include "plugins/stop.hpp"
+
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -23,9 +30,42 @@
 namespace autoware::command_mode_switcher
 {
 
+namespace
+{
+// The island links its switchers statically: no plugin is loaded at runtime.
+std::shared_ptr<CommandPlugin> create_plugin(const std::string & plugin)
+{
+  using Factory = std::shared_ptr<CommandPlugin> (*)();
+  struct Entry
+  {
+    const char * name;
+    Factory create;
+  };
+  static constexpr Entry plugins[] = {
+    {"autoware::command_mode_switcher::StopSwitcher",
+     []() -> std::shared_ptr<CommandPlugin> { return std::make_shared<StopSwitcher>(); }},
+    {"autoware::command_mode_switcher::AutonomousSwitcher",
+     []() -> std::shared_ptr<CommandPlugin> { return std::make_shared<AutonomousSwitcher>(); }},
+    {"autoware::command_mode_switcher::LocalSwitcher",
+     []() -> std::shared_ptr<CommandPlugin> { return std::make_shared<LocalSwitcher>(); }},
+    {"autoware::command_mode_switcher::RemoteSwitcher",
+     []() -> std::shared_ptr<CommandPlugin> { return std::make_shared<RemoteSwitcher>(); }},
+    {"autoware::command_mode_switcher::EmergencyStopSwitcher",
+     []() -> std::shared_ptr<CommandPlugin> { return std::make_shared<EmergencyStopSwitcher>(); }},
+    {"autoware::command_mode_switcher::PullOverSwitcher",
+     []() -> std::shared_ptr<CommandPlugin> { return std::make_shared<PullOverSwitcher>(); }},
+  };
+  for (const auto & entry : plugins) {
+    if (plugin == entry.name) {
+      return entry.create();
+    }
+  }
+  return nullptr;
+}
+}  // namespace
+
 CommandModeSwitcher::CommandModeSwitcher(const rclcpp::NodeOptions & options)
 : Node("command_mode_switcher", options),
-  loader_("autoware_command_mode_switcher", "autoware::command_mode_switcher::CommandPlugin"),
   control_gate_interface_(*this, [this]() { update(); }),
   network_gate_interface_(*this, [this]() { update(); }),
   vehicle_gate_interface_(*this, [this]() { update(); })
@@ -40,14 +80,23 @@ CommandModeSwitcher::CommandModeSwitcher(const rclcpp::NodeOptions & options)
 
   // Create control gate switcher.
   {
-    const auto plugins = declare_parameter<std::vector<std::string>>("plugins");
+    // nano-ros gap (I3 draft G1): a string-array parameter cannot be declared,
+    // so the island's switchers are listed here, not in the `plugins` parameter.
+    const std::vector<std::string> plugins = {
+      "autoware::command_mode_switcher::StopSwitcher",
+      "autoware::command_mode_switcher::AutonomousSwitcher",
+      "autoware::command_mode_switcher::LocalSwitcher",
+      "autoware::command_mode_switcher::RemoteSwitcher",
+      "autoware::command_mode_switcher::EmergencyStopSwitcher",
+      "autoware::command_mode_switcher::PullOverSwitcher",
+    };
 
     for (const auto & plugin : plugins) {
-      if (!loader_.isClassAvailable(plugin)) {
+      const auto instance = create_plugin(plugin);
+      if (!instance) {
         RCLCPP_WARN_STREAM(get_logger(), "ignore unknown plugin: " << plugin);
         continue;
       }
-      const auto instance = loader_.createSharedInstance(plugin);
       if (autoware_commands_.count(instance->mode())) {
         RCLCPP_WARN_STREAM(get_logger(), "ignore duplicate plugin: " << plugin);
         continue;
