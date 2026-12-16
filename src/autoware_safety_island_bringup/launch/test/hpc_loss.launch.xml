@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of N2 and I7 together (issue #27, D1): the HPC never seen, healthy
+       and lost. The script plays the HPC, I7's other inputs and I6's OperateMrm
+       server. N2 is launched before I7. -->
+  <include file="$(dirname)/../nodes/si_hpc_supervisor.launch.xml"/>
+  <include file="$(dirname)/../nodes/mrm_handler.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="hpc_loss_script" name="hpc_loss_script"/>
+</launch>

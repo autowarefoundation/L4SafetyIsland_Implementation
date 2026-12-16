@@ -54,7 +54,9 @@ nros build --all
   `system.toml`, its table in `expect.toml` and a script component in
   `src/autoware_safety_island_test_harness` that prints `PASS` or `FAIL`
   ([its README](../src/autoware_safety_island_test_harness/README.md)).
-  `build-and-test` runs each with `nros run --expect`.
+  `build-and-test` runs each with `nros run --expect`. A host test may include
+  the island node that feeds the ported one (`host_test_hpc_loss`: `N2` and
+  `I7`); it counts cycles, not milliseconds.
 - Timing claims come from contracts (stated) or from the target trace (#23,
   measured). A host run measures no timing.
 

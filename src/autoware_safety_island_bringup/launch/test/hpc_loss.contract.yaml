@@ -1,0 +1,73 @@
+# The scripted HPC, I7's scripted inputs and the I6 stub of
+# hpc_loss.launch.xml. The endpoints of N2 and I7 are in ../nodes/.
+
+rlm: v0.3.36
+version: 1
+
+nodes:
+  hpc_loss_script:
+    params: {}
+    pub:
+      heartbeat: {}
+      capability: {}
+      island_mode: {}
+      odometry: {}
+      control_mode: {}
+      operation_mode_state: {}
+      emergency_stop_status: {}
+    sub:
+      availability: { sampled: true }
+      fault_event: { sampled: true }
+      mrm_state: { sampled: true }
+    srv:
+      operate_emergency_stop: {}
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output:
+          [
+            heartbeat,
+            capability,
+            island_mode,
+            odometry,
+            control_mode,
+            operation_mode_state,
+            emergency_stop_status,
+          ]
+
+topics:
+  /si/verified/heartbeat:
+    type: autoware_safety_island_msgs/msg/HpcHeartbeat
+    pub: [hpc_loss_script/heartbeat]
+  /si/verified/capability:
+    type: autoware_safety_island_msgs/msg/HpcCapability
+    pub: [hpc_loss_script/capability]
+  /si/internal/island_mode:
+    type: autoware_safety_island_msgs/msg/IslandMode
+    pub: [hpc_loss_script/island_mode]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    pub: [hpc_loss_script/odometry]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    pub: [hpc_loss_script/control_mode]
+  /api/operation_mode/state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    pub: [hpc_loss_script/operation_mode_state]
+  /system/mrm/emergency_stop/status:
+    type: tier4_system_msgs/msg/MrmBehaviorStatus
+    pub: [hpc_loss_script/emergency_stop_status]
+  /system/operation_mode/availability:
+    type: tier4_system_msgs/msg/OperationModeAvailability
+    sub: [hpc_loss_script/availability]
+  /si/internal/fault_event:
+    type: autoware_safety_island_msgs/msg/FaultEvent
+    sub: [hpc_loss_script/fault_event]
+  /system/fail_safe/mrm_state:
+    type: autoware_adapi_v1_msgs/msg/MrmState
+    sub: [hpc_loss_script/mrm_state]
+
+services:
+  /system/mrm/emergency_stop/operate:
+    type: tier4_system_msgs/srv/OperateMrm
+    server: [hpc_loss_script/operate_emergency_stop]
