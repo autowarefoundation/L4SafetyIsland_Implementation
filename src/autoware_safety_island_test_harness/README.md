@@ -2,7 +2,8 @@
 
 ## Purpose
 
-Host tests of the island's ported C++ nodes (`I*`). The WP0 harness
+Host tests of the island's ported C++ nodes (`I*`), alone and with the island
+node that feeds them. The WP0 harness
 (`si_platform_host::harness`) drives a Rust node's step function in
 simulated time; a ported node is Autoware's C++ on nano-ros and has no step
 function, so its test runs the node in a host image instead. A component of
@@ -12,12 +13,16 @@ prints one `PASS` or `FAIL` line, which `nros run --expect` grades.
 
 A host run measures no timing (docs/testing.md); a reaction bound here only
 turns a missing reaction into a `FAIL` instead of a hang. The step times the
-script prints are for reading.
+script prints are for reading. `HpcLossScript` counts `N2`'s availability
+messages instead of time: a stall of the host stops the script, `N2` and
+`I7` together, and adds no count. A quiet stretch a stall interrupts starts
+again.
 
 ## Components
 
 | Component              | Image                        | Launch file                                       | What it checks                                                                                                                                                                                                                                                                                                                                                                                     |
 | :--------------------- | :--------------------------- | :------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HpcLossScript`        | `host_test_hpc_loss`         | `launch/test/hpc_loss.launch.xml`                 | `N2` si_hpc_supervisor and `I7` together (D1), the HPC scripted. Never seen: no `autonomous`; `I7` is quiet in the stop mode and calls OperateMrm on `N3`'s `EMERGENCY_STOP` and in the autonomous mode. Healthy: no call. Heartbeat stopped: the call follows `N2`'s verdict within the `hpc_loss` budget in P0 cycles; fault and verdict come in one cycle                                       |
 | `MrmHandlerScript`     | `host_test_mrm_handler`      | `launch/test/mrm_handler_service_path.launch.xml` | `I7` mrm_handler calls OperateMrm on `I6`'s service (stubbed here) when the availability drops `autonomous`, when it goes silent and when `N3`'s mode is `EMERGENCY_STOP`, and cancels when the availability recovers                                                                                                                                                                              |
 | `MrmServicePathScript` | `host_test_mrm_service_path` | `launch/test/mrm_service_path.launch.xml`         | The OperateMrm path from `I7` to `I6` end to end (design V1.0 section 9.3, the phase-1 exit criterion) on `N3`'s `EMERGENCY_STOP`; then `I6`'s command: the acceleration ramps at `target_jerk` to `a_emg` and holds it, the velocity follows, and the steering never moves away from its starting angle and relaxes no faster than `steering_relaxation_rate` (values from `I6`'s parameter file) |
 
@@ -25,6 +30,7 @@ script prints are for reading.
 
 ```bash
 source /opt/ros/humble/setup.bash
+nros run autoware_safety_island_bringup:host_test_hpc_loss --expect "hpc_loss_script: PASS"
 nros run autoware_safety_island_bringup:host_test_mrm_handler --expect "mrm_handler_script: PASS"
 nros run autoware_safety_island_bringup:host_test_mrm_service_path --expect "mrm_service_path_script: PASS"
 ```

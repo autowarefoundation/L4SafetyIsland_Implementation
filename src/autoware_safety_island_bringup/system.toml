@@ -47,6 +47,16 @@ class = "autoware::safety_island_test_harness::MrmHandlerScript"
 name = "mrm_handler_script"
 
 [[component]]
+pkg = "autoware_si_hpc_supervisor"
+class = "autoware_si_hpc_supervisor::HpcSupervisorNode"
+name = "si_hpc_supervisor"
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::HpcLossScript"
+name = "hpc_loss_script"
+
+[[component]]
 pkg = "autoware_mrm_emergency_stop_operator"
 class = "autoware::mrm_emergency_stop_operator::MrmEmergencyStopOperator"
 name = "mrm_emergency_stop_operator"
@@ -75,6 +85,10 @@ out = "mrm_handler_service_path_model.yaml"
 launch = "test/mrm_service_path.launch.xml"
 out = "mrm_service_path_model.yaml"
 
+[[model]]
+launch = "test/hpc_loss.launch.xml"
+out = "hpc_loss_model.yaml"
+
 # Host, Linux process: software in the loop, both branches.
 [image.host]
 board = "linux"
@@ -92,6 +106,10 @@ launch = "test/mrm_handler_service_path.launch.xml"
 [image.host_test_mrm_service_path]
 board = "linux"
 launch = "test/mrm_service_path.launch.xml"
+
+[image.host_test_hpc_loss]
+board = "linux"
+launch = "test/hpc_loss.launch.xml"
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]

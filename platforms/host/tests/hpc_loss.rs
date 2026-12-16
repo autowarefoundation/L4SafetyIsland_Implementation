@@ -27,8 +27,8 @@ use core::time::Duration;
 use si_core::FaultCode;
 use si_hal::Instant;
 use si_nodes::hpc_supervisor::{
-    Arrival, HeartbeatSample, HpcState, HpcSupervisor, HpcSupervisorConfig, HpcSupervisorInput,
-    HpcSupervisorOutput, StreamBudget,
+    Arrival, Availability, HeartbeatSample, HpcState, HpcSupervisor, HpcSupervisorConfig,
+    HpcSupervisorInput, HpcSupervisorOutput, StreamBudget,
 };
 use si_platform_host::harness::{
     Fault, Frame, HpcStub, HpcTopic, Rig, Runner, Trace, assert_golden, format_millis, millis,
@@ -93,6 +93,8 @@ struct HpcLossRig {
     stub: HpcStub,
     record_from: Instant,
     last_state: Option<&'static str>,
+    /// Every output `N2` gave, one per step.
+    outputs: Vec<HpcSupervisorOutput>,
 }
 
 impl HpcLossRig {
@@ -101,6 +103,7 @@ impl HpcLossRig {
             stub: HpcStub::with_topics(&[HpcTopic::Heartbeat, HpcTopic::Capability]),
             record_from,
             last_state: None,
+            outputs: Vec::new(),
         }
     }
 }
@@ -156,6 +159,7 @@ impl Rig for HpcLossRig {
     }
 
     fn outputs(&mut self, now: Instant, output: &HpcSupervisorOutput, trace: &mut Trace) {
+        self.outputs.push(*output);
         let state = state_name(output.state);
         if self.last_state != Some(state) {
             let autonomous = output.availability.autonomous;
@@ -226,6 +230,71 @@ fn assert_within_detection_budget(detected: Instant) {
         u128::from(latency) <= DETECTION_BUDGET.as_nanos(),
         "detected {latency} ns after the first missed heartbeat"
     );
+}
+
+/// What `N2` publishes to `I7`: one availability per P0 cycle, `autonomous`
+/// in the state `Available` alone, the other modes as the island has them.
+fn assert_availability_of_every_step(rig: &HpcLossRig, end: Instant) {
+    let cycles = end.as_nanos() / u64::try_from(TICK.as_nanos()).expect("nanoseconds");
+    assert!(
+        u64::try_from(rig.outputs.len()).expect("a count") >= cycles,
+        "one availability per cycle"
+    );
+    for output in &rig.outputs {
+        assert_eq!(
+            output.availability,
+            Availability {
+                autonomous: output.state == HpcState::Available,
+                stop: true,
+                local: false,
+                remote: false,
+                emergency_stop: true,
+                comfortable_stop: false,
+                pull_over: false,
+            }
+        );
+    }
+}
+
+#[test]
+fn an_hpc_never_seen_gets_an_availability_without_autonomous() {
+    let mut rig = HpcLossRig::new(millis(0));
+    rig.stub.inject_link(Fault::Stop, millis(0), None);
+    let end = millis(2_000);
+    let trace = run(&mut rig, end);
+
+    assert_availability_of_every_step(&rig, end);
+    assert!(rig.outputs.iter().all(|o| o.state == HpcState::Unknown));
+    assert_eq!(trace.from_source("N2").count(), 1, "no fault");
+}
+
+#[test]
+fn the_availability_follows_the_hpc_through_loss_and_return() {
+    let start = fault_start();
+    let silence = Duration::from_millis(200);
+    let mut rig = HpcLossRig::new(millis(u64::MAX / 1_000_000));
+    rig.stub
+        .inject_link(Fault::Stop, start, Some(plus(start, silence)));
+    let end = plus(
+        start,
+        silence + config().qualification_window + Duration::from_millis(300),
+    );
+    run(&mut rig, end);
+
+    assert_availability_of_every_step(&rig, end);
+    let mut offers: Vec<bool> = rig
+        .outputs
+        .iter()
+        .map(|o| o.availability.autonomous)
+        .collect();
+    offers.dedup();
+    assert_eq!(offers, [false, true, false, true]);
+    let loss = rig
+        .outputs
+        .windows(2)
+        .find(|pair| pair[0].availability.autonomous && !pair[1].availability.autonomous)
+        .expect("autonomous withdrawn");
+    assert!(loss[1].raised.liveness_lost, "with the fault, in one step");
 }
 
 #[test]

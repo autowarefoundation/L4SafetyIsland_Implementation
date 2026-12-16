@@ -7,8 +7,11 @@
        (docs/WP0-WP3-SafetyFloor.md section 4, I7; ../safety_floor.expect keeps that case).
        0.02 s: hpc_loss leaves 30 ms for detection (70 ms FTTI less the 20 ms decision and
        20 ms command stages, design V1.0 section 9.2). mrm_handler checks this age on its
-       10 ms P0 tick (section 9.1), which adds up to one tick, so the age limit is 20 ms. It
-       tolerates one missed 100 Hz availability message and trips on the second. -->
+       10 ms P0 tick (section 9.1), which adds up to one tick, so the age limit is 20 ms.
+       N2's tick and this one are due in the same executor pass and the message is
+       dispatched in the next, so the newest 100 Hz availability is already about 10 ms old
+       at this check. One missed message puts the age at the limit, where jitter decides;
+       the second trips it. -->
   <arg name="timeout_operation_mode_availability" default="0.02"/>
   <node pkg="autoware_mrm_handler" exec="mrm_handler" name="mrm_handler">
     <param from="$(var mrm_handler_param_file)"/>

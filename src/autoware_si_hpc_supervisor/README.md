@@ -14,7 +14,8 @@ of the hazard `hpc_loss` (design V1.0 section 9.2).
 The logic is `si_nodes::hpc_supervisor::HpcSupervisor`, a pure step function
 in `crates/si-nodes`. This package binds it to nano-ros endpoints: the
 subscriptions keep the newest heartbeat and capability vector with their
-arrival times, and the timer steps the logic at the P0 cycle.
+arrival times, and the timer steps the logic at the P0 cycle and publishes
+its outputs.
 
 - A heartbeat is **fresh** when its sequence advanced and its latency (arrival
   minus stamp) is within `heartbeat_max_latency_ms`. A repeated, stuck or
@@ -44,11 +45,14 @@ raises `HPC_COMMAND_INVALID`, each once per episode, and only for an HPC that
 was `Available` before; reaching `Available` again closes the episode. An HPC
 still coming up at boot is not a fault.
 
-The availability is computed on every step, also with the HPC silent. Its
-other fields are fixed by what runs on the island: `stop` (`I5`) and
-`emergency_stop` (`I6`) are true; `comfortable_stop` (planned on the HPC),
-`pull_over` (`N18`), `local` (`N23`) and `remote` (`N21`) are false until those
-nodes exist.
+The availability is published on every step, also with the HPC silent, never
+seen, or the node without a configuration: `I7` acts on nothing, not even on
+`N3`'s `EMERGENCY_STOP`, before the first one arrives. The step that declares
+the loss publishes the availability without `autonomous` and the fault
+together. Its other fields are fixed by what runs on the island: `stop`
+(`I5`) and `emergency_stop` (`I6`) are true; `comfortable_stop` (planned on
+the HPC), `pull_over` (`N18`), `local` (`N23`) and `remote` (`N21`) are false
+until those nodes exist.
 
 ## Inputs / Outputs
 
@@ -61,9 +65,16 @@ nodes exist.
 
 ### Output
 
-| Name                       | Type                                         | Description                                                                  |
-| :------------------------- | :------------------------------------------- | :--------------------------------------------------------------------------- |
-| `/si/internal/fault_event` | `autoware_safety_island_msgs/msg/FaultEvent` | `HPC_LIVENESS_LOST`, `HPC_COMMAND_INVALID` to `N8` (D3), severity `HPC_LOST` |
+| Name                                  | Type                                              | Description                                                                  |
+| :------------------------------------ | :------------------------------------------------ | :--------------------------------------------------------------------------- |
+| `/system/operation_mode/availability` | `tier4_system_msgs/msg/OperationModeAvailability` | The island-local availability to `I7` (D1), 100 Hz                           |
+| `/si/internal/fault_event`            | `autoware_safety_island_msgs/msg/FaultEvent`      | `HPC_LIVENESS_LOST`, `HPC_COMMAND_INVALID` to `N8` (D3), severity `HPC_LOST` |
+
+The availability is stamped with ROS time, as in Autoware: nano-ros's
+`max_age` monitor of `I7`'s subscription compares the stamp with that clock.
+`I7` itself does not read the stamp; it ages the message from its arrival, on
+its node clock, which is ROS time too. The fault is stamped with the island's
+monotonic time.
 
 Rates, the age bound of the heartbeat and the path budgets are in the node's
 contract,
@@ -89,15 +100,16 @@ offers `autonomous` and logs an error.
 
 ## Assumptions / Known limits
 
-- **Not in the images' node set yet.** The contract declares the
-  `availability` publisher and the `velocity_status` subscription, which the
-  package does not create yet (below), so the cross images' entity census
-  refuses both. The include in `system.launch.xml` and the `system.toml` row
-  land with those endpoints.
-- **The availability is not published yet.** The step function computes the
-  value every cycle and the harness tests check it; the package does not
-  create the `OperationModeAvailability` publisher yet (`tier4_system_msgs`
-  is on the message path, `external/`). The `I7` port (#6) consumes it.
+- **Not in the deployment images yet.** The one reason left is the pinned
+  nano-ros (nightly-2026-12-12): its entity census of a cross image stops at
+  four nodes (nano-ros #6518), which the images already have. The include in
+  `system.launch.xml` follows the pin of a release with the fix. The host
+  image `host_test_hpc_loss` runs this node with `I7`.
+- **The availability is one cycle old at `I7`'s check.** The two 10 ms ticks
+  are due in the same pass of the executor, and nano-ros dispatches the
+  message in the next pass, so `I7` checks the age of the previous one. The
+  launch order (`N2` before `I7`) does not change that on the pinned
+  nano-ros.
 - **Latency is not checked on the images yet.** A stamp is comparable with
   the island's arrival time only on the time base `N12` validates
   (#24); until then the package passes no stamp and the step function skips
@@ -108,13 +120,13 @@ offers `autonomous` and logs an error.
 - The heartbeat's `self_test` and the capability vector's content are not
   evaluated; compliance supervision (WP7, #50) and the recovery verdict to
   `N3` (D2, WP9) extend the same state evaluation.
-- The vehicle status input of the contract (badge V) is for WP7 and is not
-  subscribed yet.
+- The vehicle status input (badge V) comes with compliance supervision
+  (WP7, #50): neither the contract nor the package has it yet.
 
 ## Build and test
 
 ```bash
 cargo test -p si-nodes hpc_supervisor            # the step function
 cargo test -p si-platform-host --test hpc_loss   # D1 scenarios with the HPC stub
-nros build host    # once the node is in system.launch.xml (see above)
+nros run autoware_safety_island_bringup:host_test_hpc_loss --expect "hpc_loss_script: PASS"   # with I7
 ```

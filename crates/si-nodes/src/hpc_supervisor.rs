@@ -467,6 +467,36 @@ mod tests {
         }
     }
 
+    /// The configuration `N2` runs with when a parameter is missing: the
+    /// window never ends.
+    #[test]
+    fn a_window_that_never_ends_never_offers_autonomous() {
+        let mut bench = Bench::with(HpcSupervisorConfig {
+            qualification_window: Duration::MAX,
+            ..CONFIG
+        });
+        bench.healthy(0, 5_000);
+        assert!(matches!(bench.node.state(), HpcState::Qualifying { .. }));
+        bench.silent(5_010, 5_100);
+        assert_eq!(bench.node.state(), HpcState::Lost);
+        assert!(bench.outputs.iter().all(|(_, o)| !o.availability.autonomous
+            && o.availability.stop
+            && o.availability.emergency_stop));
+    }
+
+    #[test]
+    fn the_step_that_declares_the_loss_withdraws_autonomous() {
+        let mut bench = Bench::available();
+        bench.silent(210, 300);
+        let first_without = bench
+            .outputs
+            .iter()
+            .find(|(at, o)| *at > ms(200) && !o.availability.autonomous)
+            .map(|(at, _)| *at);
+        assert_eq!(first_without, Some(ms(230)));
+        assert_eq!(bench.raised(FaultCode::HpcLivenessLost), vec![ms(230)]);
+    }
+
     #[test]
     fn qualifies_for_the_window_before_offering_autonomous() {
         let mut bench = Bench::new();

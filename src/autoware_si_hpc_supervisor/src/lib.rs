@@ -16,8 +16,8 @@
 //! nano-ros endpoints (README.md).
 //!
 //! The subscriptions keep the newest heartbeat and capability vector with
-//! their arrival times; the 100 Hz tick steps the logic and publishes the
-//! faults it raises as `FaultEvent`s to `N8`.
+//! their arrival times; the 100 Hz tick steps the logic and publishes, on every
+//! step, the availability for `I7` and, when it raises one, a fault to `N8`.
 
 #![no_std]
 
@@ -33,15 +33,17 @@ use nros_log::{Logger, log_error, log_info, log_warn};
 use si_hal::Instant;
 use si_nodes::StepNode;
 use si_nodes::hpc_supervisor::{
-    Arrival, HeartbeatSample, HpcState, HpcSupervisor, HpcSupervisorConfig, HpcSupervisorInput,
-    StreamBudget,
+    Arrival, Availability, HeartbeatSample, HpcState, HpcSupervisor, HpcSupervisorConfig,
+    HpcSupervisorInput, StreamBudget,
 };
+use tier4_system_msgs::msg::OperationModeAvailability;
 
 static LOGGER: Logger = Logger::new("si_hpc_supervisor");
 
 const HEARTBEAT_TOPIC: &str = "/si/verified/heartbeat";
 const CAPABILITY_TOPIC: &str = "/si/verified/capability";
 const FAULT_EVENT_TOPIC: &str = "/si/internal/fault_event";
+const AVAILABILITY_TOPIC: &str = "/system/operation_mode/availability";
 
 /// The P0 cycle, the rate of the `tick` path in the node's contract.
 const TICK_PERIOD_MS: u64 = 10;
@@ -121,6 +123,26 @@ fn arrival_now() -> Arrival {
     }
 }
 
+/// The message of the step function's availability. The stamp is ROS time, as
+/// Autoware stamps it: nano-ros measures the age of a subscription with a
+/// `max_age` (`I7`'s) against that clock.
+fn availability_msg(availability: &Availability) -> OperationModeAvailability {
+    let mut msg = OperationModeAvailability {
+        stop: availability.stop,
+        autonomous: availability.autonomous,
+        local: availability.local,
+        remote: availability.remote,
+        emergency_stop: availability.emergency_stop,
+        comfortable_stop: availability.comfortable_stop,
+        pull_over: availability.pull_over,
+        ..OperationModeAvailability::default()
+    };
+    let stamp = nros::Clock::ros_time().now();
+    msg.stamp.sec = stamp.sec;
+    msg.stamp.nanosec = stamp.nanosec;
+    msg
+}
+
 /// The component's state: the logic and the input of its next step.
 pub struct State {
     supervisor: Option<HpcSupervisor<STREAMS>>,
@@ -138,6 +160,15 @@ impl State {
         self.input = HpcSupervisorInput::default();
         if core::mem::discriminant(&before) != core::mem::discriminant(&output.state) {
             log_info!(&LOGGER, "HPC {}", state_name(output.state));
+        }
+        if ctx
+            .publish_to_topic::<OperationModeAvailability, 64>(
+                AVAILABILITY_TOPIC,
+                &availability_msg(&output.availability),
+            )
+            .is_err()
+        {
+            log_warn!(&LOGGER, "could not publish the availability");
         }
         for code in output.raised.codes() {
             let mut event = FaultEvent {
@@ -174,7 +205,7 @@ pub struct HpcSupervisorNode;
 
 impl Component for HpcSupervisorNode {
     const NAME: &'static str = "si_hpc_supervisor";
-    const ENTITY_BOUNDS: nros::EntityBounds = nros::EntityBounds::exact(1, 0, 0, 0, 0);
+    const ENTITY_BOUNDS: nros::EntityBounds = nros::EntityBounds::exact(2, 0, 0, 0, 0);
 
     fn register(ctx: &mut NodeContext<'_>) -> NodeResult<()> {
         nros_log::register_logger(&LOGGER);
@@ -195,9 +226,12 @@ impl Component for HpcSupervisorNode {
             CAPABILITY_TOPIC,
         )?;
         let fault_event = node.create_publisher_for_topic::<FaultEvent>(FAULT_EVENT_TOPIC)?;
+        let availability =
+            node.create_publisher_for_topic::<OperationModeAvailability>(AVAILABILITY_TOPIC)?;
         let _tick = node
             .create_timer_for_callback_name("tick", TimerDuration::from_millis(TICK_PERIOD_MS))?;
         node.callback_for_name("tick")
+            .publishes_entity(&availability)?
             .publishes_entity(&fault_event)?;
         if configured {
             log_info!(
