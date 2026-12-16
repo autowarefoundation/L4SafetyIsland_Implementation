@@ -29,6 +29,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   msg/IslandMode.msg
   msg/SensorValidity.msg
   msg/RecoveryVerdict.msg
+  msg/GptpSyncState.msg
+  msg/TimeBaseStatus.msg
   DEPENDENCIES
     builtin_interfaces
     geometry_msgs

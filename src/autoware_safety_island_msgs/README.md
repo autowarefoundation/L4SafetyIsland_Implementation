@@ -43,6 +43,8 @@ with colcon. Every string and sequence carries a bound (`string<=N`,
 | `IslandMode`                                 | `N3` -> `I2`, `I7`         |
 | `SensorValidity`                             | `N17` -> `N8`, `N16`       |
 | `RecoveryVerdict`                            | `N2` -> `N3`               |
+| `GptpSyncState`                              | gPTP stack -> `N12` (A2)   |
+| `TimeBaseStatus`                             | `N12` -> `N1` (A3)         |
 
 Rates, age limits and E2E profiles are listed here for reading; the node
 contract in `autoware_safety_island_bringup` states them for the checker.
