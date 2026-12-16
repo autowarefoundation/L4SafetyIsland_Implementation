@@ -25,6 +25,7 @@ again.
 | `HpcLossScript`        | `host_test_hpc_loss`         | `launch/test/hpc_loss.launch.xml`                 | `N2` si_hpc_supervisor and `I7` together (D1), the HPC scripted. Never seen: no `autonomous`; `I7` is quiet in the stop mode and calls OperateMrm on `N3`'s `EMERGENCY_STOP` and in the autonomous mode. Healthy: no call. Heartbeat stopped: the call follows `N2`'s verdict within the `hpc_loss` budget in P0 cycles; fault and verdict come in one cycle                                       |
 | `MrmHandlerScript`     | `host_test_mrm_handler`      | `launch/test/mrm_handler_service_path.launch.xml` | `I7` mrm_handler calls OperateMrm on `I6`'s service (stubbed here) when the availability drops `autonomous`, when it goes silent and when `N3`'s mode is `EMERGENCY_STOP`, and cancels when the availability recovers                                                                                                                                                                              |
 | `MrmServicePathScript` | `host_test_mrm_service_path` | `launch/test/mrm_service_path.launch.xml`         | The OperateMrm path from `I7` to `I6` end to end (design V1.0 section 9.3, the phase-1 exit criterion) on `N3`'s `EMERGENCY_STOP`; then `I6`'s command: the acceleration ramps at `target_jerk` to `a_emg` and holds it, the velocity follows, and the steering never moves away from its starting angle and relaxes no faster than `steering_relaxation_rate` (values from `I6`'s parameter file) |
+| `StopModeScript`       | `host_test_stop_mode`        | `launch/test/stop_mode.launch.xml`                | `I5` stop_mode_operator alone, `I16` scripted and no localization input: every stop command is a standstill at `stop_hold_acceleration` holding the vehicle's steering angle; gear stays `NONE` while moving and creeping, comes to `P` only after 1 s at standstill with the route unset or arrived, drops on a route set, on moving again and when the vehicle status stops for 1 s              |
 
 ## Running
 
@@ -33,4 +34,5 @@ source /opt/ros/humble/setup.bash
 nros run autoware_safety_island_bringup:host_test_hpc_loss --expect "hpc_loss_script: PASS"
 nros run autoware_safety_island_bringup:host_test_mrm_handler --expect "mrm_handler_script: PASS"
 nros run autoware_safety_island_bringup:host_test_mrm_service_path --expect "mrm_service_path_script: PASS"
+nros run autoware_safety_island_bringup:host_test_stop_mode --expect "stop_mode_script: PASS"
 ```

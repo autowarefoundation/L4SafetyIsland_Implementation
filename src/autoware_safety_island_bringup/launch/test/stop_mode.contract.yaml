@@ -1,0 +1,40 @@
+# The scripted inputs of stop_mode.launch.xml: I16's vehicle status and the
+# HPC's route state. I5 states its own endpoints in ../nodes/.
+
+rlm: v0.3.36
+version: 1
+
+nodes:
+  stop_mode_script:
+    params:
+      rate: { type: double }
+      stop_hold_acceleration: { type: double }
+      enable_auto_parking: { type: bool }
+    pub:
+      velocity_status: {}
+      steering_status: {}
+      route_state: {}
+    sub:
+      control_cmd: { sampled: true }
+      gear_cmd: { sampled: true }
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output: [velocity_status, steering_status, route_state]
+
+topics:
+  /vehicle/status/velocity_status:
+    type: autoware_vehicle_msgs/msg/VelocityReport
+    pub: [stop_mode_script/velocity_status]
+  /vehicle/status/steering_status:
+    type: autoware_vehicle_msgs/msg/SteeringReport
+    pub: [stop_mode_script/steering_status]
+  /planning/route_state:
+    type: autoware_planning_msgs/msg/RouteState
+    pub: [stop_mode_script/route_state]
+  /system/stop_mode/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    sub: [stop_mode_script/control_cmd]
+  /system/stop_mode/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    sub: [stop_mode_script/gear_cmd]

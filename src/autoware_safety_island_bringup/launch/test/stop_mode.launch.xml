@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of I5 (issue #4): the stop command and gear P only at
+       standstill, with I16's vehicle status scripted and no localization input.
+       The script reads I5's parameter file for the values it checks. -->
+  <include file="$(dirname)/../nodes/stop_mode_operator.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="stop_mode_script" name="stop_mode_script">
+    <param from="$(dirname)/../../../autoware_stop_mode_operator/config/stop_mode_operator.param.yaml"/>
+  </node>
+</launch>
