@@ -18,14 +18,13 @@
 #include "autoware_command_mode_decider/plugin.hpp"
 #include "autoware_command_mode_decider/status.hpp"
 
-#include <autoware_utils_rclcpp/polling_subscriber.hpp>
 #include <diagnostic_updater/diagnostic_updater.hpp>
-#include <pluginlib/class_loader.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include <autoware_adapi_v1_msgs/msg/mrm_state.hpp>
 #include <autoware_adapi_v1_msgs/msg/operation_mode_state.hpp>
-#include <autoware_internal_debug_msgs/msg/int32_multi_array_stamped.hpp>
+#include <autoware_safety_island_msgs/msg/fault_verdict.hpp>
+#include <autoware_safety_island_msgs/msg/island_mode.hpp>
 #include <autoware_system_msgs/srv/change_autoware_control.hpp>
 #include <autoware_system_msgs/srv/change_operation_mode.hpp>
 #include <autoware_vehicle_msgs/msg/control_mode_report.hpp>
@@ -34,7 +33,9 @@
 #include <tier4_system_msgs/msg/command_mode_status.hpp>
 #include <tier4_system_msgs/msg/mode_change_available.hpp>
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace autoware::command_mode_decider
@@ -43,7 +44,8 @@ namespace autoware::command_mode_decider
 using autoware_adapi_v1_msgs::msg::MrmState;
 using autoware_adapi_v1_msgs::msg::OperationModeState;
 using autoware_common_msgs::msg::ResponseStatus;
-using autoware_internal_debug_msgs::msg::Int32MultiArrayStamped;
+using autoware_safety_island_msgs::msg::FaultVerdict;
+using autoware_safety_island_msgs::msg::IslandMode;
 using autoware_system_msgs::srv::ChangeAutowareControl;
 using autoware_system_msgs::srv::ChangeOperationMode;
 using autoware_vehicle_msgs::msg::ControlModeReport;
@@ -68,14 +70,15 @@ private:
   void sync_command_mode();
   void publish_operation_mode_state();
   void publish_mrm_state();
-  void publish_decider_debug();
   void publish_autoware_control_request(bool autoware_control);
 
   void on_diagnostics(diagnostic_updater::DiagnosticStatusWrapper & status);
   void on_timer();
   void on_control_mode(const ControlModeReport & msg);
   void on_status(const CommandModeStatus & msg);
-  void on_availability(const CommandModeAvailability & msg);
+  void on_island_mode(const IslandMode & msg);
+  void on_fault_verdict(const FaultVerdict & msg);
+  void update_island_availability();
   void on_transition_available(const ModeChangeAvailable & msg);
   void on_change_operation_mode(
     ChangeOperationMode::Request::SharedPtr req, ChangeOperationMode::Response::SharedPtr res);
@@ -88,7 +91,8 @@ private:
   rclcpp::TimerBase::SharedPtr timer_;
   rclcpp::Publisher<CommandModeRequest>::SharedPtr pub_command_mode_request_;
   rclcpp::Subscription<CommandModeStatus>::SharedPtr sub_command_mode_status_;
-  rclcpp::Subscription<CommandModeAvailability>::SharedPtr sub_availability_;
+  rclcpp::Subscription<IslandMode>::SharedPtr sub_island_mode_;
+  rclcpp::Subscription<FaultVerdict>::SharedPtr sub_fault_verdict_;
   rclcpp::Subscription<ModeChangeAvailable>::SharedPtr sub_transition_available_;
   rclcpp::Subscription<ControlModeReport>::SharedPtr sub_control_mode_;
 
@@ -96,10 +100,8 @@ private:
   rclcpp::Service<ChangeOperationMode>::SharedPtr srv_operation_mode_;
   rclcpp::Publisher<OperationModeState>::SharedPtr pub_operation_mode_;
   rclcpp::Publisher<MrmState>::SharedPtr pub_mrm_state_;
-  rclcpp::Publisher<Int32MultiArrayStamped>::SharedPtr pub_debug_;
 
   diagnostic_updater::Updater diagnostics_;
-  pluginlib::ClassLoader<DeciderPlugin> loader_;
   std::shared_ptr<DeciderPlugin> plugin_;
 
   // parameters
@@ -111,6 +113,8 @@ private:
   CommandModeStatusTable command_mode_status_;
   RequestModeStatus system_request_;
   std::vector<uint16_t> request_modes_;
+  std::optional<IslandMode> island_mode_;
+  std::optional<FaultVerdict> fault_verdict_;
 
   bool curr_autoware_control_;
   bool curr_manual_control_;

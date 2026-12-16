@@ -12,8 +12,8 @@
 //  See the License for the specific language governing permissions and
 //  limitations under the License.
 
-#ifndef COMMAND_MODE_DECIDER_HPP_
-#define COMMAND_MODE_DECIDER_HPP_
+#ifndef PLUGINS__COMMAND_MODE_DECIDER_HPP_
+#define PLUGINS__COMMAND_MODE_DECIDER_HPP_
 
 #include <autoware_command_mode_decider/plugin.hpp>
 
@@ -44,4 +44,4 @@ private:
 
 }  // namespace autoware::command_mode_decider
 
-#endif  // COMMAND_MODE_DECIDER_HPP_
+#endif  // PLUGINS__COMMAND_MODE_DECIDER_HPP_

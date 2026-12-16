@@ -14,6 +14,9 @@
 
 #include "command_mode_decider_base.hpp"
 
+#include "autoware_command_mode_decider/island_availability.hpp"
+#include "plugins/command_mode_decider.hpp"
+
 #include <autoware_command_mode_types/modes.hpp>
 
 #include <memory>
@@ -34,18 +37,17 @@ std::string text(const std::vector<uint16_t> & modes)
 }
 
 CommandModeDeciderBase::CommandModeDeciderBase(const rclcpp::NodeOptions & options)
-: Node("command_mode_decider", options),
-  diagnostics_(this),
-  loader_("autoware_command_mode_decider", "autoware::command_mode_decider::DeciderPlugin")
+: Node("command_mode_decider", options), diagnostics_(this)
 {
   diagnostics_.setHardwareID("none");
   diagnostics_.add("ready", this, &CommandModeDeciderBase::on_diagnostics);
 
   const auto plugin_name = declare_parameter<std::string>("plugin_name");
-  if (!loader_.isClassAvailable(plugin_name)) {
+  // The island links its one decider statically: no plugin is loaded at runtime.
+  if (plugin_name != "autoware::command_mode_decider::CommandModeDecider") {
     throw std::invalid_argument("unknown plugin: " + plugin_name);
   }
-  plugin_ = loader_.createSharedInstance(plugin_name);
+  plugin_ = std::make_shared<CommandModeDecider>();
   plugin_->construct(this);
   plugin_->initialize();
 
@@ -93,9 +95,12 @@ CommandModeDeciderBase::CommandModeDeciderBase(const rclcpp::NodeOptions & optio
   sub_command_mode_status_ = create_subscription<CommandModeStatus>(
     "~/command_mode/status", rclcpp::QoS(50).transient_local(),
     std::bind(&CommandModeDeciderBase::on_status, this, std::placeholders::_1));
-  sub_availability_ = create_subscription<CommandModeAvailability>(
-    "~/command_mode/availability", rclcpp::QoS(1),
-    std::bind(&CommandModeDeciderBase::on_availability, this, std::placeholders::_1));
+  sub_island_mode_ = create_subscription<IslandMode>(
+    "~/island/mode", rclcpp::QoS(1),
+    std::bind(&CommandModeDeciderBase::on_island_mode, this, std::placeholders::_1));
+  sub_fault_verdict_ = create_subscription<FaultVerdict>(
+    "~/island/fault_verdict", rclcpp::QoS(1),
+    std::bind(&CommandModeDeciderBase::on_fault_verdict, this, std::placeholders::_1));
   sub_transition_available_ = create_subscription<ModeChangeAvailable>(
     "~/command_mode/transition/available", rclcpp::QoS(1),
     std::bind(&CommandModeDeciderBase::on_transition_available, this, std::placeholders::_1));
@@ -114,7 +119,6 @@ CommandModeDeciderBase::CommandModeDeciderBase(const rclcpp::NodeOptions & optio
     std::bind(&CommandModeDeciderBase::on_change_autoware_control, this, _1, _2));
 
   pub_mrm_state_ = create_publisher<MrmState>("~/mrm/state", rclcpp::QoS(1));
-  pub_debug_ = create_publisher<Int32MultiArrayStamped>("~/debug", rclcpp::QoS(1));
 
   const auto period = rclcpp::Rate(declare_parameter<double>("update_rate")).period();
   timer_ = rclcpp::create_timer(this, get_clock(), period, [this]() { on_timer(); });
@@ -243,11 +247,38 @@ void CommandModeDeciderBase::on_status(const CommandModeStatus & msg)
   update();
 }
 
-void CommandModeDeciderBase::on_availability(const CommandModeAvailability & msg)
+void CommandModeDeciderBase::on_island_mode(const IslandMode & msg)
 {
+  island_mode_ = msg;
+  update_island_availability();
+}
+
+void CommandModeDeciderBase::on_fault_verdict(const FaultVerdict & msg)
+{
+  fault_verdict_ = msg;
+  update_island_availability();
+}
+
+// The availability of each mode from the island's decision table, stamped
+// with the older of the two inputs, so that either going silent times it out.
+void CommandModeDeciderBase::update_island_availability()
+{
+  if (!island_mode_ || !fault_verdict_) {
+    return;
+  }
+  const rclcpp::Time mode_stamp(island_mode_->stamp);
+  const rclcpp::Time verdict_stamp(fault_verdict_->stamp);
+  const auto stamp = mode_stamp < verdict_stamp ? mode_stamp : verdict_stamp;
+
   bool is_changed = false;
-  for (const auto & item : msg.items) {
-    is_changed |= command_mode_status_.set(item, msg.stamp);
+  for (const auto & [mode, item] : command_mode_status_) {
+    if (mode == autoware::command_mode_types::modes::manual) {
+      continue;
+    }
+    AvailabilityMessage availability;
+    availability.mode = mode;
+    availability.available = island::available(mode, island_mode_->mode, fault_verdict_->severity);
+    is_changed |= command_mode_status_.set(availability, stamp);
   }
   if (!is_changed) {
     return;
@@ -279,7 +310,6 @@ void CommandModeDeciderBase::update()
   sync_command_mode();
   publish_operation_mode_state();
   publish_mrm_state();
-  publish_decider_debug();
 }
 
 void CommandModeDeciderBase::detect_operation_mode_timeout()
@@ -456,21 +486,6 @@ void CommandModeDeciderBase::publish_mrm_state()
   state.state = convert(status.mrm());
   state.behavior = plugin_->to_mrm_behavior(status.mode());
   pub_mrm_state_->publish(state);
-}
-
-void CommandModeDeciderBase::publish_decider_debug()
-{
-  Int32MultiArrayStamped msg;
-  msg.stamp = now();
-  msg.data.push_back(curr_mode_);
-  msg.data.push_back(curr_operation_mode_);
-  msg.data.push_back(last_mode_);
-  msg.data.push_back(system_request_.autoware_control);
-  msg.data.push_back(system_request_.operation_mode);
-  for (const auto mode : request_modes_) {
-    msg.data.push_back(mode);
-  }
-  pub_debug_->publish(msg);
 }
 
 void CommandModeDeciderBase::publish_autoware_control_request(bool autoware_control)

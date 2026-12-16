@@ -121,7 +121,3 @@ std::vector<uint16_t> CommandModeDecider::decide(
 }
 
 }  // namespace autoware::command_mode_decider
-
-#include <pluginlib/class_list_macros.hpp>
-PLUGINLIB_EXPORT_CLASS(
-  autoware::command_mode_decider::CommandModeDecider, autoware::command_mode_decider::DeciderPlugin)

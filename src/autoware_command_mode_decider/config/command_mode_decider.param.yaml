@@ -1,6 +1,8 @@
+# Parameters of command_mode_decider on the safety island; README.md,
+# "Parameters", says where they differ from Autoware's default.param.yaml.
 /**:
   ros__parameters:
-    update_rate: 10.0
+    update_rate: 100.0
     transition_timeout: 10.0
     request_timeout: 1.0
     plugin_name: autoware::command_mode_decider::CommandModeDecider

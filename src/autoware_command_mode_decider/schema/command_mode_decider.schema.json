@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Command Mode Decider",
+  "type": "object",
+  "definitions": {
+    "command_mode_decider": {
+      "type": "object",
+      "properties": {
+        "update_rate": {
+          "type": "number",
+          "description": "Timer callback frequency [Hz]. On the island the P0 cycle.",
+          "default": 100.0,
+          "exclusiveMinimum": 0.0
+        },
+        "transition_timeout": {
+          "type": "number",
+          "description": "Time after which a requested operation mode that has not completed is rolled back [s]",
+          "default": 10.0,
+          "exclusiveMinimum": 0.0
+        },
+        "request_timeout": {
+          "type": "number",
+          "description": "Time after which a command mode request that the switcher has not taken is sent again [s]",
+          "default": 1.0,
+          "exclusiveMinimum": 0.0
+        },
+        "plugin_name": {
+          "type": "string",
+          "description": "The decider. The island links one decider statically, so this is the only value.",
+          "enum": ["autoware::command_mode_decider::CommandModeDecider"],
+          "default": "autoware::command_mode_decider::CommandModeDecider"
+        },
+        "command_modes": {
+          "type": "array",
+          "description": "The command modes the decider manages (autoware_command_mode_types/modes.hpp)",
+          "items": { "type": "integer", "minimum": 10, "maximum": 65535 },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "initial_operation_mode": {
+          "type": "integer",
+          "description": "Operation mode requested at start (autoware_command_mode_types/modes.hpp); not manual",
+          "default": 1001
+        },
+        "initial_autoware_control": {
+          "type": "boolean",
+          "description": "Autoware control requested at start",
+          "default": true
+        }
+      },
+      "required": [
+        "update_rate",
+        "transition_timeout",
+        "request_timeout",
+        "plugin_name",
+        "command_modes",
+        "initial_operation_mode",
+        "initial_autoware_control"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/command_mode_decider"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}
