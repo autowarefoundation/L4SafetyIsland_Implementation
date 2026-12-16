@@ -9,7 +9,9 @@ simulated time; a ported node is Autoware's C++ on nano-ros and has no step
 function, so its test runs the node in a host image instead. A component of
 this package scripts the node's inputs, stubs the nodes not built yet (the
 feedback edges of docs/PLAN-S32Z2.md section 2.1), checks the reactions and
-prints one `PASS` or `FAIL` line, which `nros run --expect` grades.
+prints one `PASS` or `FAIL` line, which `nros run --expect` grades. An island node
+(`N*`) whose step function the harness already tests runs here alone to
+test its nano-ros binding (`TimeQualityScript`).
 
 A host run measures no timing (docs/testing.md); a reaction bound here only
 turns a missing reaction into a `FAIL` instead of a hang. The step times the
@@ -28,6 +30,7 @@ again.
 | `MrmHandlerScript`          | `host_test_mrm_handler`           | `launch/test/mrm_handler_service_path.launch.xml` | `I7` mrm_handler calls OperateMrm on `I6`'s service (stubbed here) when the availability drops `autonomous`, when it goes silent and when `N3`'s mode is `EMERGENCY_STOP`, and cancels when the availability recovers                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `MrmServicePathScript`      | `host_test_mrm_service_path`      | `launch/test/mrm_service_path.launch.xml`         | The OperateMrm path from `I7` to `I6` end to end (design V1.0 section 9.3, the phase-1 exit criterion) on `N3`'s `EMERGENCY_STOP`; then `I6`'s command: the acceleration ramps at `target_jerk` to `a_emg` and holds it, the velocity follows, and the steering never moves away from its starting angle and relaxes no faster than `steering_relaxation_rate` (values from `I6`'s parameter file)                                                                                                                                                                                                                                  |
 | `StopModeScript`            | `host_test_stop_mode`             | `launch/test/stop_mode.launch.xml`                | `I5` stop_mode_operator alone, `I16` scripted and no localization input: every stop command is a standstill at `stop_hold_acceleration` holding the vehicle's steering angle; gear stays `NONE` while moving and creeping, comes to `P` only after 1 s at standstill with the route unset or arrived, drops on a route set, on moving again and when the vehicle status stops for 1 s                                                                                                                                                                                                                                               |
+| `TimeQualityScript`         | `host_test_time_quality`          | `launch/test/time_quality.launch.xml`             | `N12` si_time_quality_monitor alone, the gPTP stack (A2) scripted with offsets from `N12`'s parameter file. Invalid without reports at boot, with no fault; valid on lock at the bound; invalid on an offset beyond it, on a lost sync and on silence, each with `TIME_BASE_INVALID`; valid again on relock                                                                                                                                                                                                                                                                                                                         |
 
 ## Running
 
@@ -38,5 +41,5 @@ nros run autoware_safety_island_bringup:host_test_command_mode_switcher --expect
 nros run autoware_safety_island_bringup:host_test_hpc_loss --expect "hpc_loss_script: PASS"
 nros run autoware_safety_island_bringup:host_test_mrm_handler --expect "mrm_handler_script: PASS"
 nros run autoware_safety_island_bringup:host_test_mrm_service_path --expect "mrm_service_path_script: PASS"
-nros run autoware_safety_island_bringup:host_test_stop_mode --expect "stop_mode_script: PASS"
+nros run autoware_safety_island_bringup:host_test_time_quality --expect "time_quality_script: PASS"
 ```

@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of N12 (issue #24): the script plays the platform's gPTP stack
+       (A2) and checks the time-base status for N1 (A3). It reads N12's
+       parameter file for the bound it scripts the offsets against. -->
+  <include file="$(dirname)/../nodes/si_time_quality_monitor.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="time_quality_script" name="time_quality_script">
+    <param from="$(dirname)/../../config/least_cost/si_time_quality_monitor.param.yaml"/>
+  </node>
+</launch>
