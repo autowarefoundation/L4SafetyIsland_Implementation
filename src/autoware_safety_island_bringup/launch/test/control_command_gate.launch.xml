@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of I1 alone (issue #9): the script plays I3, the connected command
+       sources and the vehicle state, and reads I1's parameter file for the values it
+       checks the output against. -->
+  <include file="$(dirname)/../nodes/control_command_gate.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="control_command_gate_script" name="control_command_gate_script">
+    <param from="$(dirname)/../../../autoware_control_command_gate/config/control_command_gate.param.yaml"/>
+  </node>
+</launch>

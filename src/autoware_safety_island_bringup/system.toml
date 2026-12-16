@@ -66,6 +66,16 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::MrmServicePathScript"
 name = "mrm_service_path_script"
 
+[[component]]
+pkg = "autoware_control_command_gate"
+class = "autoware::control_command_gate::ControlCmdGate"
+name = "control_command_gate"
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::ControlCommandGateScript"
+name = "control_command_gate_script"
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"
@@ -89,6 +99,10 @@ out = "mrm_service_path_model.yaml"
 launch = "test/hpc_loss.launch.xml"
 out = "hpc_loss_model.yaml"
 
+[[model]]
+launch = "test/control_command_gate.launch.xml"
+out = "control_command_gate_model.yaml"
+
 # Host, Linux process: software in the loop, both branches.
 [image.host]
 board = "linux"
@@ -110,6 +124,17 @@ launch = "test/mrm_service_path.launch.xml"
 [image.host_test_hpc_loss]
 board = "linux"
 launch = "test/hpc_loss.launch.xml"
+
+[image.host_test_control_command_gate]
+board = "linux"
+launch = "test/control_command_gate.launch.xml"
+
+# I1's source table (`inputs`, `inputs_names.<id>`) and its filter tables are
+# array and string parameters.
+[image.host_test_control_command_gate.knobs.params]
+max_string_value_bytes = 32
+max_array_len = 8
+service_inbox_bytes = 4676
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]
