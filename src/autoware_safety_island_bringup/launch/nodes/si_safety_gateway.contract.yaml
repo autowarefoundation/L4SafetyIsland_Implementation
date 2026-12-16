@@ -203,8 +203,7 @@ topics:
     type: autoware_perception_msgs/msg/PredictedObjects
     pub: [si_safety_gateway/verified_objects]
   /si/internal/time_base:
-    # PROVISIONAL type: A3 has no message in autoware_safety_island_msgs yet.
-    type: std_msgs/msg/Bool
+    type: autoware_safety_island_msgs/msg/TimeBaseStatus
     sub: [si_safety_gateway/time_base]
   /si/internal/island_state:
     type: autoware_safety_island_msgs/msg/IslandState

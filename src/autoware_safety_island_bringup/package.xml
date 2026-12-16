@@ -16,6 +16,7 @@
   <exec_depend>autoware_si_placeholder_cpp</exec_depend>
   <exec_depend>autoware_si_placeholder_rust</exec_depend>
   <exec_depend>autoware_si_state_machine</exec_depend>
+  <exec_depend>autoware_si_time_quality_monitor</exec_depend>
   <exec_depend>autoware_stop_mode_operator</exec_depend>
 
   <test_depend>autoware_safety_island_test_harness</test_depend>
