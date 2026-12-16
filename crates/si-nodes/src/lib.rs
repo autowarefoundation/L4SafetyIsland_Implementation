@@ -24,6 +24,7 @@
 pub mod fault_manager;
 pub mod hpc_supervisor;
 pub mod state_machine;
+pub mod time_quality_monitor;
 
 use si_hal::Instant;
 

@@ -15,6 +15,9 @@ Node logic of the new island nodes (`N*`) as pure step functions.
 - `state_machine`: `N3` `si_state_machine`, the island safety state machine
   over `si_core::island_mode`
   ([src/autoware_si_state_machine](../../src/autoware_si_state_machine/README.md)).
+- `time_quality_monitor`: `N12` `si_time_quality_monitor`, time-base
+  validity from the gPTP sync state
+  ([src/autoware_si_time_quality_monitor](../../src/autoware_si_time_quality_monitor/README.md)).
 
 ## Design notes
 
