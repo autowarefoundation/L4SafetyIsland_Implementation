@@ -59,3 +59,11 @@ The following table lists the source IDs defined by this package. To add a new I
 | 13  | local          | operation mode local                         |
 | 14  | remote         | operation mode remote                        |
 | 21  | emergency_stop | MRM emergency stop                           |
+
+## On the safety island
+
+This is Autoware's `command_mode_types` from autoware_universe 0.53.2
+(Autoware 2.1.0), `I4` of the safety island: the mode and source IDs that
+`I1`-`I3` and the HPC share (design V1.0 section 4.1). The headers are
+Autoware's, unchanged; `CMakeLists.txt` uses `ament_cmake_auto` instead of
+`autoware_cmake`, which the workspace does not have.
