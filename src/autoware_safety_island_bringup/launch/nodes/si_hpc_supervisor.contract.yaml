@@ -26,9 +26,9 @@ nodes:
           on: [omission]
           reaction: declare_hpc_lost
           within: 30ms
+      # The vehicle status (badge V) comes back with compliance supervision
+      # (WP7, #50), with the code that reads it.
       capability: { sampled: true }
-      # Badge V, for compliance supervision (WP7).
-      velocity_status: { sampled: true }
     pub:
       availability: {}
       fault_event: { aperiodic: true }
@@ -55,6 +55,3 @@ topics:
   /system/operation_mode/availability:
     type: tier4_system_msgs/msg/OperationModeAvailability
     pub: [si_hpc_supervisor/availability]
-  /vehicle/status/velocity_status:
-    type: autoware_vehicle_msgs/msg/VelocityReport
-    sub: [si_hpc_supervisor/velocity_status]

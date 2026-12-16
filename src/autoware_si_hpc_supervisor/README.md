@@ -90,10 +90,9 @@ offers `autonomous` and logs an error.
 ## Assumptions / Known limits
 
 - **Not in the images' node set yet.** The contract declares the
-  `availability` publisher and the `velocity_status` subscription, which the
-  package does not create yet (below), so the cross images' entity census
-  refuses both. The include in `system.launch.xml` and the `system.toml` row
-  land with those endpoints.
+  `availability` publisher, which the package does not create yet (below), so
+  the cross images' entity census refuses it. The include in
+  `system.launch.xml` and the `system.toml` row land with that endpoint.
 - **The availability is not published yet.** The step function computes the
   value every cycle and the harness tests check it; the package does not
   create the `OperationModeAvailability` publisher yet (`tier4_system_msgs`
@@ -108,8 +107,8 @@ offers `autonomous` and logs an error.
 - The heartbeat's `self_test` and the capability vector's content are not
   evaluated; compliance supervision (WP7, #50) and the recovery verdict to
   `N3` (D2, WP9) extend the same state evaluation.
-- The vehicle status input of the contract (badge V) is for WP7 and is not
-  subscribed yet.
+- The vehicle status input (badge V) comes with compliance supervision
+  (WP7, #50): neither the contract nor the package has it yet.
 
 ## Build and test
 
