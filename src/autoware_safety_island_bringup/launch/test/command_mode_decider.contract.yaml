@@ -1,0 +1,50 @@
+# The scripted inputs and the I3 stub of command_mode_decider.launch.xml.
+# command_mode_decider's own endpoints are in
+# ../nodes/command_mode_decider.contract.yaml.
+
+rlm: v0.3.36
+version: 1
+
+nodes:
+  command_mode_decider_script:
+    params: {}
+    pub:
+      island_mode: {}
+      fault_verdict: {}
+      control_mode: {}
+      transition_available: {}
+      command_mode_status: {}
+    sub:
+      command_mode: { sampled: true }
+    cli:
+      change_operation_mode: { call: async }
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output:
+          [island_mode, fault_verdict, control_mode, transition_available, command_mode_status]
+
+topics:
+  /si/internal/island_mode:
+    type: autoware_safety_island_msgs/msg/IslandMode
+    pub: [command_mode_decider_script/island_mode]
+  /si/internal/fault_verdict:
+    type: autoware_safety_island_msgs/msg/FaultVerdict
+    pub: [command_mode_decider_script/fault_verdict]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    pub: [command_mode_decider_script/control_mode]
+  /system/command_mode/transition/available:
+    type: tier4_system_msgs/msg/ModeChangeAvailable
+    pub: [command_mode_decider_script/transition_available]
+  /si/internal/command_mode_status:
+    type: tier4_system_msgs/msg/CommandModeStatus
+    pub: [command_mode_decider_script/command_mode_status]
+  /si/internal/command_mode:
+    type: tier4_system_msgs/msg/CommandModeRequest
+    sub: [command_mode_decider_script/command_mode]
+
+services:
+  /system/operation_mode/change_operation_mode:
+    type: autoware_system_msgs/srv/ChangeOperationMode
+    client: [command_mode_decider_script/change_operation_mode]

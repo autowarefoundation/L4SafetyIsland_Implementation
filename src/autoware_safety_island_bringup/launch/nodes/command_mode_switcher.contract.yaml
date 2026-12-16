@@ -1,5 +1,6 @@
 # I3 command_mode_switcher (Autoware, C++ port, static configuration):
-# partition P0 (design V1.0 sections 4.3, 9.1). Source selection to I1 (D21).
+# partition P0 (design V1.0 sections 4.3, 9.1). Source selection to I1 (D21);
+# the command mode status back to I2.
 
 rlm: v0.3.36
 version: 1
@@ -10,18 +11,21 @@ nodes:
       command_mode: {}
     pub:
       command_source: {}
+      command_mode_status: {}
     paths:
       switch:
         trigger: { input: [command_mode] }
-        output: [command_source]
+        output: [command_source, command_mode_status]
         max_latency: 4ms
 
 topics:
   /si/internal/command_mode:
-    # PROVISIONAL type: the I4 command-mode types come with the I2 port.
-    type: tier4_system_msgs/msg/CommandModeStatus
+    type: tier4_system_msgs/msg/CommandModeRequest
     sub: [command_mode_switcher/command_mode]
+  /si/internal/command_mode_status:
+    type: tier4_system_msgs/msg/CommandModeStatus
+    pub: [command_mode_switcher/command_mode_status]
   /si/internal/command_source:
-    # PROVISIONAL type: as above.
+    # PROVISIONAL type: comes with the I3 port.
     type: tier4_system_msgs/msg/CommandSourceStatus
     pub: [command_mode_switcher/command_source]

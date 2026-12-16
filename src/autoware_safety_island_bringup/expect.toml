@@ -46,3 +46,6 @@ expect = ["hpc_loss_script: PASS"]
 
 [image.host_test_stop_mode]
 expect = ["stop_mode_script: PASS"]
+
+[image.host_test_command_mode_decider]
+expect = ["command_mode_decider_script: PASS"]

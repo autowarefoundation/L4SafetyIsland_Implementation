@@ -1,21 +1,56 @@
-# I2 command_mode_decider (Autoware, C++ port, plugins replaced by a static
-# table): partition P0 (design V1.0 sections 4.3, 9.1).
+# I2 command_mode_decider (Autoware autoware_universe 0.53.2, C++ port, the
+# plugin replaced by a static decision table): partition P0 (design V1.0
+# sections 4.1, 9.1, 10.4). N3's island mode (D15) and N8's fault verdict
+# (D14) select the admitted command modes; the decided mode goes to I3 (D20),
+# whose status comes back. I8's reject (D19) comes with WP7.
+#
+# Every endpoint and parameter the node creates is declared: nano-ros sizes
+# the image's pools and parameter store from this file.
+#
+# decide runs on arrival of either input: the port updates the availability
+# and decides at once; the tick decides on the timeouts.
 
 rlm: v0.3.36
 version: 1
 
 nodes:
   command_mode_decider:
+    # autoware_command_mode_decider's schema states them; its config/ sets
+    # them.
+    params:
+      update_rate: { type: double }
+      transition_timeout: { type: double }
+      request_timeout: { type: double }
+      plugin_name: { type: string }
+      command_modes: { type: integer_array }
+      initial_operation_mode: { type: integer }
+      initial_autoware_control: { type: bool }
     sub:
       island_mode: {}
-      fault_verdict: { sampled: true }
+      fault_verdict: {}
+      command_mode_status: { sampled: true }
+      transition_available: { sampled: true }
+      control_mode: { sampled: true }
+    srv:
+      change_operation_mode: {}
+      change_autoware_control: {}
     pub:
       command_mode: {}
+      operation_mode_state: {}
+      mrm_state: {}
+      diagnostics: {}
     paths:
       decide:
-        trigger: { input: [island_mode] }
+        trigger: { input: [island_mode, fault_verdict] }
         output: [command_mode]
         max_latency: 4ms
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output: [command_mode, operation_mode_state, mrm_state]
+      report:
+        # diagnostic_updater's own period, 1 s.
+        trigger: { timer: { rate: 1Hz } }
+        output: [diagnostics]
 
 topics:
   /si/internal/fault_verdict:
@@ -25,6 +60,44 @@ topics:
     type: autoware_safety_island_msgs/msg/IslandMode
     sub: [command_mode_decider/island_mode]
   /si/internal/command_mode:
-    # PROVISIONAL type: the I4 command-mode types come with the I2 port.
-    type: tier4_system_msgs/msg/CommandModeStatus
+    type: tier4_system_msgs/msg/CommandModeRequest
     pub: [command_mode_decider/command_mode]
+  /si/internal/command_mode_status:
+    type: tier4_system_msgs/msg/CommandModeStatus
+    sub: [command_mode_decider/command_mode_status]
+  # PROVISIONAL: the HPC's transition availability, which no island node
+  # forwards yet.
+  /system/command_mode/transition/available:
+    type: tier4_system_msgs/msg/ModeChangeAvailable
+    external: pub
+    sub: [command_mode_decider/transition_available]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    sub: [command_mode_decider/control_mode]
+  /system/operation_mode/state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    external: sub
+    pub: [command_mode_decider/operation_mode_state]
+  # I7 publishes the island's MrmState toward the HPC (badge H); this one is
+  # the decider's own view.
+  /si/internal/command_mode_mrm_state:
+    type: autoware_adapi_v1_msgs/msg/MrmState
+    external: sub
+    pub: [command_mode_decider/mrm_state]
+  # diagnostic_updater's "ready" status; no island node reads it yet.
+  /diagnostics:
+    type: diagnostic_msgs/msg/DiagnosticArray
+    external: sub
+    pub: [command_mode_decider/diagnostics]
+
+services:
+  # PROVISIONAL: the HPC's AD API requests, which no island node forwards
+  # yet.
+  /system/operation_mode/change_operation_mode:
+    type: autoware_system_msgs/srv/ChangeOperationMode
+    external: client
+    server: [command_mode_decider/change_operation_mode]
+  /system/operation_mode/change_autoware_control:
+    type: autoware_system_msgs/srv/ChangeAutowareControl
+    external: client
+    server: [command_mode_decider/change_autoware_control]
