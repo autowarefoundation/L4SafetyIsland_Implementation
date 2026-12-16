@@ -20,17 +20,12 @@ nodes:
     srv:
       operate_emergency_stop: {}
     paths:
+      availability_tick:
+        trigger: { timer: { rate: 500Hz } }
+        output: [availability]
       tick:
         trigger: { timer: { rate: 100Hz } }
-        output:
-          [
-            availability,
-            island_mode,
-            odometry,
-            control_mode,
-            operation_mode_state,
-            emergency_stop_status,
-          ]
+        output: [island_mode, odometry, control_mode, operation_mode_state, emergency_stop_status]
 
 topics:
   /system/operation_mode/availability:

@@ -14,6 +14,7 @@
 
 #include "autoware/safety_island_test_harness/mrm_handler_script.hpp"
 
+#include <chrono>
 #include <cstdio>
 #include <functional>
 
@@ -27,6 +28,9 @@ namespace
 constexpr double kStartupTimeout = 10.0;
 constexpr double kReactionTimeout = 1.0;
 constexpr double kSettle = 0.2;
+// Faster than the deployment publishes it, so that a short stall of a loaded
+// host does not age the availability past I7's limit.
+constexpr std::chrono::milliseconds kAvailabilityPeriod{2};
 }  // namespace
 
 using autoware_adapi_v1_msgs::msg::MrmState;
@@ -61,6 +65,8 @@ MrmHandlerScript::MrmHandlerScript(rclcpp::NodeHandle handle)
     "/system/mrm/emergency_stop/operate", std::bind(&MrmHandlerScript::onOperate, this, _1, _2));
   timer_ =
     create_wall_timer(std::chrono::milliseconds(10), std::bind(&MrmHandlerScript::onTick, this));
+  timer_availability_ =
+    create_wall_timer(kAvailabilityPeriod, std::bind(&MrmHandlerScript::publishAvailability, this));
 
   step_start_ = now();
   std::printf("mrm_handler_script: started\n");
@@ -90,21 +96,25 @@ void MrmHandlerScript::onOperate(
     static_cast<unsigned>(operate_calls_));
 }
 
+void MrmHandlerScript::publishAvailability()
+{
+  if (finished_ || availability_silent_) {
+    return;
+  }
+  OperationModeAvailability availability;
+  availability.stamp = now();
+  availability.stop = true;
+  availability.autonomous = autonomous_available_;
+  availability.local = true;
+  availability.remote = true;
+  availability.emergency_stop = true;
+  availability.comfortable_stop = false;
+  availability.pull_over = false;
+  pub_availability_->publish(availability);
+}
+
 void MrmHandlerScript::publishInputs(const rclcpp::Time & now)
 {
-  if (!availability_silent_) {
-    OperationModeAvailability availability;
-    availability.stamp = now;
-    availability.stop = true;
-    availability.autonomous = autonomous_available_;
-    availability.local = true;
-    availability.remote = true;
-    availability.emergency_stop = true;
-    availability.comfortable_stop = false;
-    availability.pull_over = false;
-    pub_availability_->publish(availability);
-  }
-
   IslandMode island_mode;
   island_mode.stamp = now;
   island_mode.mode = island_mode_;
