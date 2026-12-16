@@ -9,7 +9,6 @@ version: 1
 nodes:
   control_command_gate:
     sub:
-      command_source: {}
       emergency_control_cmd: {}
       stop_control_cmd: { sampled: true }
       nominal_control_cmd: { sampled: true }
@@ -18,15 +17,29 @@ nodes:
       hpc_gear_cmd: { sampled: true }
       hpc_turn_indicators_cmd: { sampled: true }
       hpc_hazard_lights_cmd: { sampled: true }
+    # I3 selects the source through Autoware's SelectCommandSource (D21) and
+    # reads the source and filter status, as in the I1 port (#134).
+    srv:
+      source_select: {}
     pub:
       control_cmd: {}
       gear_cmd: {}
       turn_indicators_cmd: {}
       hazard_lights_cmd: {}
+      source_status: {}
+      filter_status: {}
     paths:
       select:
-        trigger: { input: [command_source, emergency_control_cmd] }
-        output: [control_cmd, gear_cmd, turn_indicators_cmd, hazard_lights_cmd]
+        trigger: { input: [source_select, emergency_control_cmd] }
+        output:
+          [
+            control_cmd,
+            gear_cmd,
+            turn_indicators_cmd,
+            hazard_lights_cmd,
+            source_status,
+            filter_status,
+          ]
         # Command stage, first P0 cycle (see ../safety_floor.contract.yaml).
         max_latency: 10ms
 
@@ -40,10 +53,6 @@ topics:
   /si/verified/hazard_lights_cmd:
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
     sub: [control_command_gate/hpc_hazard_lights_cmd]
-  /si/internal/command_source:
-    # PROVISIONAL type: the I4 command-mode types come with the I2 port.
-    type: tier4_system_msgs/msg/CommandSourceStatus
-    sub: [control_command_gate/command_source]
   /system/emergency/control_cmd:
     type: autoware_control_msgs/msg/Control
     sub: [control_command_gate/emergency_control_cmd]
@@ -73,3 +82,14 @@ topics:
   /si/command/hazard_lights_cmd:
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
     pub: [control_command_gate/hazard_lights_cmd]
+  /si/internal/command_source/status:
+    type: tier4_system_msgs/msg/CommandSourceStatus
+    pub: [control_command_gate/source_status]
+  /si/internal/command_filter/status:
+    type: tier4_system_msgs/msg/CommandFilterStatus
+    pub: [control_command_gate/filter_status]
+
+services:
+  /si/internal/command_source/select:
+    type: tier4_system_msgs/srv/SelectCommandSource
+    server: [control_command_gate/source_select]
