@@ -66,6 +66,16 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::MrmServicePathScript"
 name = "mrm_service_path_script"
 
+[[component]]
+pkg = "autoware_stop_mode_operator"
+class = "autoware::stop_mode_operator::StopModeOperator"
+name = "stop_mode_operator"
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::StopModeScript"
+name = "stop_mode_script"
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"
@@ -89,6 +99,10 @@ out = "mrm_service_path_model.yaml"
 launch = "test/hpc_loss.launch.xml"
 out = "hpc_loss_model.yaml"
 
+[[model]]
+launch = "test/stop_mode.launch.xml"
+out = "stop_mode_model.yaml"
+
 # Host, Linux process: software in the loop, both branches.
 [image.host]
 board = "linux"
@@ -110,6 +124,10 @@ launch = "test/mrm_service_path.launch.xml"
 [image.host_test_hpc_loss]
 board = "linux"
 launch = "test/hpc_loss.launch.xml"
+
+[image.host_test_stop_mode]
+board = "linux"
+launch = "test/stop_mode.launch.xml"
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]

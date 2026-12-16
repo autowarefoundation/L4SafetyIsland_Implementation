@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Stop Mode Operator",
+  "type": "object",
+  "definitions": {
+    "stop_mode_operator": {
+      "type": "object",
+      "properties": {
+        "rate": {
+          "type": "number",
+          "description": "Rate of the stop, gear, turn indicator and hazard light commands [Hz]",
+          "default": 100.0,
+          "exclusiveMinimum": 0.0
+        },
+        "stop_hold_acceleration": {
+          "type": "number",
+          "description": "Acceleration of the stop command [m/s^2]",
+          "default": -1.5
+        },
+        "enable_auto_parking": {
+          "type": "boolean",
+          "description": "Shift to parking when the route is unset or arrived and the vehicle has stood still for 1 s",
+          "default": true
+        }
+      },
+      "required": ["rate", "stop_hold_acceleration", "enable_auto_parking"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/stop_mode_operator"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}

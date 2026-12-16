@@ -1,0 +1,7 @@
+# Parameters of stop_mode_operator on the safety island; README.md,
+# "Parameters", says where they differ from Autoware's file and why.
+/**:
+  ros__parameters:
+    rate: 100.0
+    stop_hold_acceleration: -1.5
+    enable_auto_parking: true
