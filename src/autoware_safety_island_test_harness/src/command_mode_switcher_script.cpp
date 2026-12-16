@@ -477,7 +477,10 @@ void CommandModeSwitcherScript::onTick()
           phase_ = 1;
         }
       } else {
-        if (control_mode_requests_ > 0) {
+        // I2 sends the autoware control once; I3 has taken it when it
+        // reports the stop mode requested.
+        const auto * stop = item(modes::stop);
+        if (stop != nullptr && stop->request) {
           vehicle_ = CommandModeRequest::NONE;
         }
         if (control_mode_requests_ > 0 && complete(modes::stop)) {
