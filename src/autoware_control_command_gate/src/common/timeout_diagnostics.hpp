@@ -18,6 +18,7 @@
 #include <diagnostic_updater/diagnostic_status_wrapper.hpp>
 #include <diagnostic_updater/diagnostic_updater.hpp>
 
+#include <optional>  // nano-ros gap: rclcpp.hpp does not bring it in
 #include <string>
 
 namespace autoware::control_command_gate

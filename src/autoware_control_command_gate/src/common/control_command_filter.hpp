@@ -15,7 +15,6 @@
 #ifndef COMMON__CONTROL_COMMAND_FILTER_HPP_
 #define COMMON__CONTROL_COMMAND_FILTER_HPP_
 
-#include <autoware_vehicle_cmd_gate/msg/is_filter_activated.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include <autoware_control_msgs/msg/control.hpp>
@@ -26,8 +25,20 @@
 namespace autoware::control_command_gate
 {
 using autoware_control_msgs::msg::Control;
-using autoware_vehicle_cmd_gate::msg::IsFilterActivated;
 using LimitArray = std::vector<double>;
+
+// Island: the filter's activation flags, which Autoware returns as
+// autoware_vehicle_cmd_gate's IsFilterActivated message. The gate never
+// publishes them, and the legacy gate (I18) is not on the island (README.md).
+struct IsFilterActivated
+{
+  bool is_activated;
+  bool is_activated_on_steering;
+  bool is_activated_on_steering_rate;
+  bool is_activated_on_speed;
+  bool is_activated_on_acceleration;
+  bool is_activated_on_jerk;
+};
 
 struct VehicleCmdFilterParam
 {

@@ -21,6 +21,8 @@
 
 #include <rclcpp/rclcpp.hpp>
 
+#include <optional>  // nano-ros gap: rclcpp.hpp does not bring it in
+
 namespace autoware::control_command_gate
 {
 
