@@ -11,6 +11,7 @@
 
   <depend>autoware_safety_island_msgs</depend>
   <depend>nros</depend>
+  <depend>tier4_system_msgs</depend>
 
   <export>
     <build_type>nros_cargo</build_type>

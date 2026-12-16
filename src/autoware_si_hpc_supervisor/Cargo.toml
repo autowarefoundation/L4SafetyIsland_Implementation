@@ -22,3 +22,4 @@ nros-log = { version = "*", default-features = false }
 si-hal = { path = "../../crates/si-hal" }
 si-nodes = { path = "../../crates/si-nodes" }
 autoware_safety_island_msgs = { path = "../../generated/autoware_safety_island_msgs", default-features = false }  # nros-managed
+tier4_system_msgs = { path = "../../generated/tier4_system_msgs", default-features = false }  # nros-managed
