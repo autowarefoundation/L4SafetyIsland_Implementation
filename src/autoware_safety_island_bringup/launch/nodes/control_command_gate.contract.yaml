@@ -1,25 +1,114 @@
-# I1 control_command_gate (Autoware, C++ port): partition P0 (design V1.0
-# sections 4.1, 9.1, 10.4). The arbiter: the one publisher of the command to
-# I16 (F3), echoed toward the HPC (section 8.2) and to N9 (F6).
-# WP3 connects I3 (D21), I6 (E8), I7 (E9), I5 (E10), I9 (E1) and N1 (E3).
+# I1 control_command_gate (Autoware autoware_universe 0.53.2, C++ port):
+# partition P0 (design V1.0 sections 4.1, 9.1, 10.4). The arbiter: the one
+# publisher of the command to I16 (F3) and N9 (F6), echoed toward the HPC by
+# N1 (section 8.2). I3 selects the source (D21); the gate forwards the
+# selected source's commands through its filter and falls to its built-in
+# stop when the selected source times out.
+#
+# Every source of section 10.4 is declared now (docs/PLAN-S32Z2.md section
+# 2.3): connected in WP3 are stop (I5, E10), main (I9, E1; the HPC's gear,
+# turn and hazard commands through N1, E3) and emergency_stop (I6, E8; I7,
+# E9). local, remote and fallback are reserved: no node publishes them yet,
+# so they are timed out and the gate refuses to select them.
+#
+# Every endpoint and parameter the node creates is declared: nano-ros sizes
+# the image's pools and parameter store from this file.
 
 rlm: v0.3.51
 
 nodes:
   control_command_gate:
+    # autoware_control_command_gate's schema states them; its config/ sets
+    # them.
+    params:
+      inputs: { type: integer_array }
+      inputs_names.11: { type: string }
+      inputs_names.12: { type: string }
+      inputs_names.13: { type: string }
+      inputs_names.14: { type: string }
+      inputs_names.21: { type: string }
+      inputs_names.22: { type: string }
+      rate: { type: double }
+      builtin_emergency_acceleration: { type: double }
+      diag_timeout_warn_duration: { type: double }
+      diag_timeout_error_duration: { type: double }
+      diagnostic_updater.period: { type: double }
+      diagnostic_updater.use_fqn: { type: bool }
+      stop_check_duration: { type: double }
+      enable_command_limit_filter: { type: bool }
+      wheel_base: { type: double }
+      nominal_filter.vel_lim: { type: double }
+      nominal_filter.reference_speed_points: { type: double_array }
+      nominal_filter.steer_cmd_lim: { type: double_array }
+      nominal_filter.steer_rate_lim_for_steer_cmd: { type: double_array }
+      nominal_filter.lon_acc_lim_for_lon_vel: { type: double_array }
+      nominal_filter.lon_jerk_lim_for_lon_acc: { type: double_array }
+      nominal_filter.lat_acc_lim_for_steer_cmd: { type: double_array }
+      nominal_filter.lat_jerk_lim_for_steer_cmd: { type: double_array }
+      nominal_filter.lat_jerk_lim_for_steer_rate: { type: double }
+      nominal_filter.steer_cmd_diff_lim_from_current_steer: { type: double_array }
+      transition_filter.vel_lim: { type: double }
+      transition_filter.reference_speed_points: { type: double_array }
+      transition_filter.steer_cmd_lim: { type: double_array }
+      transition_filter.steer_rate_lim_for_steer_cmd: { type: double_array }
+      transition_filter.lon_acc_lim_for_lon_vel: { type: double_array }
+      transition_filter.lon_jerk_lim_for_lon_acc: { type: double_array }
+      transition_filter.lat_acc_lim_for_steer_cmd: { type: double_array }
+      transition_filter.lat_jerk_lim_for_steer_cmd: { type: double_array }
+      transition_filter.lat_jerk_lim_for_steer_rate: { type: double }
+      transition_filter.steer_cmd_diff_lim_from_current_steer: { type: double_array }
     sub:
-      emergency_control_cmd: {}
-      stop_control_cmd: { sampled: true }
-      nominal_control_cmd: { sampled: true }
-      stop_gear_cmd: { sampled: true }
-      emergency_hazard_lights_cmd: { sampled: true }
-      hpc_gear_cmd: { sampled: true }
-      hpc_turn_indicators_cmd: { sampled: true }
-      hpc_hazard_lights_cmd: { sampled: true }
-    # I3 selects the source through Autoware's SelectCommandSource (D21) and
-    # reads the source and filter status, as in the I1 port (#134).
+      stop_control:
+        # The source times out once no control has come for this long; the
+        # timeout is evaluated by the diagnostic task and acted on at the tick.
+        max_outage: $(param diag_timeout_error_duration) s
+      stop_gear: {}
+      stop_turn_indicators: {}
+      stop_hazard_lights: {}
+      main_control:
+        # The source times out once no control has come for this long; the
+        # timeout is evaluated by the diagnostic task and acted on at the tick.
+        max_outage: $(param diag_timeout_error_duration) s
+      main_gear: {}
+      main_turn_indicators: {}
+      main_hazard_lights: {}
+      local_control:
+        # The source times out once no control has come for this long; the
+        # timeout is evaluated by the diagnostic task and acted on at the tick.
+        max_outage: $(param diag_timeout_error_duration) s
+      local_gear: {}
+      local_turn_indicators: {}
+      local_hazard_lights: {}
+      remote_control:
+        # The source times out once no control has come for this long; the
+        # timeout is evaluated by the diagnostic task and acted on at the tick.
+        max_outage: $(param diag_timeout_error_duration) s
+      remote_gear: {}
+      remote_turn_indicators: {}
+      remote_hazard_lights: {}
+      emergency_stop_control:
+        # The source times out once no control has come for this long; the
+        # timeout is evaluated by the diagnostic task and acted on at the tick.
+        max_outage: $(param diag_timeout_error_duration) s
+      emergency_stop_gear: {}
+      emergency_stop_turn_indicators: {}
+      emergency_stop_hazard_lights: {}
+      fallback_control:
+        # The source times out once no control has come for this long; the
+        # timeout is evaluated by the diagnostic task and acted on at the tick.
+        max_outage: $(param diag_timeout_error_duration) s
+      fallback_gear: {}
+      fallback_turn_indicators: {}
+      fallback_hazard_lights: {}
+      # VehicleStatus and its VehicleStopChecker each subscribe it.
+      kinematic_state: { sampled: true }
+      acceleration: { sampled: true }
+      steering_status: { sampled: true }
+      control_mode: { sampled: true }
     srv:
       source_select: {}
+      source_change: {}
+      filter_change: {}
     pub:
       control_cmd: {}
       gear_cmd: {}
@@ -27,48 +116,151 @@ nodes:
       hazard_lights_cmd: {}
       source_status: {}
       filter_status: {}
+      diagnostics: {}
     paths:
-      select:
-        trigger: { input: [source_select, emergency_control_cmd] }
-        output:
-          [
-            control_cmd,
-            gear_cmd,
-            turn_indicators_cmd,
-            hazard_lights_cmd,
-            source_status,
-            filter_status,
-          ]
+      forward:
+        # The selected source's control, filtered, on arrival.
+        trigger: { input: [stop_control, main_control, emergency_stop_control] }
+        output: [control_cmd]
         # Command stage, first P0 cycle (see ../safety_floor.contract.yaml).
         max_latency: 10ms
+      forward_aux:
+        trigger:
+          {
+            input:
+              [
+                stop_gear,
+                stop_turn_indicators,
+                stop_hazard_lights,
+                main_gear,
+                main_turn_indicators,
+                main_hazard_lights,
+                emergency_stop_gear,
+                emergency_stop_turn_indicators,
+                emergency_stop_hazard_lights,
+              ],
+          }
+        output: [gear_cmd, turn_indicators_cmd, hazard_lights_cmd]
+      select:
+        trigger: { input: [source_select, source_change, filter_change] }
+        output: [gear_cmd, turn_indicators_cmd, hazard_lights_cmd, source_status, filter_status]
+      tick:
+        # The P0 cycle (design V1.0 section 9.1): the selected source's
+        # timeout is acted on here (Autoware: 10 Hz).
+        trigger: { timer: { rate: 100Hz } }
+        output: [gear_cmd, turn_indicators_cmd, hazard_lights_cmd, source_status, filter_status]
+      builtin_stop:
+        # The built-in stop's own timer, 10 Hz in Autoware's code.
+        trigger: { timer: { rate: 10Hz } }
+        output: [control_cmd]
+      diagnostics:
+        trigger: { timer: { rate: 100Hz } }
+        output: [diagnostics]
 
 topics:
-  /si/verified/gear_cmd:
-    type: autoware_vehicle_msgs/msg/GearCommand
-    sub: [control_command_gate/hpc_gear_cmd]
-  /si/verified/turn_indicators_cmd:
-    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
-    sub: [control_command_gate/hpc_turn_indicators_cmd]
-  /si/verified/hazard_lights_cmd:
-    type: autoware_vehicle_msgs/msg/HazardLightsCommand
-    sub: [control_command_gate/hpc_hazard_lights_cmd]
-  /system/emergency/control_cmd:
-    type: autoware_control_msgs/msg/Control
-    sub: [control_command_gate/emergency_control_cmd]
-  /system/emergency/hazard_lights_cmd:
-    type: autoware_vehicle_msgs/msg/HazardLightsCommand
-    sub: [control_command_gate/emergency_hazard_lights_cmd]
   /system/stop_mode/control_cmd:
     type: autoware_control_msgs/msg/Control
-    sub: [control_command_gate/stop_control_cmd]
+    sub: [control_command_gate/stop_control]
   /system/stop_mode/gear_cmd:
     type: autoware_vehicle_msgs/msg/GearCommand
-    sub: [control_command_gate/stop_gear_cmd]
+    sub: [control_command_gate/stop_gear]
+  /system/stop_mode/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    external: pub
+    sub: [control_command_gate/stop_turn_indicators]
+  /system/stop_mode/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    external: pub
+    sub: [control_command_gate/stop_hazard_lights]
+  # E1: I9, the phase-0 nominal controller, is not built yet.
   /control/trajectory_follower/control_cmd:
-    # E1: I9, the phase-0 nominal controller, is outside this node set.
     type: autoware_control_msgs/msg/Control
     external: pub
-    sub: [control_command_gate/nominal_control_cmd]
+    sub: [control_command_gate/main_control]
+  /si/verified/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    sub: [control_command_gate/main_gear]
+  /si/verified/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    sub: [control_command_gate/main_turn_indicators]
+  /si/verified/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    sub: [control_command_gate/main_hazard_lights]
+  # Reserved: N23 local control (B6, WP8).
+  /si/local/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    external: pub
+    sub: [control_command_gate/local_control]
+  /si/local/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    external: pub
+    sub: [control_command_gate/local_gear]
+  /si/local/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    external: pub
+    sub: [control_command_gate/local_turn_indicators]
+  /si/local/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    external: pub
+    sub: [control_command_gate/local_hazard_lights]
+  # Reserved: the remote command through N1 (E2); no design V1.0 section 8.1 row yet (docs/PLAN-S32Z2.md section 2.4).
+  /si/remote/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    external: pub
+    sub: [control_command_gate/remote_control]
+  /si/remote/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    external: pub
+    sub: [control_command_gate/remote_gear]
+  /si/remote/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    external: pub
+    sub: [control_command_gate/remote_turn_indicators]
+  /si/remote/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    external: pub
+    sub: [control_command_gate/remote_hazard_lights]
+  /system/emergency/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    sub: [control_command_gate/emergency_stop_control]
+  /system/emergency/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    sub: [control_command_gate/emergency_stop_gear]
+  /system/emergency/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    sub: [control_command_gate/emergency_stop_turn_indicators]
+  /system/emergency/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    sub: [control_command_gate/emergency_stop_hazard_lights]
+  # Reserved: I13 control (E7) and N7 hazard and gear (E6), WP4.
+  /si/fallback/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    external: pub
+    sub: [control_command_gate/fallback_control]
+  /si/fallback/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    external: pub
+    sub: [control_command_gate/fallback_gear]
+  /si/fallback/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    external: pub
+    sub: [control_command_gate/fallback_turn_indicators]
+  /si/fallback/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    external: pub
+    sub: [control_command_gate/fallback_hazard_lights]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    sub: [control_command_gate/kinematic_state]
+  /si/ego/acceleration:
+    type: geometry_msgs/msg/AccelWithCovarianceStamped
+    sub: [control_command_gate/acceleration]
+  /vehicle/status/steering_status:
+    type: autoware_vehicle_msgs/msg/SteeringReport
+    sub: [control_command_gate/steering_status]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    sub: [control_command_gate/control_mode]
   /si/command/control_cmd:
     type: autoware_control_msgs/msg/Control
     pub: [control_command_gate/control_cmd]
@@ -87,8 +279,22 @@ topics:
   /si/internal/command_filter/status:
     type: tier4_system_msgs/msg/CommandFilterStatus
     pub: [control_command_gate/filter_status]
+  # The timeout diagnostics of Autoware's gate; N8 takes faults as
+  # FaultEvent, so nothing on the island reads them yet.
+  /diagnostics:
+    type: diagnostic_msgs/msg/DiagnosticArray
+    external: sub
+    pub: [control_command_gate/diagnostics]
 
 services:
   /si/internal/command_source/select:
     type: tier4_system_msgs/srv/SelectCommandSource
     server: [control_command_gate/source_select]
+  /si/internal/command_source/change:
+    type: tier4_system_msgs/srv/ChangeCommandSource
+    external: client
+    server: [control_command_gate/source_change]
+  /si/internal/command_filter/change:
+    type: tier4_system_msgs/srv/ChangeCommandFilter
+    external: client
+    server: [control_command_gate/filter_change]
