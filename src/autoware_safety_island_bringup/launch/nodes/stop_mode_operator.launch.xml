@@ -1,4 +1,13 @@
 <?xml version="1.0"?>
 <launch>
-  <node pkg="autoware_stop_mode_operator" exec="stop_mode_operator" name="stop_mode_operator"/>
+  <!-- The package's parameter file (autoware_stop_mode_operator/config/), as
+       Autoware's own launch file takes it; the outputs are I1's stop source. -->
+  <arg name="stop_mode_operator_param_file" default="$(dirname)/../../../autoware_stop_mode_operator/config/stop_mode_operator.param.yaml"/>
+  <node pkg="autoware_stop_mode_operator" exec="stop_mode_operator" name="stop_mode_operator">
+    <param from="$(var stop_mode_operator_param_file)"/>
+    <remap from="~/control" to="/system/stop_mode/control_cmd"/>
+    <remap from="~/gear" to="/system/stop_mode/gear_cmd"/>
+    <remap from="~/turn_indicators" to="/system/stop_mode/turn_indicators_cmd"/>
+    <remap from="~/hazard_lights" to="/system/stop_mode/hazard_lights_cmd"/>
+  </node>
 </launch>
