@@ -85,10 +85,9 @@ the bringup's branch files set them (`config/<branch>/si_state_machine.param.yam
 
 ## Assumptions / Known limits
 
-- **Not in the images' node set yet**, for the reason `N2` and `N8` are not:
-  nano-ros 0.6.0-nros11 reads only the first `*.contract.yaml` of the
-  resolved model, so the cross images fail their entity census (nano-ros
-  #5308).
+- **In the images the mode stays `STANDBY`.** Engagement needs a valid
+  `OddStatus`, which `N1` does not forward yet, and `N8` has no source that
+  reports a fault, so a missing HPC changes nothing.
 - **Standstill is not bound.** It comes from the vehicle status (badge V) or
   `N4`'s odometry; the package subscribes to neither yet, so `EMERGENCY_STOP`
   and `MRM_EXECUTE` hold on the images. The harness tests script it.

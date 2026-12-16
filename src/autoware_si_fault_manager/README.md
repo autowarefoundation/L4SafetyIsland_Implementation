@@ -96,11 +96,8 @@ None. The ports, the fault tree and the reaction table are data in
 
 ## Assumptions / Known limits
 
-- **Not in the images' node set yet**, for the reason `N2` is not: nano-ros
-  0.6.0-nros11 reads only the first `*.contract.yaml` of the resolved model,
-  so the cross images fail their entity census (nano-ros #5308). The include
-  and the `system.toml` row follow the nano-ros release that reads every
-  contract.
+- **In the images no source reports yet.** `N1`, `N2`, `N9` and `N17` are not
+  in `system.launch.xml`, so the verdict stays `NONE`, with or without an HPC.
 - **The FSI line is not bound.** It is a GPIO of the S32Z2 board; its driver
   belongs in `platforms/s32z2` and sets `FaultManagerInput::fsi_soc_error`.
   The step function and its tests already treat it.

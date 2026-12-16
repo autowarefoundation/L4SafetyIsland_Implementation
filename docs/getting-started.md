@@ -115,6 +115,8 @@ nros run autoware_safety_island_bringup:host
 ```
 
 The C++ placeholder prints the heartbeats the Rust placeholder publishes.
+`si_fault_manager` (`N8`) and `si_state_machine` (`N3`) start beside them;
+without an HPC the state machine goes to `STANDBY` and stays there.
 
 ## 6. Check the contracts
 

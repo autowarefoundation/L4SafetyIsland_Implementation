@@ -84,6 +84,21 @@ The contract checker proves the timeout against the budget: the bringup's
 requires the `fault-reaction-time` refusal (`scripts/check_contracts.sh`,
 the `contract-check` job).
 
+### Not in the deployment images yet
+
+The host test images run this node; `system.launch.xml` does not include it.
+The pinned nano-ros (nightly-2026-12-12) takes the entity census of a cross
+image without the launch remaps (nano-ros #6507) and for at most four nodes
+(nano-ros #6518), so `host_freertos` and `s32z2` refuse it. nightly-2026-12-15
+has both fixes but refuses the remapped `OperateMrm` service names as topics.
+
+### Before the first availability
+
+As in Autoware, the handler waits until it has received an availability and
+the emergency-stop status. Until then it publishes nothing and acts on
+neither the availability timeout nor `N3`'s MRM request, so it depends on
+`N2` publishing the availability also with the HPC silent.
+
 ### Deviations from Autoware
 
 Each change and why. nano-ros gaps are reported to nano-ros; the change

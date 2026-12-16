@@ -69,6 +69,14 @@ carries that rate. Autoware holds the angle unchanged.
 | `target_jerk`              | -1.5     | -1.5 m/s^3 | Autoware's value                                                                     |
 | `steering_relaxation_rate` | (none)   | 0.1 rad/s  | New for B4. PROVISIONAL: design V1.0 open decision 15(c)                             |
 
+### Not in the deployment images yet
+
+The host test images run this node; `system.launch.xml` does not include it.
+The pinned nano-ros (nightly-2026-12-12) takes the entity census of a cross
+image without the launch remaps (nano-ros #6507) and for at most four nodes
+(nano-ros #6518), so `host_freertos` and `s32z2` refuse it. nightly-2026-12-15
+has both fixes but refuses the remapped `OperateMrm` service names as topics.
+
 ### Deviations from Autoware
 
 | Change                                                                                                                                      | Why                                                                                                                                              |

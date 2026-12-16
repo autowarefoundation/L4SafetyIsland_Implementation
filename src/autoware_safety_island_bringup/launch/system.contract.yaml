@@ -1,7 +1,8 @@
 # Node contract of the island image: what each node declares, its rates and
-# its paths. play_launch checks it (`play_launch check --locked --strict`);
+# its paths. The nodes system.launch.xml includes state theirs in nodes/.
+# play_launch checks the whole (`play_launch check --locked --strict`);
 # nano-ros sizes the image from it. Rates, budgets, FTTIs and monitors are
-# stated here and nowhere else.
+# stated in the contracts and nowhere else.
 
 version: 1
 
