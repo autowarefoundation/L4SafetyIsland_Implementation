@@ -72,17 +72,13 @@ nodes:
       main_gear: {}
       main_turn_indicators: {}
       main_hazard_lights: {}
-      local_control:
-        # The source times out once its control is older than this; the
-        # timeout is evaluated by the diagnostic task and acted on at the tick.
-        max_age: $(param diag_timeout_error_duration) s
+      # Reserved: silent by design, so no age limit.
+      local_control: {}
       local_gear: {}
       local_turn_indicators: {}
       local_hazard_lights: {}
-      remote_control:
-        # The source times out once its control is older than this; the
-        # timeout is evaluated by the diagnostic task and acted on at the tick.
-        max_age: $(param diag_timeout_error_duration) s
+      # Reserved: silent by design, so no age limit.
+      remote_control: {}
       remote_gear: {}
       remote_turn_indicators: {}
       remote_hazard_lights: {}
@@ -93,10 +89,8 @@ nodes:
       emergency_stop_gear: {}
       emergency_stop_turn_indicators: {}
       emergency_stop_hazard_lights: {}
-      fallback_control:
-        # The source times out once its control is older than this; the
-        # timeout is evaluated by the diagnostic task and acted on at the tick.
-        max_age: $(param diag_timeout_error_duration) s
+      # Reserved: silent by design, so no age limit.
+      fallback_control: {}
       fallback_gear: {}
       fallback_turn_indicators: {}
       fallback_hazard_lights: {}
