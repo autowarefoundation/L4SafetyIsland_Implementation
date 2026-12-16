@@ -43,3 +43,6 @@ expect = ["mrm_service_path_script: PASS"]
 
 [image.host_test_hpc_loss]
 expect = ["hpc_loss_script: PASS"]
+
+[image.host_test_control_command_gate]
+expect = ["control_command_gate_script: PASS"]

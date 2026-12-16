@@ -1,0 +1,143 @@
+# The scripted inputs of control_command_gate.launch.xml: I3's selection
+# (D21), the connected command sources and the vehicle state. The node under
+# test states its own endpoints in ../nodes/.
+
+rlm: v0.3.36
+version: 1
+
+nodes:
+  control_command_gate_script:
+    # The gate's parameter file: the values the script checks against.
+    params:
+      builtin_emergency_acceleration: { type: double }
+      nominal_filter.vel_lim: { type: double }
+      nominal_filter.reference_speed_points: { type: double_array }
+      nominal_filter.steer_cmd_lim: { type: double_array }
+      nominal_filter.steer_rate_lim_for_steer_cmd: { type: double_array }
+      nominal_filter.lon_acc_lim_for_lon_vel: { type: double_array }
+      nominal_filter.lon_jerk_lim_for_lon_acc: { type: double_array }
+      transition_filter.vel_lim: { type: double }
+      transition_filter.reference_speed_points: { type: double_array }
+      transition_filter.steer_cmd_lim: { type: double_array }
+      transition_filter.steer_rate_lim_for_steer_cmd: { type: double_array }
+      transition_filter.lon_acc_lim_for_lon_vel: { type: double_array }
+      transition_filter.lon_jerk_lim_for_lon_acc: { type: double_array }
+    pub:
+      main_control: {}
+      main_gear: {}
+      main_turn_indicators: {}
+      main_hazard_lights: {}
+      emergency_stop_control: {}
+      emergency_stop_gear: {}
+      emergency_stop_turn_indicators: {}
+      emergency_stop_hazard_lights: {}
+      stop_control: {}
+      stop_gear: {}
+      stop_turn_indicators: {}
+      stop_hazard_lights: {}
+      kinematic_state: {}
+      acceleration: {}
+      steering_status: {}
+      control_mode: {}
+    # The gate's output, observed: no path of the script is triggered by it.
+    sub:
+      control_cmd: { sampled: true }
+      gear_cmd: { sampled: true }
+      turn_indicators_cmd: { sampled: true }
+      hazard_lights_cmd: { sampled: true }
+      source_status: { sampled: true }
+    cli:
+      source_select: { call: async }
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output:
+          [
+            main_control,
+            main_gear,
+            main_turn_indicators,
+            main_hazard_lights,
+            emergency_stop_control,
+            emergency_stop_gear,
+            emergency_stop_turn_indicators,
+            emergency_stop_hazard_lights,
+            stop_control,
+            stop_gear,
+            stop_turn_indicators,
+            stop_hazard_lights,
+            kinematic_state,
+            acceleration,
+            steering_status,
+            control_mode,
+            source_select,
+          ]
+
+topics:
+  /control/trajectory_follower/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    pub: [control_command_gate_script/main_control]
+  /si/verified/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    pub: [control_command_gate_script/main_gear]
+  /si/verified/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    pub: [control_command_gate_script/main_turn_indicators]
+  /si/verified/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    pub: [control_command_gate_script/main_hazard_lights]
+  /system/emergency/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    pub: [control_command_gate_script/emergency_stop_control]
+  /system/emergency/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    pub: [control_command_gate_script/emergency_stop_gear]
+  /system/emergency/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    pub: [control_command_gate_script/emergency_stop_turn_indicators]
+  /system/emergency/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    pub: [control_command_gate_script/emergency_stop_hazard_lights]
+  /system/stop_mode/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    pub: [control_command_gate_script/stop_control]
+  /system/stop_mode/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    pub: [control_command_gate_script/stop_gear]
+  /system/stop_mode/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    pub: [control_command_gate_script/stop_turn_indicators]
+  /system/stop_mode/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    pub: [control_command_gate_script/stop_hazard_lights]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    pub: [control_command_gate_script/kinematic_state]
+  /si/ego/acceleration:
+    type: geometry_msgs/msg/AccelWithCovarianceStamped
+    pub: [control_command_gate_script/acceleration]
+  /vehicle/status/steering_status:
+    type: autoware_vehicle_msgs/msg/SteeringReport
+    pub: [control_command_gate_script/steering_status]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    pub: [control_command_gate_script/control_mode]
+  /si/command/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    sub: [control_command_gate_script/control_cmd]
+  /si/command/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    sub: [control_command_gate_script/gear_cmd]
+  /si/command/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    sub: [control_command_gate_script/turn_indicators_cmd]
+  /si/command/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    sub: [control_command_gate_script/hazard_lights_cmd]
+  /si/internal/command_source/status:
+    type: tier4_system_msgs/msg/CommandSourceStatus
+    sub: [control_command_gate_script/source_status]
+
+services:
+  /si/internal/command_source/select:
+    type: tier4_system_msgs/srv/SelectCommandSource
+    client: [control_command_gate_script/source_select]

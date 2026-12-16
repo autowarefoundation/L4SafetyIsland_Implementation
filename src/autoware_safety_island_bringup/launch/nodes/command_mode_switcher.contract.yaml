@@ -1,5 +1,7 @@
 # I3 command_mode_switcher (Autoware, C++ port, static configuration):
-# partition P0 (design V1.0 sections 4.3, 9.1). Source selection to I1 (D21).
+# partition P0 (design V1.0 sections 4.3, 9.1). Source selection to I1 (D21):
+# Autoware's switcher calls the gate's SelectCommandSource service and reads
+# its source status.
 
 rlm: v0.3.36
 version: 1
@@ -8,12 +10,13 @@ nodes:
   command_mode_switcher:
     sub:
       command_mode: {}
-    pub:
-      command_source: {}
+      source_status: { sampled: true }
+    cli:
+      source_select: { call: async }
     paths:
       switch:
         trigger: { input: [command_mode] }
-        output: [command_source]
+        output: [source_select]
         max_latency: 4ms
 
 topics:
@@ -21,7 +24,11 @@ topics:
     # PROVISIONAL type: the I4 command-mode types come with the I2 port.
     type: tier4_system_msgs/msg/CommandModeStatus
     sub: [command_mode_switcher/command_mode]
-  /si/internal/command_source:
-    # PROVISIONAL type: as above.
+  /si/internal/command_source/status:
     type: tier4_system_msgs/msg/CommandSourceStatus
-    pub: [command_mode_switcher/command_source]
+    sub: [command_mode_switcher/source_status]
+
+services:
+  /si/internal/command_source/select:
+    type: tier4_system_msgs/srv/SelectCommandSource
+    client: [command_mode_switcher/source_select]
