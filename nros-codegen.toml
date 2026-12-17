@@ -15,3 +15,7 @@
 # The response text of tier4_system_msgs/srv/OperateMrm. No island server
 # fills it; 128 holds a client's short reason.
 "autoware_common_msgs/ResponseStatus.message" = { cap = 128, mode = "inline" }
+# The command modes I2 requests and I3 reports, one item per mode of
+# autoware_command_mode_decider's command_modes (8 on the island).
+"tier4_system_msgs/CommandModeRequest.items" = { cap = 16, mode = "inline" }
+"tier4_system_msgs/CommandModeStatus.items" = { cap = 16, mode = "inline" }

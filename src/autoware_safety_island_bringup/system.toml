@@ -76,6 +76,16 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::StopModeScript"
 name = "stop_mode_script"
 
+[[component]]
+pkg = "autoware_command_mode_decider"
+class = "autoware::command_mode_decider::CommandModeDeciderBase"
+name = "command_mode_decider"
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::CommandModeDeciderScript"
+name = "command_mode_decider_script"
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"
@@ -103,6 +113,10 @@ out = "hpc_loss_model.yaml"
 launch = "test/stop_mode.launch.xml"
 out = "stop_mode_model.yaml"
 
+[[model]]
+launch = "test/command_mode_decider.launch.xml"
+out = "command_mode_decider_model.yaml"
+
 # Host, Linux process: software in the loop, both branches.
 [image.host]
 board = "linux"
@@ -128,6 +142,16 @@ launch = "test/hpc_loss.launch.xml"
 [image.host_test_stop_mode]
 board = "linux"
 launch = "test/stop_mode.launch.xml"
+
+[image.host_test_command_mode_decider]
+board = "linux"
+launch = "test/command_mode_decider.launch.xml"
+
+# I2's plugin_name (51 bytes) and command_modes (8 modes).
+[image.host_test_command_mode_decider.knobs.params]
+max_string_value_bytes = 64
+max_array_len = 16
+service_inbox_bytes = 1144
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]

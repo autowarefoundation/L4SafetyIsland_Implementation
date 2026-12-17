@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of I2 (issue #5): the script plays N3's island mode, N8's fault verdict,
+       the vehicle's control mode and the HPC's operation-mode request, and stubs I3's
+       command mode status (a feedback edge, docs/PLAN-S32Z2.md section 2.1). -->
+  <include file="$(dirname)/../nodes/command_mode_decider.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="command_mode_decider_script" name="command_mode_decider_script"/>
+</launch>
