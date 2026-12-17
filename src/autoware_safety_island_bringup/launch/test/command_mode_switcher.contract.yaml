@@ -1,0 +1,53 @@
+# The scripted inputs and the I1 stub of command_mode_switcher.launch.xml.
+# command_mode_switcher's own endpoints are in
+# ../nodes/command_mode_switcher.contract.yaml.
+
+rlm: v0.3.36
+version: 1
+
+nodes:
+  command_mode_switcher_script:
+    params: {}
+    pub:
+      command_mode: {}
+      source_status: {}
+      filter_status: {}
+      control_mode: {}
+      transition_completed: {}
+    sub:
+      command_mode_status: { sampled: true }
+    srv:
+      source_select: {}
+      control_mode_request: {}
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output: [command_mode, source_status, filter_status, control_mode, transition_completed]
+
+topics:
+  /si/internal/command_mode:
+    type: tier4_system_msgs/msg/CommandModeRequest
+    pub: [command_mode_switcher_script/command_mode]
+  /si/internal/command_source/status:
+    type: tier4_system_msgs/msg/CommandSourceStatus
+    pub: [command_mode_switcher_script/source_status]
+  /si/internal/command_filter/status:
+    type: tier4_system_msgs/msg/CommandFilterStatus
+    pub: [command_mode_switcher_script/filter_status]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    pub: [command_mode_switcher_script/control_mode]
+  /system/command_mode/transition/completed:
+    type: tier4_system_msgs/msg/ModeChangeAvailable
+    pub: [command_mode_switcher_script/transition_completed]
+  /si/internal/command_mode_status:
+    type: tier4_system_msgs/msg/CommandModeStatus
+    sub: [command_mode_switcher_script/command_mode_status]
+
+services:
+  /si/internal/command_source/select:
+    type: tier4_system_msgs/srv/SelectCommandSource
+    server: [command_mode_switcher_script/source_select]
+  /control/control_mode_request:
+    type: autoware_vehicle_msgs/srv/ControlModeCommand
+    server: [command_mode_switcher_script/control_mode_request]

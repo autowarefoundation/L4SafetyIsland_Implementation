@@ -1,0 +1,6 @@
+# Parameters of command_mode_switcher on the safety island; README.md,
+# "Parameters", says where they differ from Autoware's default.param.yaml.
+/**:
+  ros__parameters:
+    update_rate: 100.0
+    multiple_ecu_enabled: false

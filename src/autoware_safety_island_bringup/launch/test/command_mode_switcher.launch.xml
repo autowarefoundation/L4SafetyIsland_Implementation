@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of I3 (issue #7): the script plays I2's decided mode, I1's source selection
+       service and status, the vehicle's control mode and its control-mode service, and the
+       HPC's transition-completed flag (docs/PLAN-S32Z2.md section 2.1). -->
+  <include file="$(dirname)/../nodes/command_mode_switcher.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="command_mode_switcher_script" name="command_mode_switcher_script"/>
+</launch>

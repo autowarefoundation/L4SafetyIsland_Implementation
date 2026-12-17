@@ -6,6 +6,7 @@ ament_auto_find_build_dependencies()
 
 ament_auto_add_library(autoware_safety_island_test_harness STATIC
   src/command_mode_decider_script.cpp
+  src/command_mode_switcher_script.cpp
   src/hpc_loss_script.cpp
   src/mrm_handler_script.cpp
   src/mrm_service_path_script.cpp
@@ -16,6 +17,12 @@ nros_components_register_node(autoware_safety_island_test_harness
   PLUGIN "autoware::safety_island_test_harness::CommandModeDeciderScript"
   EXECUTABLE command_mode_decider_script
   HEADER autoware/safety_island_test_harness/command_mode_decider_script.hpp
+)
+
+nros_components_register_node(autoware_safety_island_test_harness
+  PLUGIN "autoware::safety_island_test_harness::CommandModeSwitcherScript"
+  EXECUTABLE command_mode_switcher_script
+  HEADER autoware/safety_island_test_harness/command_mode_switcher_script.hpp
 )
 
 nros_components_register_node(autoware_safety_island_test_harness

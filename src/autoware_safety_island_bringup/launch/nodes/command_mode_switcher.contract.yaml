@@ -1,22 +1,50 @@
-# I3 command_mode_switcher (Autoware, C++ port, static configuration):
-# partition P0 (design V1.0 sections 4.3, 9.1). Source selection to I1 (D21);
-# the command mode status back to I2.
+# I3 command_mode_switcher (Autoware autoware_universe 0.53.2, C++ port, the
+# plugins linked statically): partition P0 (design V1.0 sections 4.1, 4.3,
+# 9.1, 10.4). It takes the decided mode from I2 (D20) and answers with its
+# status; it selects the mode's source on I1 through Autoware's
+# SelectCommandSource service and reads I1's source and filter status (D21).
+# The transition filter is on while a mode is taken over under autoware
+# control, until the mode reports its transition complete.
+#
+# Every endpoint and parameter the node creates is declared: nano-ros sizes
+# the image's pools and parameter store from this file.
 
 rlm: v0.3.36
 version: 1
 
 nodes:
   command_mode_switcher:
+    # autoware_command_mode_switcher's schema states them; its config/ sets
+    # them.
+    params:
+      update_rate: { type: double }
+      multiple_ecu_enabled: { type: bool }
     sub:
       command_mode: {}
+      source_status: {}
+      filter_status: {}
+      control_mode: {}
+      election_status: {}
+      transition_completed: { sampled: true }
+    cli:
+      source_select: { call: async }
+      control_mode_request: { call: async }
     pub:
-      command_source: {}
       command_mode_status: {}
     paths:
       switch:
         trigger: { input: [command_mode] }
-        output: [command_source, command_mode_status]
+        output: [source_select, command_mode_status]
+        # Decision stage (see ../safety_floor.contract.yaml).
         max_latency: 4ms
+      feedback:
+        # Autoware's switcher runs its update when a gate's status changes.
+        trigger: { input: [source_status, filter_status, control_mode, election_status] }
+        output: [source_select, control_mode_request, command_mode_status]
+      tick:
+        # The P0 cycle (design V1.0 section 9.1); Autoware: 10 Hz.
+        trigger: { timer: { rate: 100Hz } }
+        output: [source_select, control_mode_request, command_mode_status]
 
 topics:
   /si/internal/command_mode:
@@ -25,7 +53,35 @@ topics:
   /si/internal/command_mode_status:
     type: tier4_system_msgs/msg/CommandModeStatus
     pub: [command_mode_switcher/command_mode_status]
-  /si/internal/command_source:
-    # PROVISIONAL type: comes with the I3 port.
+  /si/internal/command_source/status:
     type: tier4_system_msgs/msg/CommandSourceStatus
-    pub: [command_mode_switcher/command_source]
+    sub: [command_mode_switcher/source_status]
+  /si/internal/command_filter/status:
+    type: tier4_system_msgs/msg/CommandFilterStatus
+    sub: [command_mode_switcher/filter_status]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    sub: [command_mode_switcher/control_mode]
+  # Autoware's ECU election; the island is one ECU (multiple_ecu_enabled
+  # false), so nothing publishes it.
+  /system/election/status:
+    type: tier4_external_api_msgs/msg/ElectionStatus
+    external: pub
+    sub: [command_mode_switcher/election_status]
+  # PROVISIONAL: the HPC's transition-completed flag of the autonomous mode,
+  # which no island node forwards yet.
+  /system/command_mode/transition/completed:
+    type: tier4_system_msgs/msg/ModeChangeAvailable
+    external: pub
+    sub: [command_mode_switcher/transition_completed]
+
+services:
+  /si/internal/command_source/select:
+    type: tier4_system_msgs/srv/SelectCommandSource
+    client: [command_mode_switcher/source_select]
+  # PROVISIONAL: the vehicle's control-mode request; I16 does not serve it
+  # yet.
+  /control/control_mode_request:
+    type: autoware_vehicle_msgs/srv/ControlModeCommand
+    external: server
+    client: [command_mode_switcher/control_mode_request]

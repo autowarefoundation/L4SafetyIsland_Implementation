@@ -1,4 +1,20 @@
 <?xml version="1.0"?>
 <launch>
-  <node pkg="autoware_command_mode_switcher" exec="command_mode_switcher" name="command_mode_switcher"/>
+  <!-- The package's parameter file (autoware_command_mode_switcher/config/), as Autoware's
+       own launch file takes it. -->
+  <arg name="command_mode_switcher_param_file" default="$(dirname)/../../../autoware_command_mode_switcher/config/command_mode_switcher.param.yaml"/>
+  <node pkg="autoware_command_mode_switcher" exec="command_mode_switcher" name="command_mode_switcher">
+    <param from="$(var command_mode_switcher_param_file)"/>
+    <!-- The decided mode from I2 (D20) and the status back to it. -->
+    <remap from="~/command_mode/request" to="/si/internal/command_mode"/>
+    <remap from="~/command_mode/status" to="/si/internal/command_mode_status"/>
+    <remap from="~/command_mode/transition/completed" to="/system/command_mode/transition/completed"/>
+    <!-- Source selection and the transition filter of I1 (D21). -->
+    <remap from="~/source/select" to="/si/internal/command_source/select"/>
+    <remap from="~/source/status" to="/si/internal/command_source/status"/>
+    <remap from="~/filter/status" to="/si/internal/command_filter/status"/>
+    <remap from="~/election/status" to="/system/election/status"/>
+    <remap from="~/control_mode/report" to="/vehicle/status/control_mode"/>
+    <remap from="~/control_mode/request" to="/control/control_mode_request"/>
+  </node>
 </launch>
