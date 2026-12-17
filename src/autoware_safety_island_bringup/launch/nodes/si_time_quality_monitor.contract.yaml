@@ -1,12 +1,21 @@
 # N12 si_time_quality_monitor: partition P1 (design V1.0 sections 6.1, 9.1).
-# Reads the gPTP sync state (A2, 802.1AS, not a ROS topic) and declares the
-# time base valid or invalid to N1 (A3, 1 Hz, section 6.1's rate).
+# Reads the gPTP sync state (A2) and declares the time base valid or invalid
+# to N1 (A3, 1 Hz, section 6.1's rate). TIME_BASE_INVALID travels in the
+# status; N1 reports it to N8 (B15).
 
 rlm: v0.3.36
 version: 1
 
 nodes:
   si_time_quality_monitor:
+    # The node package's schema states them; config/<branch>/ sets them.
+    params:
+      max_offset_ns: { type: integer }
+      sync_timeout_ms: { type: integer }
+    sub:
+      # A2. Read by the tick; the package folds every report since the
+      # previous tick, so each one counts, not only the newest.
+      sync_state: { sampled: true }
     pub:
       time_base: {}
     paths:
@@ -15,7 +24,12 @@ nodes:
         output: [time_base]
 
 topics:
+  /si/platform/gptp_sync_state:
+    # PROVISIONAL: 802.1AS itself is not a ROS topic. The platform's gPTP
+    # stack (WP1) is to publish its port state here; the host tests script it.
+    type: autoware_safety_island_msgs/msg/GptpSyncState
+    external: pub
+    sub: [si_time_quality_monitor/sync_state]
   /si/internal/time_base:
-    # PROVISIONAL type: A3 has no message in autoware_safety_island_msgs yet.
-    type: std_msgs/msg/Bool
+    type: autoware_safety_island_msgs/msg/TimeBaseStatus
     pub: [si_time_quality_monitor/time_base]

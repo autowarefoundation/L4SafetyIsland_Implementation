@@ -96,6 +96,16 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::CommandModeSwitcherScript"
 name = "command_mode_switcher_script"
 
+[[component]]
+pkg = "autoware_si_time_quality_monitor"
+class = "autoware_si_time_quality_monitor::TimeQualityMonitorNode"
+name = "si_time_quality_monitor"
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::TimeQualityScript"
+name = "time_quality_script"
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"
@@ -130,6 +140,10 @@ out = "command_mode_decider_model.yaml"
 [[model]]
 launch = "test/command_mode_switcher.launch.xml"
 out = "command_mode_switcher_model.yaml"
+
+[[model]]
+launch = "test/time_quality.launch.xml"
+out = "time_quality_model.yaml"
 
 # Host, Linux process: software in the loop, both branches.
 [image.host]
@@ -170,6 +184,10 @@ service_inbox_bytes = 1144
 [image.host_test_command_mode_switcher]
 board = "linux"
 launch = "test/command_mode_switcher.launch.xml"
+
+[image.host_test_time_quality]
+board = "linux"
+launch = "test/time_quality.launch.xml"
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]

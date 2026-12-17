@@ -1,0 +1,4 @@
+/**:
+  ros__parameters:
+    max_offset_ns: 100000
+    sync_timeout_ms: 375

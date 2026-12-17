@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parameters for si_time_quality_monitor",
+  "type": "object",
+  "definitions": {
+    "si_time_quality_monitor": {
+      "type": "object",
+      "properties": {
+        "max_offset_ns": {
+          "type": "integer",
+          "description": "Largest offset of the local clock from the gPTP grandmaster, either sign, of a valid time base. PROVISIONAL: design V1.0 states no bound; 100 us is two orders below the 1 ms resolution of the SI-E2E/B timestamp (section 8.4).",
+          "default": 100000,
+          "minimum": 0
+        },
+        "sync_timeout_ms": {
+          "type": "integer",
+          "description": "Silence of the gPTP sync reports that counts as a lost sync. PROVISIONAL: the 802.1AS sync receipt timeout, three 125 ms sync intervals.",
+          "default": 375,
+          "minimum": 1
+        }
+      },
+      "required": ["max_offset_ns", "sync_timeout_ms"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/si_time_quality_monitor"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}

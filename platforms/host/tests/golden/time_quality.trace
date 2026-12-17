@@ -1,0 +1,22 @@
+# N12 si_time_quality_monitor against a scripted gPTP stack (issue #24),
+# stepped at 1 Hz with a report every 125 ms: unlocked from 1 s, locked at
+# the offset bound from 3 s, one nanosecond beyond it from 5 s, at minus the
+# bound from 6 s, unlocked from 8 s, locked from 9 s, silent from 11 s. Each
+# loss after a valid time base is raised as TIME_BASE_INVALID; the scripted
+# N1 relays it to N8 (B15), whose verdict latches on the first.
+# Format: <time ms> <source> <event>. Regenerate: SI_BLESS_GOLDEN=1 cargo test.
+    0.000 N12 invalid no_report fault=NONE
+ 1000.000 N12 invalid not_synchronized fault=NONE
+ 4000.000 N12 valid fault=NONE
+ 5000.000 N12 invalid offset_out_of_bound fault=TIME_BASE_INVALID
+ 5000.000 N12 raised TIME_BASE_INVALID
+ 5000.000 N1 fault TIME_BASE_INVALID
+ 5000.000 N8 verdict DEGRADE TIME_BASE_INVALID
+ 7000.000 N12 valid fault=NONE
+ 8000.000 N12 invalid not_synchronized fault=TIME_BASE_INVALID
+ 8000.000 N12 raised TIME_BASE_INVALID
+ 8000.000 N1 fault TIME_BASE_INVALID
+10000.000 N12 valid fault=NONE
+12000.000 N12 invalid no_report fault=TIME_BASE_INVALID
+12000.000 N12 raised TIME_BASE_INVALID
+12000.000 N1 fault TIME_BASE_INVALID
