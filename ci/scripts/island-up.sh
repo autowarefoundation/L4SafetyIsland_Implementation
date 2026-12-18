@@ -3,30 +3,31 @@
 # shellcheck disable=SC1091 # lib.sh is sourced by path
 # Start the safety island next to the stack (L4SI_WITH_ISLAND=1).
 #
-# The island here is the host build of this repository (platforms/host, nano-ros POSIX).
-# It joins the ego's middleware (zenoh, the router of the host settings, the ego pilot's
-# domain), so it sees the ego Autoware's topics as a separate ECU would.
+# The island here is a host image of the bringup's system.toml (default `host`, nano-ros
+# on Linux), built from the same partition map ([tasks.*]) as the board images. It joins
+# the ego's middleware (zenoh, the router of the host settings, the ego pilot's domain),
+# so it sees the ego Autoware's topics as a separate ECU would.
 #
 #   L4SI_ISLAND_TARGET  host (default) | qemu | external | hil
 #                       external is an island another repository builds: it brings its
 #                       own L4SI_ISLAND_CMD (and L4SI_ISLAND_BUILD, if any), mounted
 #                       into the container by a compose override of its own.
 #                       hil is the real board on a `l4si-hil` runner: not wired yet.
-#   L4SI_ISLAND_BUILD   the build command (default: the host platform's cargo build)
-#   L4SI_ISLAND_CMD     the command that runs the island (default: the built binary)
+#   L4SI_ISLAND_IMAGE   the host image of the bringup's system.toml (default host)
+#   L4SI_ISLAND_BUILD   the build command (default: nros setup and nros build of the image)
+#   L4SI_ISLAND_CMD     the command that runs the island (default: `nros run` of the image,
+#                       on the ego's router L4SI_ZENOH_ROUTER)
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 l4si_env
 
 target="${L4SI_ISLAND_TARGET:-host}"
-host_dir="$L4SI_ROOT/platforms/host"
 
 case "$target" in
 host)
-    if [ -z "${L4SI_ISLAND_BUILD:-}" ] && [ ! -f "$host_dir/Cargo.toml" ]; then
-        die 3 "no $host_dir/Cargo.toml: the host platform is not in this checkout yet"
-    fi
-    build="${L4SI_ISLAND_BUILD:-cargo build --release --manifest-path $host_dir/Cargo.toml}"
+    image="autoware_safety_island_bringup:${L4SI_ISLAND_IMAGE:-host}"
+    build="${L4SI_ISLAND_BUILD:-nros setup linux && nros build $image}"
+    L4SI_ISLAND_CMD="${L4SI_ISLAND_CMD:-nros run --workspace $L4SI_ROOT $image --router $L4SI_ZENOH_ROUTER}"
     ;;
 qemu | external)
     [ -n "${L4SI_ISLAND_CMD:-}" ] || die 3 "L4SI_ISLAND_TARGET=$target needs L4SI_ISLAND_CMD"
@@ -45,15 +46,7 @@ log "building the island ($target): $build"
         die 3 "the island build failed"
     }
 
-cmd="${L4SI_ISLAND_CMD:-}"
-if [ -z "$cmd" ]; then
-    # The host platform's binary: the one bin target cargo built.
-    bin="$(cargo metadata --manifest-path "$host_dir/Cargo.toml" --format-version 1 --no-deps |
-        jq -r '[.packages[].targets[] | select(.kind[]=="bin") | .name][0] // empty')"
-    target_dir="$(cargo metadata --manifest-path "$host_dir/Cargo.toml" --format-version 1 --no-deps | jq -r .target_directory)"
-    [ -n "$bin" ] && [ -x "$target_dir/release/$bin" ] || die 3 "no island binary under $target_dir/release"
-    cmd="$target_dir/release/$bin"
-fi
+cmd="$L4SI_ISLAND_CMD"
 
 # The ego's middleware: RMW, domain and zenoh router, as `scensim seat env ego` gives a shell.
 eval "$(scensim seat env ego)"

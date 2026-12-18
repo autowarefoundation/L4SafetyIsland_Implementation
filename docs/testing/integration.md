@@ -55,8 +55,9 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   is not restarted per scenario.
 - **No retries.** A run that ends in `error` is the job's verdict. The causes seen so far
   are checked before or during the run instead, each with a bound (below, Readiness).
-- **The island**, with `L4SI_WITH_ISLAND=1`, is built from this checkout
-  (`platforms/host`) and started before the stack on the ego's middleware
+- **The island**, with `L4SI_WITH_ISLAND=1`, is built from this checkout (the `host`
+  image of the bringup's `system.toml`, the same partition map as the board images)
+  and started with `nros run` before the stack on the ego's middleware
   (`scensim seat env ego`: `rmw_zenoh_cpp`, its domain, the router), so it sees
   Autoware's topics as a separate ECU would.
 
@@ -86,8 +87,8 @@ where each is pinned.
 
 Settings are environment variables (`ci/scripts/lib.sh` lists them): `L4SI_WORK`,
 `CARLA_HOST`, `CARLA_PORT`, `L4SI_READY_TIMEOUT`, `L4SI_PILOT_TIMEOUT`, `L4SI_MAP`,
-`L4SI_WITH_ISLAND`, `L4SI_ISLAND_TARGET`, `L4SI_ISLAND_BUILD`, `L4SI_ISLAND_CMD`,
-`L4SI_ISLAND_CHECK`, `L4SI_ZENOH_ROUTER`, `L4SI_ZENOH_START`.
+`L4SI_WITH_ISLAND`, `L4SI_ISLAND_TARGET`, `L4SI_ISLAND_IMAGE`, `L4SI_ISLAND_BUILD`,
+`L4SI_ISLAND_CMD`, `L4SI_ISLAND_CHECK`, `L4SI_ZENOH_ROUTER`, `L4SI_ZENOH_START`.
 
 ### Readiness
 
@@ -297,8 +298,6 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
 - **GPU access.** The compose file uses the NVIDIA container runtime
   (`runtime: nvidia`); on a host whose Docker takes `--gpus` instead, use a device
   reservation (see the comment in `ci/runner/compose.yaml`).
-- The island's host binary does not exist yet: with `L4SI_WITH_ISLAND=1` and the `host`
-  target the run is refused (exit 3) until `platforms/host` builds one.
 - No MRM scenario, fault injector or vehicle command gate yet, and the island's checks
   are a shell hook (`L4SI_ISLAND_CHECK`), not scensim judges: rollout step R2.
 - The board (`l4si-hil`) is reserved, not wired.
