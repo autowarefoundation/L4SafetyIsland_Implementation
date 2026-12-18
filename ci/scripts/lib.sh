@@ -11,8 +11,11 @@
 #   L4SI_PILOT_TIMEOUT seconds a run waits for its pilots' readiness (default 300;
 #                      observed 26 to 31 s)
 #   L4SI_WITH_ISLAND   1: start the safety island (host build) before the stack
+#   L4SI_RMW           the HPC boundary's RMW, for the ego and the island alike: zenoh
+#                      (default, rmw_zenoh_cpp) or cyclonedds (rmw_cyclonedds_cpp)
 #   L4SI_ZENOH_ROUTER  the zenoh router the ego connects to (default: tcp/localhost:7447)
-#   L4SI_ZENOH_START   1 (default): start rmw_zenohd here; 0: the router is elsewhere
+#   L4SI_ZENOH_START   1 (default on zenoh): start rmw_zenohd here; 0: the router is
+#                      elsewhere, or the RMW is cyclonedds
 #   L4SI_LOGS          scensim's log root, as in its host settings (default: /var/lib/l4si/logs)
 #   L4SI_MAP           the town sim-ready.sh loads before the first run (default Town01)
 #   L4SI_ENV           the environment script (default: /etc/l4si/env.sh, else ci/runner/env.sh)
@@ -39,8 +42,13 @@ L4SI_WEB_ADDR="${L4SI_WEB_ADDR:-127.0.0.1:8080}"
 CARLA_HOST="${CARLA_HOST:-carla}"
 CARLA_PORT="${CARLA_PORT:-2000}"
 CARLA_READY_TIMEOUT="${CARLA_READY_TIMEOUT:-300}"
+L4SI_RMW="${L4SI_RMW:-zenoh}"
 L4SI_ZENOH_ROUTER="${L4SI_ZENOH_ROUTER:-tcp/localhost:7447}"
-L4SI_ZENOH_START="${L4SI_ZENOH_START:-1}"
+if [ "$L4SI_RMW" = zenoh ]; then
+    L4SI_ZENOH_START="${L4SI_ZENOH_START:-1}"
+else
+    L4SI_ZENOH_START=0
+fi
 
 # scensim reads its user settings from here; one directory per work tree keeps runs apart.
 export SCENSIM_CONFIG_HOME="$L4SI_STATE/scensim-config"
@@ -51,6 +59,40 @@ die() {
     shift
     log "error: $*"
     exit "$code"
+}
+
+# The RMW as scensim's pilot key names it (testbench.yaml `rmw:`); exit 3 for any other.
+l4si_scensim_rmw() {
+    case "$L4SI_RMW" in
+    zenoh) echo zenoh ;;
+    cyclonedds) echo cyclone ;;
+    *) die 3 "L4SI_RMW=$L4SI_RMW: zenoh or cyclonedds" ;;
+    esac
+}
+
+# The bringup's image for the base id $1 on L4SI_RMW: the id itself when its RMW is
+# L4SI_RMW, else <id>_<rmw>. Exit 3 when system.toml has no such image.
+l4si_island_image() {
+    python3 - "$L4SI_ROOT/src/autoware_safety_island_bringup/system.toml" "$1" "$L4SI_RMW" <<'PY'
+import sys
+from pathlib import Path
+try:
+    import tomllib
+except ModuleNotFoundError:
+    try:
+        import tomli as tomllib
+    except ModuleNotFoundError:
+        import toml as tomllib
+system = tomllib.loads(Path(sys.argv[1]).read_text())
+base, rmw = sys.argv[2], sys.argv[3]
+images = system.get("image", {})
+for image_id in (base, f"{base}_{rmw}"):
+    image = images.get(image_id)
+    if image is not None and image.get("rmw", system["system"]["rmw"]) == rmw:
+        print(image_id)
+        sys.exit(0)
+sys.exit(f"system.toml has no image {base} or {base}_{rmw} on rmw {rmw}")
+PY
 }
 
 l4si_env() {

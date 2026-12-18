@@ -9,9 +9,10 @@
 #   - age limit (section 8.1): the `max_age` of the si_safety_gateway (N1)
 #     subscription in launch/nodes/si_safety_gateway.contract.yaml;
 #   - counter width, CRC, length and timestamp: the row's profile, below.
-# nano-ros's E2E is switched on for every image by `[system] features` in
-# system.toml. scripts/check_e2e.py checks this file against the contracts
-# and system.toml; the WP0 harness (platforms/host) reads it.
+# nano-ros's E2E is switched on per image by `features = ["safety"]` in
+# system.toml, on every image whose RMW is a carrier below. scripts/check_e2e.py
+# checks this file against the contracts and system.toml; the WP0 harness
+# (platforms/host) reads it.
 #
 # Data IDs are unique over the whole file, so a frame of one interface never
 # passes as another's whatever the profile. Profile A IDs are 16-bit and

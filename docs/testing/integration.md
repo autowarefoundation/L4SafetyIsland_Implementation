@@ -40,11 +40,12 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
 - **The stack** (scensim's `scensim.launch.xml`) brings up CARLA's world server, the
   bridge SSv2 talks to, the agent relay, and the ego pilot: Autoware with the Tesla
   Model 3 of `sim_vehicle_spec`, on the simulator's lidar and cameras.
-  `ci/testbench/testbench.yaml` declares the ego: Autoware 2.1.0, `rmw: zenoh`,
+  `ci/testbench/testbench.yaml` declares the ego: Autoware 2.1.0, `rmw: zenoh`
+  (`stack-up.sh` sets the staged copy's to `L4SI_RMW`: `zenoh` or `cyclonedds`),
   `domain: 0` (the island's), play_launch's observable container mode and a reload of a wedged
   composable (`config/play_launch.yaml`). The scenario side stays on scensim's Cyclone profile and
   meets the ego over the relay's TCP port.
-- **The zenoh router** (`rmw_zenohd`) is started by `stack-up.sh` in the job's container;
+- **The zenoh router** (`rmw_zenohd`, `L4SI_RMW=zenoh` only) is started by `stack-up.sh` in the job's container;
   `ci/runner/host.yaml` names it to scensim (`zenoh.router`), with `ZENOH_RUNTIME`'s 8
   workers.
 - **A run** (`scensim run`) starts SSv2 on a scenario against the stack, runs the
@@ -56,14 +57,18 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
 - **No retries.** A run that ends in `error` is the job's verdict. The causes seen so far
   are checked before or during the run instead, each with a bound (below, Readiness).
 - **The island**, with `L4SI_WITH_ISLAND=1`, is built from this checkout with the nros
-  CLI and started before the stack on the ego's middleware (`rmw_zenoh_cpp`, the
-  bringup's domain, the job's router), so it sees Autoware's topics as a separate ECU
-  would. `L4SI_ISLAND_TARGET` picks the tier: `host` (`nros run host --ready-expect`),
+  CLI and started before the stack on the ego's middleware, directly and with no bridge
+  (`L4SI_RMW`: `rmw_zenoh_cpp` with the job's router, or `rmw_cyclonedds_cpp`; the
+  bringup's domain), so it sees Autoware's topics as a separate ECU would.
+  `L4SI_ISLAND_TARGET` picks the tier: `host` (`nros run host --ready-expect`), `qemu`,
   `board` (`nros flash --monitor`, not wired: refused) or `external`.
   With `L4SI_ISLAND_TARGET=qemu` the island is the Cortex-R52 image `L4SI_ISLAND_IMAGE`
   (default `qemu_r52`) in QEMU, built with `nros build` and started with
   `nros run --router none`: the guest reaches the job's router through QEMU's user
   network (`10.0.2.2:7447`, the board's default) in the image's domain, 0, the ego's.
+  The image run is the one of that id on `L4SI_RMW`, or `<id>_<rmw>`; with none the run
+  is refused (exit 3). No image on Cyclone DDS is declared yet, and the QEMU target is
+  zenoh only ([transport.md](../design/transport.md) section 1).
 - **One owner per topic.** The island keeps Autoware's names for what it owns, so in a run
   with the island Autoware's own copies of those nodes stay off: `mrm_handler` (I7),
   `mrm_emergency_stop_operator` (I6) and the diagnostic graph's availability converter
@@ -121,7 +126,7 @@ where each is pinned.
 Settings are environment variables (`ci/scripts/lib.sh` lists them): `L4SI_WORK`,
 `CARLA_HOST`, `CARLA_PORT`, `L4SI_READY_TIMEOUT`, `L4SI_PILOT_TIMEOUT`, `L4SI_MAP`,
 `L4SI_WITH_ISLAND`, `L4SI_ISLAND_TARGET`, `L4SI_ISLAND_IMAGE`, `L4SI_ISLAND_BUILD`, `L4SI_ISLAND_CMD`,
-`L4SI_ISLAND_CHECK`, `L4SI_ZENOH_ROUTER`, `L4SI_ZENOH_START`.
+`L4SI_ISLAND_CHECK`, `L4SI_RMW`, `L4SI_ZENOH_ROUTER`, `L4SI_ZENOH_START`.
 
 ### Readiness
 
@@ -230,6 +235,7 @@ docker compose -f ci/runner/compose.yaml build carla          # once: CARLA 1.0 
 docker compose -f ci/runner/compose.yaml up -d --wait carla   # CARLA 1.0, healthy
 docker compose -f ci/runner/compose.yaml run --rm local       # the smoke suite
 L4SI_WITH_ISLAND=1 docker compose -f ci/runner/compose.yaml run --rm local
+L4SI_RMW=cyclonedds docker compose -f ci/runner/compose.yaml run --rm local
 L4SI_SUITE=suites/island.yaml docker compose -f ci/runner/compose.yaml run --rm local
 docker compose -f ci/runner/compose.yaml stop carla           # free the GPU
 ```
@@ -362,4 +368,7 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
   idle duties meanwhile (ci/testbench-island/case/README.md).
 - The fault injector freezes with SIGSTOP on this host: its Docker runs cgroup v1, so the
   stack container has no writable cgroup v2 `cgroup.freeze`.
+- With `L4SI_RMW=cyclonedds` the ego runs on Cyclone DDS, but the island does not yet:
+  no image of the bringup builds on Cyclone DDS (transport.md section 1), so
+  `L4SI_WITH_ISLAND=1` is refused (exit 3).
 - The board (`l4si-hil`) is reserved, not wired.

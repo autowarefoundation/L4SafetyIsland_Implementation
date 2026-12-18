@@ -2,7 +2,7 @@
 # cspell:ignore pgid setsid scensim zenoh zenohd
 # shellcheck disable=SC1091 # lib.sh is sourced by path
 # Bring up the integration stack: CARLA's address checked, the scensim testbench staged
-# and its assets fetched, the zenoh router for the ego, the safety island
+# and its assets fetched, the zenoh router for the ego (L4SI_RMW=zenoh), the safety island
 # (L4SI_WITH_ISLAND=1), then scensim's stack in a process group of its own. Returns once
 # the stack is started; sim-ready.sh waits for it and loads the town. The stack names no
 # map: its pilots start on the first run's map, after that town is loaded, so no world
@@ -38,6 +38,11 @@ if [ -x stage.sh ]; then
     log "staging: $L4SI_TESTBENCH/stage.sh"
     ./stage.sh || die 3 "the testbench's stage.sh failed"
 fi
+# The ego's RMW is L4SI_RMW: the staged testbench.yaml's `rmw:` line of the ego pilot.
+rmw="$(l4si_scensim_rmw)"
+sed -i "s/^    rmw: zenoh\$/    rmw: $rmw/" testbench.yaml
+grep -q "^    rmw: $rmw\$" testbench.yaml || die 3 "testbench.yaml: no ego \`rmw:\` line to set to $rmw"
+log "the ego's RMW: $L4SI_RMW"
 log "fetching assets"
 scensim assets fetch || die 3 "assets fetch failed"
 

@@ -30,6 +30,11 @@ on:
         description: start the safety island (host build) before the stack
         default: false
         type: boolean
+      rmw:
+        description: the HPC boundary's RMW, for the ego and the island
+        default: zenoh
+        type: choice
+        options: [zenoh, cyclonedds]
   schedule:
     - cron: 0 18 * * * # nightly, 02:00 in Taiwan
   merge_group:
@@ -74,6 +79,7 @@ jobs:
     timeout-minutes: 120
     env:
       L4SI_WITH_ISLAND: ${{ inputs.with_island && '1' || '0' }}
+      L4SI_RMW: ${{ inputs.rmw || 'zenoh' }}
       L4SI_SUITE: ${{ inputs.suite }}
     steps:
       - name: Check out repository
