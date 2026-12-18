@@ -16,7 +16,10 @@
 
 #include <rclcpp/rclcpp.hpp>
 
+#if __has_include(<execinfo.h>)
 #include <execinfo.h>
+#define AUTOWARE_UTILS_SYSTEM_HAS_EXECINFO
+#endif
 
 #include <iostream>
 #include <memory>
@@ -29,6 +32,7 @@ namespace autoware_utils_system
 // cppcheck-suppress unusedFunction
 void print_backtrace()
 {
+#ifdef AUTOWARE_UTILS_SYSTEM_HAS_EXECINFO
   constexpr size_t max_frames = 100;
   void * addrlist[max_frames + 1];
 
@@ -48,6 +52,7 @@ void print_backtrace()
   RCLCPP_DEBUG_STREAM(rclcpp::get_logger("autoware_utils"), ss.str());
 
   free(symbol_list);
+#endif
 }
 
 }  // namespace autoware_utils_system
