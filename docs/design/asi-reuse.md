@@ -3,77 +3,75 @@
 |        |                                                                                                                    |
 | :----- | :----------------------------------------------------------------------------------------------------------------- |
 | Status | **Decided** by the implementation team; answers open point P4 of [ARCHITECTURE.md](../ARCHITECTURE.md)             |
-| Source | `autoware-safety-island` (Arm, Apache-2.0), branch `nano-ros-migration` of the NEWSLabNTU fork                     |
+| Source | `autoware-safety-island` (Apache-2.0), branch `nano-ros` of the NEWSLabNTU fork                                    |
 | Target | `I9`-`I12` in [PLAN-S32Z2.md](../PLAN-S32Z2.md): trajectory follower, MPC lateral, PID longitudinal, follower base |
 
 ## 1. Decision
 
-The repository does not start from `autoware-safety-island`. It takes that
-repository's controller port as packages and owns its copy from then on:
+The repository does not start from `autoware-safety-island`, and it does not
+import that repository's controller port. `I9`-`I12` are ported from
+Autoware's own sources, like every other `I*` node
+([implementation-conventions.md](implementation-conventions.md)):
 
-1. `I9`-`I12` come in as C++ packages under `src/`, with the libraries they
-   need. They stay C++, as every ported Autoware package does.
-2. They are rebased once, here, from their Autoware base to 2.0.0, and gain
-   the solver bounds `PLAN-S32Z2.md` asks for (OSQP iteration cap, time
-   budget on `I10`).
-3. Nothing tracks the source repository after the import. It follows Autoware
-   Foundation main on an older Autoware release; this repository follows the
-   design V1.0 and Autoware 2.0.0.
+1. The packages come from the Autoware release the island runs against
+   (Autoware 2.1.0: autoware_universe 0.53.2, autoware_core 1.10.0,
+   autoware_utils 1.11.0), under their Autoware names in `src/`, with the
+   Autoware libraries they link. They stay C++, on nano-ros's
+   rclcpp-compatible API.
+2. The port stays near upstream. A change forced by the RTOS (no exceptions,
+   no file system, a narrowed `package.xml`, a static configuration) is
+   accepted and listed in the package README's "Changes from upstream" table.
+   A change forced by a gap in nano-ros's ROS API is not made here: the gap is
+   reported to nano-ros, and the port waits for the fix.
+3. `I10` gains the solver bounds `PLAN-S32Z2.md` asks for (OSQP iteration
+   cap, time budget) on Autoware's OSQP solver.
 
-## 2. What overlaps
+`autoware-safety-island` is a reference only: what its port needed from the
+platform shows where to look, and its runs on the emulated Cortex-R52 give
+numbers to compare against.
 
-| Area          | autoware-safety-island                       | This repository                                |
-| :------------ | :------------------------------------------- | :--------------------------------------------- |
-| Function      | Autoware's trajectory follower on the island | `I9`-`I12`, partition P3 (QM), bounded by `I1` |
-| Autoware base | 2025.02 (Universe 0.40.0)                    | 2.0.0                                          |
-| Language      | C++                                          | ported packages C++, new nodes Rust            |
-| Runtime       | nano-ros, FreeRTOS and Zephyr                | nano-ros, FreeRTOS                             |
-| Target        | S32Z270 (R52), Cortex-R52 on QEMU, POSIX     | S32Z2 (R52), X5H, host                         |
-| Build         | `nros build` per image (FreeRTOS images)     | `nros build` per image                         |
+## 2. Why not import the existing port
 
-What only this repository has: the safety core (`N*` nodes, the B1-B4
-ladder, `I1`-`I7`, `I13`, `I16`, `I19`), the island-HPC messages, and the
-rlm contract. `I5`-`I7` come from the evaluation island
-(`simple-autoware-safety-island`), not from `autoware-safety-island`.
+| Area          | autoware-safety-island (`nano-ros`)                                        | This repository                                |
+| :------------ | :------------------------------------------------------------------------- | :--------------------------------------------- |
+| Autoware base | 2025.02 (Universe 0.40.0)                                                  | 2.1.0 (Universe 0.53.2)                        |
+| Node          | rewritten (`controller_pkg::Controller`), own logger, clock and CAN output | Autoware's `controller_node.cpp`               |
+| Libraries     | trimmed copies of the utilities; Eigen in place of tf2                     | Autoware's packages, as released               |
+| MPC solver    | `unconstraint_fast` only, no OSQP                                          | OSQP, Autoware's default, with the `I10` bound |
+| Function      | Autoware's trajectory follower on the island                               | `I9`-`I12`, partition P3 (QM), bounded by `I1` |
+| Middleware    | Cyclone DDS                                                                | zenoh                                          |
 
-## 3. What is taken
+Its changes are the kind the port policy refuses: a rewritten node and
+replaced libraries are not upstream code, and OSQP, the solver the `I10`
+bound applies to, is not in it.
 
-| Package (source)                                                                                                                                    | Use here                                                                                                   |
-| :-------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| from the `autoware` library package: `autoware_trajectory_follower_base`, `autoware_mpc_lateral_controller`, `autoware_pid_longitudinal_controller` | `I12`, `I10`, `I11`                                                                                        |
-| `controller_pkg` (`autoware_trajectory_follower_node`)                                                                                              | `I9`                                                                                                       |
-| `autoware_osqp_interface`, `autoware_interpolation`, `autoware_motion_utils`, `autoware_universe_utils`, `autoware_vehicle_info_utils`              | their dependencies, rebased to 2.0.0                                                                       |
-| `asi_common` (the support code the source's root build used to add by hand, e.g. the pthread shim)                                                  | read for what the controllers need from the platform; replaced by this repository's HAL where they overlap |
-| the S32Z270 board package and its devicetree                                                                                                        | input to `platforms/s32z2`                                                                                 |
+## 3. What is reused
 
-Not taken: the Zephyr apps, the demo, the source repository's message
-packages (this repository takes the Autoware 2.0.0 message set instead), and its build scripts.
+| From `autoware-safety-island`                                    | Use here                                                                   |
+| :--------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| The Eigen 3.4 change for `arm-none-eabi` (`eigen-psincos-int32`) | The same fix, `third_party/eigen/patches/`, applied at configure           |
+| Its measurements on QEMU MPS3-AN536 (control rate, heap peak)    | A comparison for `I9`-`I12` on `qemu_r52`; not a timing claim              |
+| `asi_common`, the S32Z270 board package and its devicetree       | Read for what the controllers need from the platform; `platforms/` owns it |
 
-The source is in the nano-ros form already: its phase-14 port made the
-vendored Autoware sources one library package (`autoware`), the node one
-package (`controller_pkg`, holding `autoware_trajectory_follower_node`), and
-moved what the hand-written root build added into `asi_common`. They move
-as packages with their `package.xml`, not as loose sources; splitting the
-library into one package per Autoware package happens with the rebase.
+Not taken: its sources, its message packages, its Zephyr apps, its demo and
+its build scripts.
 
 ## 4. Order
 
-1. After M0 (workspace, messages): import the packages at a recorded source
-   commit, unchanged, and build them for `host` and `s32z2`.
-2. Rebase to Autoware 2.0.0 (interfaces, parameters, behaviour changes),
-   one commit per package.
-3. Add the OSQP iteration cap and the `I10` time budget; state the budget in
+1. Import the Autoware packages unchanged, at the release versions above.
+2. Bring the general-purpose libraries they include as git submodules
+   (`third_party/`).
+3. Port: only RTOS changes, each listed. Report each nano-ros gap the build
+   meets, and leave the build failing on it until nano-ros fixes it.
+4. Add the OSQP iteration cap and the `I10` time budget; state the budget in
    the contract.
-4. Replace platform shims with the HAL.
+5. Wire the follower into the images (partition P3) and close the loop on
+   `qemu_r52` against Autoware.
 
-Each step is a pull request through the gate. The import commit names the
-source repository, branch and commit, and keeps the upstream license and
-copyright headers.
+Each step is a commit; the import commit names the Autoware repositories,
+versions and commits, and keeps the upstream licence and copyright headers.
 
 ## 5. Open items
 
 - `I10` on the X5H runs on the A720AE (QM) behind a cross-cluster transport;
-  the source port has no such path.
-- The 2.0.0 rebase size is not measured yet. If it is large, step 2 may land
-  per controller, `I11` (PID) first, since the MRM longitudinal law needs it
-  (PLAN-S32Z2.md, WP4 open question).
+  nothing in this port provides that path yet.
