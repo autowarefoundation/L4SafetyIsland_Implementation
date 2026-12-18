@@ -1,0 +1,6 @@
+# made by scensim on each host; scensim.lock is committed
+assets/
+state/
+runs/
+.scensim/
+config/localization/

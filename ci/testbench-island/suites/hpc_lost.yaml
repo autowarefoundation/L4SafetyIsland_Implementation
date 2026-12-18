@@ -1,0 +1,6 @@
+# hpc-lost: the HPC (Autoware) freezes while the ego drives at about 30 km/h and thaws once
+# the ego has stood for 10 s. The scenario's verdict says the case ran; the judges grade the
+# island's reaction (expectation), the stop (outcome), the stop after the thaw (latch) and
+# record the timing. No retry: a failed judge is a finding, and a run that ends in error
+# says why (case/README.md).
+scenarios: [scenarios/hpc_lost_town01.xosc]

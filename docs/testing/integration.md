@@ -55,10 +55,18 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   is not restarted per scenario.
 - **No retries.** A run that ends in `error` is the job's verdict. The causes seen so far
   are checked before or during the run instead, each with a bound (below, Readiness).
-- **The island**, with `L4SI_WITH_ISLAND=1`, is built from this checkout
-  (`platforms/host`) and started before the stack on the ego's middleware
-  (`scensim seat env ego`: `rmw_zenoh_cpp`, its domain, the router), so it sees
-  Autoware's topics as a separate ECU would.
+- **The island**, with `L4SI_WITH_ISLAND=1`, is built from this checkout with the nros
+  CLI and started before the stack on the ego's middleware (`rmw_zenoh_cpp`, the
+  bringup's domain, the job's router), so it sees Autoware's topics as a separate ECU
+  would. `L4SI_ISLAND_TARGET` picks the tier: `host` (`nros run host --ready-expect`),
+  `board` (`nros flash --monitor`, not wired: refused) or `external`.
+- **Fault cases** (rollout step R2) run on a second testbench, `ci/testbench-island`,
+  where Autoware's commands reach the car only through the island and a vehicle gate,
+  a fault injector freezes and thaws Autoware at the scenario's triggers and a link
+  mutator corrupts, delays and drops HPC-link messages; judges grade the island's
+  reaction beside the scenario's verdict: `ci/scripts/scenario.sh` and
+  `.github/workflows/scenario.yaml`. The first case is `hpc-lost`
+  ([ci/testbench-island/case/README.md](../../ci/testbench-island/case/README.md)).
 
 The pieces and their versions are in `/etc/l4si/versions` of the image and in every
 run's `versions.txt` artifact; [ci/runner/README.md](../../ci/runner/README.md) lists
@@ -81,7 +89,8 @@ where each is pinned.
 | `run-scenarios.sh [suite]`       | `scensim run <suite> --wait --ready-timeout`: waits for the stack, runs the suite; each run waits for its pilots                                                                     |
 | `collect-artifacts.sh`           | summary, merged JUnit, run directories, stack, router and island logs, versions into `$L4SI_WORK/artifacts`                                                                          |
 | `stack-down.sh`                  | stops the stack's process group, the island and the router; CARLA stays                                                                                                              |
-| `island-up.sh`, `island-down.sh` | the island hook (`L4SI_ISLAND_TARGET=host`, `qemu`, `external`; `hil` reserved)                                                                                                      |
+| `island-up.sh`, `island-down.sh` | the island through the nros CLI (`L4SI_ISLAND_TARGET=host`, `external`; `board` refused)                                                                                             |
+| `scenario.sh [suite]`            | the fault cases of `ci/testbench-island`: `integration.sh` on that testbench, then the run page (`report.md`) from its judges                                                        |
 | `emulator.sh [image]`            | the emulator lane, apart from the stack: `nros setup`, `nros build` and `nros run --expect` of an emulated image (below)                                                             |
 
 Settings are environment variables (`ci/scripts/lib.sh` lists them): `L4SI_WORK`,
@@ -127,6 +136,31 @@ limit; a step at 75 % of its limit or more is marked `NEAR LIMIT`.
 | `stack.log`, `zenohd.log`, `island*.log`, `runs.log` | the processes the scripts started                                                                                                                                                               |
 | `readiness.txt`, `readiness.log`                     | each readiness step's time against its limit (above)                                                                                                                                            |
 | `versions.txt`, `scensim.lock`                       | what ran, and the map dataset's pinned commit                                                                                                                                                   |
+
+### The fault cases' NDT settings
+
+A deviation from the scensim profile, in `ci/testbench-island` only (operator decision,
+2026-12-18): its `stage.sh` copies the profile's localization settings
+(`autoware_sim_profile` `config/2.0.0/localization`) into the staged testbench and lightens
+NDT's initial-pose search there; the ego's `sim_loc_config_path` names the copy.
+
+| `ndt_scan_matcher` parameter               | Profile | Fault cases |
+| ------------------------------------------ | ------: | ----------: |
+| `initial_pose_estimation.particles_num`    |     200 |          50 |
+| `initial_pose_estimation.n_startup_trials` |     100 |          25 |
+| `ndt.num_threads`                          |      12 |           4 |
+
+Why: the reset that waits for the align has a fixed bound (the agent relay's 120 s,
+which scensim does not expose), and the align is CPU-bound. With the profile's settings
+it cost 150 to 460 CPU-seconds and, on the shared development host, took 40 to 116 s,
+one run over the bound, even with Autoware's automatic initial pose off and the ego's
+threads at nice -10 (both kept; ci/testbench-island/case/README.md). `num_threads` goes
+back to Autoware's own default, the particles to a quarter. `max_iterations` keeps the
+profile's 60: with its 0.05 step, 30 iterations left the estimate 1.4 m from the reset
+pose, and SSv2 refused the run (it wants 1 m). With these settings the align took 2.9 to
+6.4 s in three hpc-lost runs on the same host at a load of about 50 on 20 threads
+(2026-12-18), each passed on its first attempt. The smoke testbench keeps the profile's
+settings.
 
 ## The emulator lane
 
@@ -297,8 +331,10 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
 - **GPU access.** The compose file uses the NVIDIA container runtime
   (`runtime: nvidia`); on a host whose Docker takes `--gpus` instead, use a device
   reservation (see the comment in `ci/runner/compose.yaml`).
-- The island's host binary does not exist yet: with `L4SI_WITH_ISLAND=1` and the `host`
-  target the run is refused (exit 3) until `platforms/host` builds one.
-- No MRM scenario, fault injector or vehicle command gate yet, and the island's checks
-  are a shell hook (`L4SI_ISLAND_CHECK`), not scensim judges: rollout step R2.
+- The island image holds only what `system.launch.xml` launches (N8, N3 and the
+  placeholders on main): the hpc-lost case's `expectation`, `outcome` and `latch` judges
+  fail, as not available, until N2, I1, I6 and I7 are in it, and stand-ins carry their
+  idle duties meanwhile (ci/testbench-island/case/README.md).
+- The fault injector freezes with SIGSTOP on this host: its Docker runs cgroup v1, so the
+  stack container has no writable cgroup v2 `cgroup.freeze`.
 - The board (`l4si-hil`) is reserved, not wired.

@@ -1,0 +1,13 @@
+# scensim's vehicle agent for the ego (testbench.yaml, args.agent_config): keys over
+# scensim_agent's AutowareAgent defaults.
+#
+# align_wait: how long a reset waits out a localization initialization the agent did not
+# start before the run ends in error, "localization stayed INITIALIZING". In this testbench
+# none should run: Autoware's automatic GNSS initializer is off (testbench.yaml,
+# l4si_exclude), so the agent initializes at the reset pose itself, bounded by its
+# initialize_timeout inside the relay's reset_timeout (120 s, which bounds the whole
+# reset). The GNSS initializer's align took 79 to 103 s on the shared host with this
+# testbench (2026-12-05), at Autoware's start-up; the agent's own, there, 40 s at a load
+# of 111 on 20 threads (2026-12-18). 90 s is kept as in ci/testbench, for a stack that
+# starts one anyway.
+align_wait: 90.0

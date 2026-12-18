@@ -1,0 +1,4 @@
+# Without the island (L4SI_ISLAND_TARGET=none ci/scripts/scenario.sh suites/no_island.yaml):
+# Autoware runs whole and engages, and the vehicle gate, which takes the island's commands
+# only, must never move the car (the gate judge).
+scenarios: [scenarios/gate_closed_town01.xosc]
