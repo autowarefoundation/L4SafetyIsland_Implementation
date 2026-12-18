@@ -14,8 +14,15 @@
 
 #include "stop_mode_operator.hpp"
 
+#include <cstdint>
+
 namespace autoware::stop_mode_operator
 {
+
+// Application trace markers (docs/testing/integration.md, Island trace).
+constexpr uint32_t kTraceControlEgress = 1;
+constexpr uint32_t kTraceGearEgress = 2;
+constexpr uint32_t kTraceSourceI5 = 5;
 
 StopModeOperator::StopModeOperator(const rclcpp::NodeOptions & options)
 : Node("stop_mode_operator", options)
@@ -68,6 +75,7 @@ void StopModeOperator::publish_control_command()
   control.longitudinal.velocity = 0.0;
   control.longitudinal.acceleration = stop_hold_acceleration_;
   pub_control_->publish(control);
+  rclcpp::trace_marker(kTraceControlEgress, kTraceSourceI5);
 }
 
 void StopModeOperator::publish_gear_command()
@@ -85,6 +93,7 @@ void StopModeOperator::publish_gear_command()
   gear.stamp = now();
   gear.command = parking ? GearCommand::PARK : GearCommand::NONE;
   pub_gear_->publish(gear);
+  rclcpp::trace_marker(kTraceGearEgress, kTraceSourceI5);
 }
 
 void StopModeOperator::publish_turn_indicators_command()

@@ -12,8 +12,8 @@ Since the stop mode needs to work independently of localization, velocity should
 This is Autoware's `stop_mode_operator` from autoware_universe 0.53.2
 (Autoware 2.1.0), node `I5` of the safety island, partition P0 (design V1.0
 sections 4.1 and 9.1): the stop source of `I1` and the auto-park that secures
-the vehicle at standstill in B3 and B4. Autoware's C++ sources build
-unchanged on nano-ros's rclcpp-compatible API. The bringup's
+the vehicle at standstill in B3 and B4. Autoware's C++ sources build on
+nano-ros's rclcpp-compatible API with one addition, the trace markers below. The bringup's
 `launch/nodes/stop_mode_operator.launch.xml` launches it, and
 `launch/nodes/stop_mode_operator.contract.yaml` states its endpoints and
 rates.
@@ -60,14 +60,15 @@ four nodes (nano-ros #6518).
 
 ### Changes from Autoware
 
-| Change                                                                                                                                | Why                                                                                                          |
-| :------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- |
-| `CMakeLists.txt`: `ament_cmake_auto` instead of `autoware_cmake`                                                                      | nano-ros provides no `autoware_cmake` (nano-ros gap)                                                         |
-| `CMakeLists.txt`: `nros_components_register_node` with a `HEADER`; `src/` a public include directory                                  | The image entry finds no component registered with `rclcpp_components_register_node` (nano-ros gap)          |
-| `CMakeLists.txt`: the executable is `stop_mode_operator`, not `stop_mode_operator_node`                                               | nano-ros sizes a component from its contract only when the executable is named after the node (nano-ros gap) |
-| `package.xml`: no `autoware_cmake`, `autoware_motion_utils`, `autoware_vehicle_cmd_gate`, `autoware_lint_common`                      | Not in the island workspace; the sources use none of them, and `autoware_cmake` is the first row             |
-| `config/default.param.yaml` is `config/stop_mode_operator.param.yaml`, with `schema/stop_mode_operator.schema.json`; `rate` is 100 Hz | The island's parameter convention, a schema per parameter file; E10's rate                                   |
-| No `launch/` and no `design/`                                                                                                         | The bringup launches the node and its contract states the interface                                          |
+| Change                                                                                                                                | Why                                                                                                              |
+| :------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------- |
+| `CMakeLists.txt`: `ament_cmake_auto` instead of `autoware_cmake`                                                                      | nano-ros provides no `autoware_cmake` (nano-ros gap)                                                             |
+| `CMakeLists.txt`: `nros_components_register_node` with a `HEADER`; `src/` a public include directory                                  | The image entry finds no component registered with `rclcpp_components_register_node` (nano-ros gap)              |
+| `CMakeLists.txt`: the executable is `stop_mode_operator`, not `stop_mode_operator_node`                                               | nano-ros sizes a component from its contract only when the executable is named after the node (nano-ros gap)     |
+| `package.xml`: no `autoware_cmake`, `autoware_motion_utils`, `autoware_vehicle_cmd_gate`, `autoware_lint_common`                      | Not in the island workspace; the sources use none of them, and `autoware_cmake` is the first row                 |
+| `config/default.param.yaml` is `config/stop_mode_operator.param.yaml`, with `schema/stop_mode_operator.schema.json`; `rate` is 100 Hz | The island's parameter convention, a schema per parameter file; E10's rate                                       |
+| No `launch/` and no `design/`                                                                                                         | The bringup launches the node and its contract states the interface                                              |
+| A trace marker after the control and the gear publish (`rclcpp::trace_marker`, markers 1 and 2)                                       | Actuator-command egress in the island's trace ([integration.md](../../docs/testing/integration.md#island-trace)) |
 
 Autoware ships no unit tests for this package at 0.53.2; pre-commit runs
 `clang-format` and `cpplint` on it here. The stop command, gear P only at

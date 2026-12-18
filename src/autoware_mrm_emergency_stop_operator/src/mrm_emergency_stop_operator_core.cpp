@@ -15,11 +15,16 @@
 #include "mrm_emergency_stop_operator_core.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <memory>
 #include <utility>
 
 namespace autoware::mrm_emergency_stop_operator
 {
+
+// Application trace markers (docs/testing/integration.md, Island trace).
+constexpr uint32_t kTraceControlEgress = 1;
+constexpr uint32_t kTraceSourceI6 = 6;
 
 MrmEmergencyStopOperator::MrmEmergencyStopOperator(rclcpp::NodeHandle handle)
 : rclcpp::Node(handle, "mrm_emergency_stop_operator")
@@ -94,6 +99,7 @@ void MrmEmergencyStopOperator::publishControlCommand(const Control & command) co
   auto control_cmd = std::make_unique<Control>();
   *control_cmd = command;
   pub_control_cmd_->publish(std::move(control_cmd));
+  rclcpp::trace_marker(kTraceControlEgress, kTraceSourceI6);
 }
 
 void MrmEmergencyStopOperator::onTimer()
