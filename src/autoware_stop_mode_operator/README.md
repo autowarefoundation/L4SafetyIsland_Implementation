@@ -22,7 +22,7 @@ rates.
 | :-------------------------------------- | :-------------------------------------------------- | :--- | :------------------------------------------- |
 | `/vehicle/status/velocity_status`       | `autoware_vehicle_msgs::msg::VelocityReport`        | V    | From `I16`; the standstill check             |
 | `/vehicle/status/steering_status`       | `autoware_vehicle_msgs::msg::SteeringReport`        | V    | From `I16`; the angle the stop command holds |
-| `/planning/route_state`                 | `autoware_planning_msgs::msg::RouteState`           |      | See "Route state" below                      |
+| `/planning/route_state`                 | `autoware_planning_msgs::msg::RouteState`           |      | From `N3`; see "Route state" below           |
 | `/system/stop_mode/control_cmd`         | `autoware_control_msgs::msg::Control`               | E10  | The stop command to `I1`, 100 Hz             |
 | `/system/stop_mode/gear_cmd`            | `autoware_vehicle_msgs::msg::GearCommand`           | E10  | `PARK` at standstill, else `NONE`            |
 | `/system/stop_mode/turn_indicators_cmd` | `autoware_vehicle_msgs::msg::TurnIndicatorsCommand` | E10  | `DISABLE`                                    |
@@ -34,11 +34,13 @@ gear to `NONE`.
 
 ### Route state
 
-Autoware parks only when the route state is `UNSET` or `ARRIVED`. Design
-V1.0 section 4.1 gives `I5` the vehicle status only, and the island has no
-route-state source yet: the contract marks `/planning/route_state` as
-published outside the node set, PROVISIONAL. Until a source is chosen, `I5`
-on the island never parks.
+Autoware parks only when the route state is `UNSET` or `ARRIVED`; the
+condition is kept. On the island `N3` `si_state_machine` publishes
+`/planning/route_state` (issue #142): `UNSET` in `SAFE_STOP`, where `I5`
+secures the standstill of B3 and B4, and `UNKNOWN` in every other mode. So
+`I5` parks in `SAFE_STOP` only, and drops P in the cycle `N3` leaves it.
+Issue #140: in the idle modes it holds the vehicle on the brakes without
+parking. The host test image `host_test_route_state` runs `I5` with `N3`.
 
 ### Parameters
 

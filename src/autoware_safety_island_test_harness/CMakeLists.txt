@@ -10,6 +10,7 @@ ament_auto_add_library(autoware_safety_island_test_harness STATIC
   src/hpc_loss_script.cpp
   src/mrm_handler_script.cpp
   src/mrm_service_path_script.cpp
+  src/route_state_script.cpp
   src/stop_mode_script.cpp
   src/time_quality_script.cpp
 )
@@ -42,6 +43,12 @@ nros_components_register_node(autoware_safety_island_test_harness
   PLUGIN "autoware::safety_island_test_harness::MrmServicePathScript"
   EXECUTABLE mrm_service_path_script
   HEADER autoware/safety_island_test_harness/mrm_service_path_script.hpp
+)
+
+nros_components_register_node(autoware_safety_island_test_harness
+  PLUGIN "autoware::safety_island_test_harness::RouteStateScript"
+  EXECUTABLE route_state_script
+  HEADER autoware/safety_island_test_harness/route_state_script.hpp
 )
 
 nros_components_register_node(autoware_safety_island_test_harness

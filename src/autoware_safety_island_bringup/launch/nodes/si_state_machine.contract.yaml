@@ -1,7 +1,9 @@
 # N3 si_state_machine: partition P0, 100 Hz (design V1.0 sections 6.1, 9.1).
 # Single owner of island mode: IslandMode to I2 (D15) and I7 (D16),
 # IslandState toward the HPC through N1 (section 8.2, 50 Hz). The ODD
-# status is latched for v_odd (section 6.1).
+# status is latched for v_odd (section 6.1). The route state to I5: UNSET in
+# SAFE_STOP, where I5 secures the standstill, UNKNOWN in every other mode
+# (issue #142). The vehicle status gives the standstill (badge V).
 
 rlm: v0.3.36
 version: 1
@@ -14,17 +16,19 @@ nodes:
     sub:
       fault_verdict: {}
       odd_status: { sampled: true }
+      velocity: { sampled: true }
     pub:
       island_mode: {}
       island_state: {}
+      route_state: {}
     paths:
       transition:
         trigger: { input: [fault_verdict] }
-        output: [island_mode]
+        output: [island_mode, route_state]
         max_latency: 4ms
       tick:
         trigger: { timer: { rate: 100Hz } }
-        output: [island_mode]
+        output: [island_mode, route_state]
       report:
         trigger: { timer: { rate: 50Hz } }
         output: [island_state]
@@ -42,3 +46,9 @@ topics:
   /si/internal/island_mode:
     type: autoware_safety_island_msgs/msg/IslandMode
     pub: [si_state_machine/island_mode]
+  /vehicle/status/velocity_status:
+    type: autoware_vehicle_msgs/msg/VelocityReport
+    sub: [si_state_machine/velocity]
+  /planning/route_state:
+    type: autoware_planning_msgs/msg/RouteState
+    pub: [si_state_machine/route_state]
