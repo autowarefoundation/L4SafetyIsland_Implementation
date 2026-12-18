@@ -264,6 +264,12 @@ args = { branch = "least_cost" }
 max_string_value_bytes = 16
 service_inbox_bytes = 632
 
+# A sample goes on the wire only while a subscriber outside the image (the
+# HPC) matches its topic; same-image subscribers take it in place
+# (nano-ros RFC-0125 Tier 1). The island's P0 traffic is intra-image.
+[image.host.knobs.rmw]
+matched_only_wire = true
+
 [image.host_maximum_safety]
 board = "linux"
 args = { branch = "maximum_safety" }
@@ -272,6 +278,10 @@ args = { branch = "maximum_safety" }
 [image.host_maximum_safety.knobs.params]
 max_string_value_bytes = 16
 service_inbox_bytes = 632
+
+# Intra-image topics off the wire, as [image.host.knobs.rmw].
+[image.host_maximum_safety.knobs.rmw]
+matched_only_wire = true
 
 # Host tests: one launch file of launch/test/ each, run with `nros run`.
 [image.host_test_mrm_handler]
@@ -329,6 +339,10 @@ args = { branch = "least_cost" }
 max_string_value_bytes = 16
 service_inbox_bytes = 632
 
+# Intra-image topics off the wire, as [image.host.knobs.rmw].
+[image.host_freertos.knobs.rmw]
+matched_only_wire = true
+
 # The priority order of the partitions on the board's kernel, on one core: a
 # P3 hog and an I10 overrun never preempt P0-P2 (launch/test/partitions.launch.xml).
 [image.host_freertos_test_partitions]
@@ -350,6 +364,10 @@ args = { branch = "least_cost" }
 [image.s32z2.knobs.params]
 max_string_value_bytes = 16
 service_inbox_bytes = 632
+
+# Intra-image topics off the wire, as [image.host.knobs.rmw].
+[image.s32z2.knobs.rmw]
+matched_only_wire = true
 
 # The priority order of the partitions on the Cortex-R52 in QEMU (MPS3-AN536,
 # FreeRTOS): a P3 hog and an I10 overrun never preempt P0-P2
