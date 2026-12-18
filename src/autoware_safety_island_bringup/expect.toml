@@ -4,7 +4,7 @@
 # files and hands build-and-test its image matrix.
 #
 # - An image on board "linux" must have a table here; an image on
-#   "freertos-posix" may have one. An image with a table is run, any other
+#   "freertos-posix" or "mps3-an536-freertos" (QEMU) may have one. An image with a table is run, any other
 #   image is built only.
 # - `expect` lists console texts; every one must appear (`nros run --expect`).
 # - `{param:<file>.<key>}` stands for the value of <key> in
@@ -30,6 +30,21 @@ expect = [
 ]
 
 [image.host_maximum_safety]
+expect = [
+  "si_placeholder_cpp: heartbeat",
+  "Publishing every {param:si_placeholder_rust.period_ms} ms",
+  "Fault manager up: ",
+  "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
+  "SELF_TEST -> STANDBY",
+  "Supervising the HPC: heartbeat timeout {param:si_hpc_supervisor.heartbeat_timeout_ms} ms",
+  "MRM handler up: ",
+  "Emergency stop operator up: ",
+]
+
+# The Cortex-R52 image in QEMU: the same expectations as the host image of
+# its branch. `nros run` starts QEMU and the zenoh router; the guest reaches
+# the router through QEMU's user network.
+[image.qemu_r52]
 expect = [
   "si_placeholder_cpp: heartbeat",
   "Publishing every {param:si_placeholder_rust.period_ms} ms",

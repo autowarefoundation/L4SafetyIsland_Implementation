@@ -60,6 +60,10 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   bringup's domain, the job's router), so it sees Autoware's topics as a separate ECU
   would. `L4SI_ISLAND_TARGET` picks the tier: `host` (`nros run host --ready-expect`),
   `board` (`nros flash --monitor`, not wired: refused) or `external`.
+  With `L4SI_ISLAND_TARGET=qemu` the island is the Cortex-R52 image `L4SI_ISLAND_IMAGE`
+  (default `qemu_r52`) in QEMU, built with `nros build` and started with
+  `nros run --router none`: the guest reaches the job's router through QEMU's user
+  network (`10.0.2.2:7447`, the board's default) in the image's domain, 0, the ego's.
 - **Fault cases** (rollout step R2) run on a second testbench, `ci/testbench-island`,
   where Autoware's commands reach the car only through the island and a vehicle gate,
   a fault injector freezes and thaws Autoware at the scenario's triggers and a link
@@ -95,7 +99,7 @@ where each is pinned.
 
 Settings are environment variables (`ci/scripts/lib.sh` lists them): `L4SI_WORK`,
 `CARLA_HOST`, `CARLA_PORT`, `L4SI_READY_TIMEOUT`, `L4SI_PILOT_TIMEOUT`, `L4SI_MAP`,
-`L4SI_WITH_ISLAND`, `L4SI_ISLAND_TARGET`, `L4SI_ISLAND_BUILD`, `L4SI_ISLAND_CMD`,
+`L4SI_WITH_ISLAND`, `L4SI_ISLAND_TARGET`, `L4SI_ISLAND_IMAGE`, `L4SI_ISLAND_BUILD`, `L4SI_ISLAND_CMD`,
 `L4SI_ISLAND_CHECK`, `L4SI_ZENOH_ROUTER`, `L4SI_ZENOH_START`.
 
 ### Readiness

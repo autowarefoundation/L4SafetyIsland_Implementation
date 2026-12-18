@@ -7,13 +7,17 @@
 # so it sees Autoware's topics as a separate ECU would.
 #
 #   L4SI_ISLAND_TARGET  host (default)  `nros run` of the bringup's host image: a Linux process
+#                       qemu            the Cortex-R52 image L4SI_ISLAND_IMAGE in QEMU (`nros run
+#                                       --router none`): the guest reaches the job's zenoh router
+#                                       through QEMU's user network (10.0.2.2:7447)
 #                       board           `nros flash --monitor` on the S32Z2 EVB (not wired:
 #                                       refused, exit 3); hil is the same
 #                       external        an island another repository builds: it brings its
 #                                       own L4SI_ISLAND_CMD (and L4SI_ISLAND_BUILD, if any)
-#   L4SI_ISLAND_IMAGE   the image of system.toml (default: host)
-#   L4SI_ISLAND_BUILD   the build command (default: `nros build <image>`; `true` runs the
-#                       image as built, `nros run` still rebuilds a stale one)
+#   L4SI_ISLAND_IMAGE   the image of system.toml (default: host; qemu_r52 for qemu)
+#   L4SI_ISLAND_BUILD   the build command (default: `nros build <image>`, for qemu after
+#                       nros setup and census; `true` runs the image as built, `nros run`
+#                       still rebuilds a stale one)
 #   L4SI_ISLAND_READY   a console text that says the image is up (default: nano-ros's
 #                       `session open`)
 #   L4SI_ISLAND_READY_TIMEOUT  seconds to wait for it (default 300, the build included)
@@ -39,6 +43,25 @@ host)
     build="${L4SI_ISLAND_BUILD:-$nros_bin build $image}"
     cmd="$nros_bin run $image --router $L4SI_ZENOH_ROUTER --ready-expect '$ready' --ready-file $ready_file --timeout $ready_timeout"
     ;;
+qemu)
+    image="autoware_safety_island_bringup:${L4SI_ISLAND_IMAGE:-qemu_r52}"
+    board="$(
+        python3 - "$L4SI_ROOT/src/autoware_safety_island_bringup/system.toml" "${image#*:}" <<'PY'
+import sys
+from pathlib import Path
+try:
+    import tomllib
+except ModuleNotFoundError:
+    try:
+        import tomli as tomllib
+    except ModuleNotFoundError:
+        import toml as tomllib
+print(tomllib.loads(Path(sys.argv[1]).read_text())["image"][sys.argv[2]]["board"])
+PY
+    )" || die 3 "no [image.${image#*:}] in the bringup's system.toml"
+    build="${L4SI_ISLAND_BUILD:-$nros_bin setup linux && $nros_bin setup $board && $nros_bin configure --census $image && $nros_bin build $image}"
+    cmd="$nros_bin run --workspace $L4SI_ROOT $image --router none --ready-expect '$ready' --ready-file $ready_file --timeout $ready_timeout"
+    ;;
 board | hil)
     die 3 "L4SI_ISLAND_TARGET=$target: needs the S32Z2 EVB on this runner and nano-ros's s32z270 [board.flash] and [board.console] entries (\`nros flash --monitor s32z2\`); neither exists yet"
     ;;
@@ -47,7 +70,7 @@ external)
     build="${L4SI_ISLAND_BUILD:-true}"
     cmd="$L4SI_ISLAND_CMD"
     ;;
-*) die 3 "unknown L4SI_ISLAND_TARGET=$target (host, board, external)" ;;
+*) die 3 "unknown L4SI_ISLAND_TARGET=$target (host, qemu, board, external)" ;;
 esac
 
 log "building the island ($target): $build"

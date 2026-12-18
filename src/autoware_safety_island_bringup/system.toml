@@ -384,9 +384,8 @@ matched_only_wire = true
 
 # The priority order of the partitions on the Cortex-R52 in QEMU (MPS3-AN536,
 # FreeRTOS): a P3 hog and an I10 overrun never preempt P0-P2
-# (launch/test/partitions.launch.xml). Built only until the qemu_r52 image
-# lands: its expect.toml entry then needs the board in image_matrix.py's
-# MAY_RUN. QEMU runs with icount, so its periods are recorded, never judged.
+# (launch/test/partitions.launch.xml). Built, not run: it has no expect.toml
+# entry yet. QEMU runs with icount, so its periods are recorded, never judged.
 [image.qemu_r52_test_partitions]
 board = "mps3-an536-freertos"
 launch = "test/partitions.launch.xml"
@@ -394,3 +393,15 @@ launch = "test/partitions.launch.xml"
 [image.qemu_r52_test_partitions.knobs.params]
 max_string_value_bytes = 16
 service_inbox_bytes = 632
+
+# Cortex-R52 in QEMU (MPS3-AN536, FreeRTOS): the same CPU and kernel port as
+# s32z2, on a board QEMU models, so the R52 image boots without hardware.
+# `nros run ...:qemu_r52` starts QEMU; the guest reaches the zenoh router on
+# the host through QEMU's user network (gateway 10.0.2.2).
+[image.qemu_r52]
+board = "mps3-an536-freertos"
+args = { branch = "least_cost" }
+
+[image.qemu_r52.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 1016
