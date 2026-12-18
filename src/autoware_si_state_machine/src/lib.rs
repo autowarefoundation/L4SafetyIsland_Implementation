@@ -15,16 +15,19 @@
 //! Island node `N3` `si_state_machine`: binds `si_nodes::state_machine` to
 //! nano-ros endpoints (README.md).
 //!
-//! A fault verdict steps the machine at once and publishes the mode (the
-//! contract's `transition` path); the 100 Hz tick steps and publishes it
-//! again (`tick`), and the 50 Hz timer publishes `IslandState` (`report`).
+//! A fault verdict steps the machine at once and publishes the mode and the
+//! route state (the contract's `transition` path); the 100 Hz tick steps and
+//! publishes them again (`tick`), and the 50 Hz timer publishes `IslandState`
+//! (`report`).
 
 #![no_std]
 
 use core::sync::atomic::{AtomicU32, Ordering};
 use core::time::Duration;
 
+use autoware_planning_msgs::msg::RouteState as RouteStateMsg;
 use autoware_safety_island_msgs::msg::{FaultVerdict, IslandMode, IslandState, OddStatus};
+use autoware_vehicle_msgs::msg::VelocityReport;
 use nros::{
     Callback, CallbackCtx, Component, DeclarativeNode, ExecutableNode, NodeContext, NodeOptions,
     NodeResult, TimerDuration,
@@ -35,7 +38,8 @@ use si_hal::Instant;
 use si_nodes::StepNode;
 use si_nodes::fault_manager::{Severity, Verdict};
 use si_nodes::state_machine::{
-    IslandStatus, StateMachine, StateMachineConfig, StateMachineInput, StateMachineOutput,
+    IslandStatus, RouteState, StateMachine, StateMachineConfig, StateMachineInput,
+    StateMachineOutput,
 };
 
 static LOGGER: Logger = Logger::new("si_state_machine");
@@ -44,6 +48,14 @@ const FAULT_VERDICT_TOPIC: &str = "/si/internal/fault_verdict";
 const ODD_STATUS_TOPIC: &str = "/si/verified/odd_status";
 const ISLAND_MODE_TOPIC: &str = "/si/internal/island_mode";
 const ISLAND_STATE_TOPIC: &str = "/si/internal/island_state";
+const VELOCITY_STATUS_TOPIC: &str = "/vehicle/status/velocity_status";
+const ROUTE_STATE_TOPIC: &str = "/planning/route_state";
+
+/// Below this speed the vehicle is at standstill [m/s], and a standstill
+/// report older than the timeout is none: Autoware's stop check, the one
+/// `I5` parks on (`stop_mode_operator.cpp`, `vehicle_stop_timeout_`).
+const STANDSTILL_SPEED: f32 = 1e-3;
+const STANDSTILL_TIMEOUT_NS: u64 = 1_000_000_000;
 
 /// The P0 cycle, the rate of the `tick` path in the node's contract.
 const TICK_PERIOD_MS: u64 = 10;
@@ -100,6 +112,8 @@ pub struct State {
     machine: Option<StateMachine>,
     input: StateMachineInput,
     status: Option<IslandStatus>,
+    /// When the last velocity report said standstill.
+    standstill_at: Option<Instant>,
 }
 
 impl State {
@@ -108,6 +122,10 @@ impl State {
             .machine
             .get_or_insert_with(|| StateMachine::new(config()));
         let at = now();
+        self.input.standstill = self.standstill_at.is_some_and(|reported| {
+            at.checked_nanos_since(reported)
+                .is_some_and(|age| age <= STANDSTILL_TIMEOUT_NS)
+        });
         let output = machine.step(&self.input, at);
         self.input.verdict = None;
         self.input.road_class = None;
@@ -123,6 +141,20 @@ impl State {
             .is_err()
         {
             log_warn!(&LOGGER, "could not publish the island mode");
+        }
+        let mut route = RouteStateMsg {
+            state: match output.route_state {
+                RouteState::Unknown => RouteStateMsg::UNKNOWN,
+                RouteState::Unset => RouteStateMsg::UNSET,
+            },
+            ..RouteStateMsg::default()
+        };
+        (route.stamp.sec, route.stamp.nanosec) = stamp(at);
+        if ctx
+            .publish_to_topic::<RouteStateMsg, 64>(ROUTE_STATE_TOPIC, &route)
+            .is_err()
+        {
+            log_warn!(&LOGGER, "could not publish the route state");
         }
     }
 
@@ -179,7 +211,7 @@ pub struct StateMachineNode;
 
 impl Component for StateMachineNode {
     const NAME: &'static str = "si_state_machine";
-    const ENTITY_BOUNDS: nros::EntityBounds = nros::EntityBounds::exact(2, 0, 0, 0, 0);
+    const ENTITY_BOUNDS: nros::EntityBounds = nros::EntityBounds::exact(3, 0, 0, 0, 0);
 
     fn register(ctx: &mut NodeContext<'_>) -> NodeResult<()> {
         nros_log::register_logger(&LOGGER);
@@ -197,18 +229,24 @@ impl Component for StateMachineNode {
         )?;
         let _odd_status = node
             .create_subscription_for_callback_name::<OddStatus>("odd_status", ODD_STATUS_TOPIC)?;
+        let _velocity = node.create_subscription_for_callback_name::<VelocityReport>(
+            "velocity",
+            VELOCITY_STATUS_TOPIC,
+        )?;
         let island_mode = node.create_publisher_for_topic::<IslandMode>(ISLAND_MODE_TOPIC)?;
         let island_state = node.create_publisher_for_topic::<IslandState>(ISLAND_STATE_TOPIC)?;
+        let route_state = node.create_publisher_for_topic::<RouteStateMsg>(ROUTE_STATE_TOPIC)?;
         let _tick = node
             .create_timer_for_callback_name("tick", TimerDuration::from_millis(TICK_PERIOD_MS))?;
         let _report = node.create_timer_for_callback_name(
             "report",
             TimerDuration::from_millis(REPORT_PERIOD_MS),
         )?;
-        node.callback_for_name("fault_verdict")
-            .publishes_entity(&island_mode)?;
-        node.callback_for_name("tick")
-            .publishes_entity(&island_mode)?;
+        for callback in ["fault_verdict", "tick"] {
+            node.callback_for_name(callback)
+                .publishes_entity(&island_mode)?
+                .publishes_entity(&route_state)?;
+        }
         node.callback_for_name("report")
             .publishes_entity(&island_state)?;
         log_info!(
@@ -234,6 +272,7 @@ impl ExecutableNode for StateMachineNode {
                 ..StateMachineInput::default()
             },
             status: None,
+            standstill_at: None,
         }
     }
 
@@ -252,6 +291,12 @@ impl ExecutableNode for StateMachineNode {
                     // operation mode (design V1.0 section 8.1).
                     state.input.engaged |= msg.geofence_valid;
                     state.input.road_class = Some(msg.active_odd.road_class);
+                }
+            }
+            "velocity" => {
+                if let Ok(msg) = ctx.message::<VelocityReport>() {
+                    state.standstill_at =
+                        (msg.longitudinal_velocity.abs() < STANDSTILL_SPEED).then(now);
                 }
             }
             "tick" => state.step(ctx),
