@@ -127,7 +127,8 @@ class ImageMatrix(unittest.TestCase):
         self.assertEqual(images["host"]["expect"][1], "Publishing every 100 ms")
         self.assertEqual(images["host_maximum_safety"]["expect"][1], "Publishing every 200 ms")
         self.assertFalse(images["s32z2"]["run"])
-        self.assertEqual(images["qemu_r52"]["expect"], images["host"]["expect"])
+        self.assertTrue(images["qemu_r52"]["run"])
+        self.assertEqual(images["qemu_r52"]["expect"], images["host_qemu_timing"]["expect"])
 
 
 if __name__ == "__main__":

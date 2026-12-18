@@ -1,0 +1,9 @@
+# EMULATOR ONLY (image qemu_r52): never for a board. The 30 ms heartbeat timeout
+# of config/<branch>/ (three missed 100 Hz heartbeats, design V1.0 section 9.2)
+# does not hold for a guest whose CPU per virtual millisecond falls with the
+# host's load (QEMU -icount shift=auto) and whose frames cross QEMU's user
+# network: the HPC is declared lost with no fault. Nothing about timing is
+# claimed from QEMU.
+/**:
+  ros__parameters:
+    heartbeat_timeout_ms: 500

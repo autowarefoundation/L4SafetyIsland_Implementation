@@ -41,9 +41,11 @@ expect = [
   "Emergency stop operator up: ",
 ]
 
-# The Cortex-R52 image in QEMU: the same expectations as the host image of
-# its branch. `nros run` starts QEMU and the zenoh router; the guest reaches
-# the router through QEMU's user network.
+# The Cortex-R52 image in QEMU and its census host: the expectations of the
+# host image of their branch, but N2's heartbeat timeout, which the
+# emulator-only timing profile sets (config/timing/qemu/). `nros run` starts
+# QEMU and the zenoh router; the guest reaches the router through QEMU's user
+# network.
 [image.qemu_r52]
 expect = [
   "si_placeholder_cpp: heartbeat",
@@ -51,7 +53,19 @@ expect = [
   "Fault manager up: ",
   "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
   "SELF_TEST -> STANDBY",
-  "Supervising the HPC: heartbeat timeout {param:si_hpc_supervisor.heartbeat_timeout_ms} ms",
+  "Supervising the HPC: heartbeat timeout ",
+  "MRM handler up: ",
+  "Emergency stop operator up: ",
+]
+
+[image.host_qemu_timing]
+expect = [
+  "si_placeholder_cpp: heartbeat",
+  "Publishing every {param:si_placeholder_rust.period_ms} ms",
+  "Fault manager up: ",
+  "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
+  "SELF_TEST -> STANDBY",
+  "Supervising the HPC: heartbeat timeout ",
   "MRM handler up: ",
   "Emergency stop operator up: ",
 ]

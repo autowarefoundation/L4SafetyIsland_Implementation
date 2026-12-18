@@ -13,9 +13,13 @@
        at this check. One missed message puts the age at the limit, where jitter decides;
        the second trips it. -->
   <arg name="timeout_operation_mode_availability" default="0.02"/>
+  <!-- Timing profile: board keeps the value above; qemu, for the emulated image only,
+       replaces it (config/timing/qemu/mrm_handler.param.yaml). -->
+  <arg name="timing" default="board"/>
   <node pkg="autoware_mrm_handler" exec="mrm_handler" name="mrm_handler">
     <param from="$(var mrm_handler_param_file)"/>
     <param name="timeout_operation_mode_availability" value="$(var timeout_operation_mode_availability)"/>
+    <param from="$(dirname)/../../config/timing/$(var timing)/mrm_handler.param.yaml"/>
     <remap from="~/input/operation_mode_availability" to="/system/operation_mode/availability"/>
     <remap from="~/input/island_mode" to="/si/internal/island_mode"/>
     <remap from="~/input/odometry" to="/si/ego/kinematic_state"/>

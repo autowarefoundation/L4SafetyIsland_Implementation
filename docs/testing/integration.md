@@ -64,6 +64,27 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   (default `qemu_r52`) in QEMU, built with `nros build` and started with
   `nros run --router none`: the guest reaches the job's router through QEMU's user
   network (`10.0.2.2:7447`, the board's default) in the image's domain, 0, the ego's.
+- **One owner per topic.** The island keeps Autoware's names for what it owns, so in a run
+  with the island Autoware's own copies of those nodes stay off: `mrm_handler` (I7),
+  `mrm_emergency_stop_operator` (I6) and the diagnostic graph's availability converter
+  (N2) (`l4si_island_owned` of `ci/testbench/testbench.yaml`, which
+  `ci/runner/play_launch-wrapper.sh` turns into play_launch `--exclude`; Autoware is
+  unchanged). `island-up.sh` records the island's nodes as the graph shows them before
+  the stack starts (`state/island_nodes.txt`); each run's attachment `island`
+  (`ci/testbench/island/graph.py`) then checks that no topic has publishers, and no
+  service servers, on both the island and the HPC, and ends the run in error otherwise
+  (`attachments/island/graph_check.json`). Without the island the nodes start and the
+  attachment does nothing.
+- **The HPC link.** `island-up.sh` starts `ci/testbench/island/hpc_link.py`, a stand-in
+  for the HPC's heartbeat (H7, 100 Hz) and capability vector (H2, 10 Hz), on
+  `/si/verified/heartbeat` and `/si/verified/capability` (N1 is not in the images yet):
+  N2 offers Autoware the autonomous mode only while both arrive.
+- **The emulator's timing.** The `qemu_r52` image runs with `timing = "qemu"`
+  (`config/timing/qemu/` of the bringup): emulator-only timeouts, the availability age of
+  I7 at 0.5 s (20 ms on a board) and N2's heartbeat timeout at 500 ms (30 ms). Under
+  `-icount shift=auto` the guest's CPU per virtual millisecond falls with the host's
+  load, and with CARLA and Autoware running its P0 cycle overruns by several ticks.
+  Nothing about timing is claimed from QEMU.
 - **Fault cases** (rollout step R2) run on a second testbench, `ci/testbench-island`,
   where Autoware's commands reach the car only through the island and a vehicle gate,
   a fault injector freezes and thaws Autoware at the scenario's triggers and a link

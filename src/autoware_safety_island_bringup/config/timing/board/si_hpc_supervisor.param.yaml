@@ -1,0 +1,3 @@
+# A board's timing: nothing changed from the node's own parameters.
+/**:
+  ros__parameters: {}
