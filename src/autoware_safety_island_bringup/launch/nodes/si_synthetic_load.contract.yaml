@@ -1,0 +1,31 @@
+# The synthetic loads of the partitions with no node yet, one timer each at
+# its partition's period (design V1.0 section 9.1): P1 50 Hz, P2 20 Hz (the
+# slow end of 20-50 Hz), P3 40 Hz (20-30 ms), P3s 10 Hz, P4 1 Hz.
+
+rlm: v0.3.36
+version: 1
+
+nodes:
+  si_synthetic_load:
+    params:
+      p1_busy_us: { type: integer }
+      p2_busy_us: { type: integer }
+      p3_busy_us: { type: integer }
+      p3s_busy_us: { type: integer }
+      p4_busy_us: { type: integer }
+    paths:
+      p1:
+        trigger: { timer: { rate: 50Hz } }
+        output: []
+      p2:
+        trigger: { timer: { rate: 20Hz } }
+        output: []
+      p3:
+        trigger: { timer: { rate: 40Hz } }
+        output: []
+      p3s:
+        trigger: { timer: { rate: 10Hz } }
+        output: []
+      p4:
+        trigger: { timer: { rate: 1Hz } }
+        output: []

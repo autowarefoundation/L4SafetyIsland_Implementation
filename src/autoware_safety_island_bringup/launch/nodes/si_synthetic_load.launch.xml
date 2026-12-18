@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Design branch: least_cost or maximum_safety (ARCHITECTURE.md section 2). -->
+  <arg name="branch" default="least_cost"/>
+  <!-- The synthetic loads of the partitions with no node yet in the image
+       (docs/WP0-WP3-SafetyFloor.md section 2.1); the branch's file sizes them.
+       system.toml binds each load's callback group to its partition. -->
+  <node pkg="autoware_si_synthetic_load" exec="si_synthetic_load" name="si_synthetic_load">
+    <param from="$(dirname)/../../config/$(var branch)/si_synthetic_load.param.yaml"/>
+  </node>
+</launch>

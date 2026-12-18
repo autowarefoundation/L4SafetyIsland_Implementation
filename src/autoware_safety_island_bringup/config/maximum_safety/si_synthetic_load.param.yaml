@@ -1,0 +1,13 @@
+# The synthetic load of each partition with no node yet. A partition's line
+# goes when its first node arrives. PROVISIONAL busy times: a placeholder
+# share of each period until the nodes are measured on the board (#23).
+#
+# P2 safety sensing of the Maximum-Safety profile (ARCHITECTURE.md section 1):
+# camera, N6 present (4 radars), N13 absent.
+/**:
+  ros__parameters:
+    p1_busy_us: 1000
+    p2_busy_us: 5000
+    p3_busy_us: 2500
+    p3s_busy_us: 5000
+    p4_busy_us: 10000

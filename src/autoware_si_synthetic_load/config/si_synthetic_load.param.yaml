@@ -1,0 +1,4 @@
+# No load runs by default: the bringup's launch file sets the busy time of
+# each partition's load.
+/**:
+  ros__parameters: {}
