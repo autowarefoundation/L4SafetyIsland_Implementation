@@ -61,6 +61,26 @@ the 100 Hz tick), stamped as the step's `IslandMode`. A move out of
 transition. In the idle modes `I5` holds the vehicle on the brakes without
 parking (issue #140).
 
+### Stop request
+
+`I2` keeps the requested operation mode, autonomous after a drive, and tries
+it first, so in `SAFE_STOP` it picks the emergency stop and `I6` keeps the
+vehicle. `N3` owns the island mode, so it requests operation mode `STOP`
+from `I2` (`change_operation_mode`, issue #145): once on each entry into
+`SAFE_STOP`, never in another mode. A refused or unanswered request is sent
+again; each is waited for 100 ms and an entry sends at most 3, then `N3`
+gives up until the next entry (`StopRequestConfig::WP3`). A request is not
+withdrawn on leaving `SAFE_STOP`: `I2` admits only the emergency stop in
+`EMERGENCY_STOP`.
+
+The step function produces the request (`StateMachineOutput::request_stop`)
+and takes `I2`'s answer as an input. **This package does not send it yet**:
+a nano-ros Rust component has no service call that returns before the reply
+(nano-ros gap). The only call, `TickCtx::call`, blocks the component's tick
+for up to a fixed 2 s, drops the component's own callbacks while it waits,
+and, in an image with several priority levels, is refused when the server
+is on the caller's level; `I2` and `N3` are both P0.
+
 ## Inputs / Outputs
 
 ### Input
@@ -71,8 +91,8 @@ parking (issue #140).
 | `/si/verified/odd_status`         | `autoware_safety_island_msgs/msg/OddStatus`    | The HPC's declared domain, through `N1`: road class     |
 | `/vehicle/status/velocity_status` | `autoware_vehicle_msgs/msg/VelocityReport`     | From `I16` (badge V): the standstill, `I5`'s stop check |
 
-The step function also takes the inputs of later milestones, which this
-package does not bind yet: `N16`'s corridor (C16, stubbed invalid), `N18`'s
+The step function also takes `I2`'s answer to the stop request and the
+inputs of later milestones, which this package does not bind yet: `N16`'s corridor (C16, stubbed invalid), `N18`'s
 refuge (D9), `N2`'s recovery verdict (D2) and `N19`'s ODD verdict (C24).
 
 ### Output
