@@ -68,7 +68,7 @@ jobs:
       L4SI_SUITE: ${{ inputs.suite || 'suites/hpc_lost.yaml' }}
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Versions
         run: |
