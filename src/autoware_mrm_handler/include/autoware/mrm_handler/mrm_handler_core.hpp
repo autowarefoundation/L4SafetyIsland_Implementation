@@ -155,6 +155,7 @@ private:
   void onTimer();
   void callMrmOnArrival();
   bool was_emergency_on_arrival_ = false;
+  bool was_mrm_ended_ = false;
 
   // Heartbeat
   rclcpp::Time stamp_operation_mode_availability_;
@@ -174,6 +175,7 @@ private:
   bool isEmergency();
   bool isMrmRequested() const;
   bool isEmergencyStopRequested() const;
+  bool isMrmEnded() const;
   bool isControlModeAutonomous();
   bool isPullOverStatusAvailable();
   bool isComfortableStopStatusAvailable();
