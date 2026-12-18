@@ -66,3 +66,14 @@ expect = ["command_mode_switcher_script: PASS"]
 
 [image.host_test_time_quality]
 expect = ["time_quality_script: PASS"]
+
+# The loads run and the check reads their trace. Linux runs the partitions'
+# levels in parallel on several cores, so its verdict is not the test's: the
+# FreeRTOS image below is.
+[image.host_test_partitions]
+expect = ["Load p0 up: band 0", "Load i10 up: band 3", "trace: "]
+
+# The priority order of the partitions on the FreeRTOS kernel: the check in P0
+# prints PASS when the loads' trace keeps the section 9.1 order.
+[image.host_freertos_test_partitions]
+expect = ["priority order: PASS"]

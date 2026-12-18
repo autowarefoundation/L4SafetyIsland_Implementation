@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parameters for si_synthetic_load",
+  "type": "object",
+  "definitions": {
+    "si_synthetic_load": {
+      "type": "object",
+      "properties": {
+        "load": {
+          "type": "string",
+          "description": "The load this instance runs, or `check` for the priority-order check.",
+          "enum": ["p0", "p1", "p2", "p3", "p3s", "p4", "i10", "check"]
+        },
+        "p0_busy_us": {
+          "type": "integer",
+          "description": "Busy time of each activation of the P0 load.",
+          "minimum": 0
+        },
+        "p0_overrun_every": {
+          "type": "integer",
+          "description": "Every this many activations the P0 load overruns; 0 never.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p0_overrun_us": {
+          "type": "integer",
+          "description": "Busy time of an overrunning activation of the P0 load.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p1_busy_us": {
+          "type": "integer",
+          "description": "Busy time of each activation of the P1 load.",
+          "minimum": 0
+        },
+        "p1_overrun_every": {
+          "type": "integer",
+          "description": "Every this many activations the P1 load overruns; 0 never.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p1_overrun_us": {
+          "type": "integer",
+          "description": "Busy time of an overrunning activation of the P1 load.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p2_busy_us": {
+          "type": "integer",
+          "description": "Busy time of each activation of the P2 load.",
+          "minimum": 0
+        },
+        "p2_overrun_every": {
+          "type": "integer",
+          "description": "Every this many activations the P2 load overruns; 0 never.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p2_overrun_us": {
+          "type": "integer",
+          "description": "Busy time of an overrunning activation of the P2 load.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p3_busy_us": {
+          "type": "integer",
+          "description": "Busy time of each activation of the P3 load.",
+          "minimum": 0
+        },
+        "p3_overrun_every": {
+          "type": "integer",
+          "description": "Every this many activations the P3 load overruns; 0 never.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p3_overrun_us": {
+          "type": "integer",
+          "description": "Busy time of an overrunning activation of the P3 load.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p3s_busy_us": {
+          "type": "integer",
+          "description": "Busy time of each activation of the P3s load.",
+          "minimum": 0
+        },
+        "p3s_overrun_every": {
+          "type": "integer",
+          "description": "Every this many activations the P3s load overruns; 0 never.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p3s_overrun_us": {
+          "type": "integer",
+          "description": "Busy time of an overrunning activation of the P3s load.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p4_busy_us": {
+          "type": "integer",
+          "description": "Busy time of each activation of the P4 load.",
+          "minimum": 0
+        },
+        "p4_overrun_every": {
+          "type": "integer",
+          "description": "Every this many activations the P4 load overruns; 0 never.",
+          "default": 0,
+          "minimum": 0
+        },
+        "p4_overrun_us": {
+          "type": "integer",
+          "description": "Busy time of an overrunning activation of the P4 load.",
+          "default": 0,
+          "minimum": 0
+        },
+        "i10_busy_us": {
+          "type": "integer",
+          "description": "Busy time of each activation of the P3, the stand-in for an I10 overrun, load.",
+          "minimum": 0
+        },
+        "i10_overrun_every": {
+          "type": "integer",
+          "description": "Every this many activations the P3, the stand-in for an I10 overrun, load overruns; 0 never.",
+          "default": 0,
+          "minimum": 0
+        },
+        "i10_overrun_us": {
+          "type": "integer",
+          "description": "Busy time of an overrunning activation of the P3, the stand-in for an I10 overrun, load.",
+          "default": 0,
+          "minimum": 0
+        },
+        "check_after_ms": {
+          "type": "integer",
+          "description": "When set, check the priority order of the loads' trace this long after start and print PASS or FAIL.",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/si_synthetic_load"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}

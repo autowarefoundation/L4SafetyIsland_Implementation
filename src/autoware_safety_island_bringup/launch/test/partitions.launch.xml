@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Priority order of the partitions (issue #21; design V1.0 sections 9.1
+       and 9.3 risk 3): a load in every partition, a P3 load that hogs its
+       core (busy longer than its period), and the stand-in for an I10 MPC
+       overrun (every tenth activation busy for three periods). After five
+       seconds the check in P0 reads the loads' trace and prints PASS when no
+       P3-P4 callback ran inside a P0-P2 one and P0-P2 preempted P3. The
+       periods are printed, not judged. -->
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p0" name="si_load_p0">
+    <param name="load" value="p0"/>
+    <param name="p0_busy_us" value="1000"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p1" name="si_load_p1">
+    <param name="load" value="p1"/>
+    <param name="p1_busy_us" value="2000"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p2" name="si_load_p2">
+    <param name="load" value="p2"/>
+    <param name="p2_busy_us" value="5000"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p3" name="si_load_p3">
+    <param name="load" value="p3"/>
+    <param name="p3_busy_us" value="40000"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p3s" name="si_load_p3s">
+    <param name="load" value="p3s"/>
+    <param name="p3s_busy_us" value="5000"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p4" name="si_load_p4">
+    <param name="load" value="p4"/>
+    <param name="p4_busy_us" value="10000"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_i10" name="si_load_i10">
+    <param name="load" value="i10"/>
+    <param name="i10_busy_us" value="2500"/>
+    <param name="i10_overrun_every" value="10"/>
+    <param name="i10_overrun_us" value="75000"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_priority_check" name="si_priority_check">
+    <param name="load" value="check"/>
+    <param name="check_after_ms" value="5000"/>
+  </node>
+  <!-- nano-ros builds an image of Rust nodes only through a cargo root under
+       build/, and refuses it below this repository's cargo workspace; a C++
+       node takes the image through CMake instead. -->
+  <node pkg="autoware_si_placeholder_rust" exec="si_placeholder_rust" name="si_placeholder_rust">
+    <param from="$(dirname)/../../config/least_cost/si_placeholder_rust.param.yaml"/>
+  </node>
+  <node pkg="autoware_si_placeholder_cpp" exec="si_placeholder_cpp" name="si_placeholder_cpp"/>
+</launch>

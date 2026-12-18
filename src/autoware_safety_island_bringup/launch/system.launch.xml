@@ -9,6 +9,9 @@
   <include file="$(dirname)/nodes/si_state_machine.launch.xml">
     <arg name="branch" value="$(var branch)"/>
   </include>
+  <include file="$(dirname)/nodes/si_synthetic_load.launch.xml">
+    <arg name="branch" value="$(var branch)"/>
+  </include>
 
   <include file="$(dirname)/nodes/si_hpc_supervisor.launch.xml">
     <arg name="branch" value="$(var branch)"/>

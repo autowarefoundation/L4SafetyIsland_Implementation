@@ -141,6 +141,7 @@ impl Component for FaultManagerNode {
     fn register(ctx: &mut NodeContext<'_>) -> NodeResult<()> {
         nros_log::register_logger(&LOGGER);
         let mut node = ctx.create_node(NodeOptions::new("si_fault_manager"))?;
+        node.callback_group("main")?;
         let _fault_event = node.create_subscription_for_callback_name::<FaultEvent>(
             "fault_event",
             FAULT_EVENT_TOPIC,

@@ -1,0 +1,96 @@
+# The priority-order test of partitions.launch.xml: one load per partition at
+# its period (design V1.0 section 9.1), the I10 stand-in in P3, and the check.
+
+rlm: v0.3.36
+version: 1
+
+nodes:
+  si_load_p0:
+    params:
+      load: { type: string }
+      p0_busy_us: { type: integer }
+    paths:
+      p0:
+        trigger: { timer: { rate: 100Hz } }
+        output: []
+  si_load_p1:
+    params:
+      load: { type: string }
+      p1_busy_us: { type: integer }
+    paths:
+      p1:
+        trigger: { timer: { rate: 50Hz } }
+        output: []
+  si_load_p2:
+    params:
+      load: { type: string }
+      p2_busy_us: { type: integer }
+    paths:
+      p2:
+        trigger: { timer: { rate: 20Hz } }
+        output: []
+  si_load_p3:
+    params:
+      load: { type: string }
+      p3_busy_us: { type: integer }
+    paths:
+      p3:
+        trigger: { timer: { rate: 40Hz } }
+        output: []
+  si_load_p3s:
+    params:
+      load: { type: string }
+      p3s_busy_us: { type: integer }
+    paths:
+      p3s:
+        trigger: { timer: { rate: 10Hz } }
+        output: []
+  si_load_p4:
+    params:
+      load: { type: string }
+      p4_busy_us: { type: integer }
+    paths:
+      p4:
+        trigger: { timer: { rate: 1Hz } }
+        output: []
+  si_load_i10:
+    params:
+      load: { type: string }
+      i10_busy_us: { type: integer }
+      i10_overrun_every: { type: integer }
+      i10_overrun_us: { type: integer }
+    paths:
+      i10:
+        trigger: { timer: { rate: 40Hz } }
+        output: []
+  si_priority_check:
+    params:
+      load: { type: string }
+      check_after_ms: { type: integer }
+    paths:
+      check:
+        trigger: { timer: { rate: 10Hz } }
+        output: []
+
+  si_placeholder_rust:
+    params:
+      period_ms: { type: integer }
+    paths:
+      on_tick:
+        trigger: { timer: { rate: 10Hz } }
+        output: [heartbeat]
+    pub:
+      heartbeat:
+        qos:
+          durability: volatile
+
+  si_placeholder_cpp:
+    params: {}
+    sub:
+      heartbeat: {}
+
+topics:
+  /si/placeholder/heartbeat:
+    type: autoware_safety_island_msgs/msg/HpcHeartbeat
+    pub: [si_placeholder_rust/heartbeat]
+    sub: [si_placeholder_cpp/heartbeat]

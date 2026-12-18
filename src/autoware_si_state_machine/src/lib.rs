@@ -223,6 +223,7 @@ impl Component for StateMachineNode {
             _ => log_error!(&LOGGER, "parameter hold_budget_ms missing or invalid"),
         }
         let mut node = ctx.create_node(NodeOptions::new("si_state_machine"))?;
+        node.callback_group("main")?;
         let _verdict = node.create_subscription_for_callback_name::<FaultVerdict>(
             "fault_verdict",
             FAULT_VERDICT_TOPIC,

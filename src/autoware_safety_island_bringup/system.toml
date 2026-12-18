@@ -30,11 +30,67 @@ name = "si_placeholder_cpp"
 pkg = "autoware_si_fault_manager"
 class = "autoware_si_fault_manager::FaultManagerNode"
 name = "si_fault_manager"
+group_tasks = { main = "p0" }
 
 [[component]]
 pkg = "autoware_si_state_machine"
 class = "autoware_si_state_machine::StateMachineNode"
 name = "si_state_machine"
+group_tasks = { main = "p0" }
+
+# The synthetic loads (autoware_si_synthetic_load), one node per partition,
+# each with its one callback group on its partition: the images run P1-P4 and
+# P3s (launch/nodes/si_synthetic_load.launch.xml); the priority-order test
+# (launch/test/partitions.launch.xml) adds P0, the I10 overrun stand-in in P3
+# and the check in P0. One node binds one partition: nano-ros runs a node
+# whose groups span several sched tasks on one executor.
+[[component]]
+pkg = "autoware_si_synthetic_load"
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p0"
+group_tasks = { load = "p0" }
+
+[[component]]
+pkg = "autoware_si_synthetic_load"
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p1"
+group_tasks = { load = "p1" }
+
+[[component]]
+pkg = "autoware_si_synthetic_load"
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p2"
+group_tasks = { load = "p2" }
+
+[[component]]
+pkg = "autoware_si_synthetic_load"
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p3"
+group_tasks = { load = "p3" }
+
+[[component]]
+pkg = "autoware_si_synthetic_load"
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p3s"
+group_tasks = { load = "p3s" }
+
+[[component]]
+pkg = "autoware_si_synthetic_load"
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p4"
+group_tasks = { load = "p4" }
+
+[[component]]
+pkg = "autoware_si_synthetic_load"
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_i10"
+group_tasks = { load = "p3" }
+
+[[component]]
+pkg = "autoware_si_synthetic_load"
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_priority_check"
+group_tasks = { load = "p0" }
 
 [[component]]
 pkg = "autoware_mrm_handler"
@@ -111,6 +167,55 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::TimeQualityScript"
 name = "time_quality_script"
 
+# The partitions of design V1.0 section 9.1, one sched task each, in its
+# priority band; a node's callback group is bound to its partition on its
+# [[component]] row. The order is the degradation order of section 9.1: P3
+# (the QM nominal controller) below P2 (sensing), P4 shed first. Periods are
+# the nodes' timers, stated in their contracts.
+#
+# FreeRTOS (configMAX_PRIORITIES 8) leaves the application pool 1-3 below the
+# transport band at 4, three priorities for six partitions. P0-P2 run above
+# the transport, P3, P3s and P4 in the pool below it. Linux has room for all
+# six below its transport band (90-99).
+[tasks.p0]
+above = "transport"
+[tasks.p0.freertos]
+priority = 7
+[tasks.p0.posix]
+priority = 80
+
+[tasks.p1]
+above = "transport"
+[tasks.p1.freertos]
+priority = 6
+[tasks.p1.posix]
+priority = 70
+
+[tasks.p2]
+above = "transport"
+[tasks.p2.freertos]
+priority = 5
+[tasks.p2.posix]
+priority = 60
+
+[tasks.p3]
+[tasks.p3.freertos]
+priority = 3
+[tasks.p3.posix]
+priority = 50
+
+[tasks.p3s]
+[tasks.p3s.freertos]
+priority = 2
+[tasks.p3s.posix]
+priority = 40
+
+[tasks.p4]
+[tasks.p4.freertos]
+priority = 1
+[tasks.p4.posix]
+priority = 30
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"
@@ -154,14 +259,38 @@ out = "command_mode_switcher_model.yaml"
 launch = "test/time_quality.launch.xml"
 out = "time_quality_model.yaml"
 
+[[model]]
+launch = "test/partitions.launch.xml"
+out = "partitions_model.yaml"
+
 # Host, Linux process: software in the loop, both branches.
 [image.host]
 board = "linux"
 args = { branch = "least_cost" }
 
+# The synthetic loads' `load` name (at most "check").
+[image.host.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 1016
+
+# A sample goes on the wire only while a subscriber outside the image (the
+# HPC) matches its topic; same-image subscribers take it in place
+# (nano-ros RFC-0125 Tier 1). The island's P0 traffic is intra-image.
+[image.host.knobs.rmw]
+matched_only_wire = true
+
 [image.host_maximum_safety]
 board = "linux"
 args = { branch = "maximum_safety" }
+
+# The synthetic loads' `load` name (at most "check").
+[image.host_maximum_safety.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 1016
+
+# Intra-image topics off the wire, as [image.host.knobs.rmw].
+[image.host_maximum_safety.knobs.rmw]
+matched_only_wire = true
 
 # Host tests: one launch file of launch/test/ each, run with `nros run`.
 [image.host_test_mrm_handler]
@@ -202,13 +331,66 @@ launch = "test/command_mode_switcher.launch.xml"
 board = "linux"
 launch = "test/time_quality.launch.xml"
 
+# The census of host_freertos_test_partitions. Linux runs the levels in
+# parallel on several cores, so only a one-core kernel judges the order.
+[image.host_test_partitions]
+board = "linux"
+launch = "test/partitions.launch.xml"
+
+# The synthetic loads' `load` name (at most "check").
+[image.host_test_partitions.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 632
+
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]
 board = "freertos-posix"
 args = { branch = "least_cost" }
+
+# The synthetic loads' `load` name (at most "check").
+[image.host_freertos.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 1016
+
+# Intra-image topics off the wire, as [image.host.knobs.rmw].
+[image.host_freertos.knobs.rmw]
+matched_only_wire = true
+
+# The priority order of the partitions on the board's kernel, on one core: a
+# P3 hog and an I10 overrun never preempt P0-P2 (launch/test/partitions.launch.xml).
+[image.host_freertos_test_partitions]
+board = "freertos-posix"
+launch = "test/partitions.launch.xml"
+
+# The synthetic loads' `load` name (at most "check").
+[image.host_freertos_test_partitions.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 632
 
 # NXP S32Z2 (Cortex-R52, FreeRTOS). Builds without the board; the NXP
 # GIC port, NETC driver and RTD configuration are WP1 inputs.
 [image.s32z2]
 board = "s32z270-freertos"
 args = { branch = "least_cost" }
+
+# The synthetic loads' `load` name (at most "check").
+[image.s32z2.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 1016
+
+# Intra-image topics off the wire, as [image.host.knobs.rmw].
+[image.s32z2.knobs.rmw]
+matched_only_wire = true
+
+# The priority order of the partitions on the Cortex-R52 in QEMU (MPS3-AN536,
+# FreeRTOS): a P3 hog and an I10 overrun never preempt P0-P2
+# (launch/test/partitions.launch.xml). Built only until the qemu_r52 image
+# lands: its expect.toml entry then needs the board in image_matrix.py's
+# MAY_RUN. QEMU runs with icount, so its periods are recorded, never judged.
+[image.qemu_r52_test_partitions]
+board = "mps3-an536-freertos"
+launch = "test/partitions.launch.xml"
+
+[image.qemu_r52_test_partitions.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 632
