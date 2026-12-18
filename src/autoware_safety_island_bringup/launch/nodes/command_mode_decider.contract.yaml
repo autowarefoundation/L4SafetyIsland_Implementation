@@ -25,6 +25,8 @@ nodes:
       command_modes: { type: integer_array }
       initial_operation_mode: { type: integer }
       initial_autoware_control: { type: bool }
+      diagnostic_updater.period: { type: double }
+      diagnostic_updater.use_fqn: { type: bool }
     sub:
       island_mode: {}
       fault_verdict: {}

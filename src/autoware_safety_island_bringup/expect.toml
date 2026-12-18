@@ -55,3 +55,7 @@ expect = ["command_mode_switcher_script: PASS"]
 
 [image.host_test_time_quality]
 expect = ["time_quality_script: PASS"]
+
+# No script yet: with no input the follower ticks and says it skips control.
+[image.host_test_trajectory_follower]
+expect = ["Control is skipped since input data is not ready."]

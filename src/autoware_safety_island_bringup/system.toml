@@ -106,6 +106,11 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::TimeQualityScript"
 name = "time_quality_script"
 
+[[component]]
+pkg = "autoware_trajectory_follower_node"
+class = "autoware::motion::control::trajectory_follower_node::Controller"
+name = "controller_node_exe"
+
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
 launch = "system.launch.xml"
@@ -144,6 +149,10 @@ out = "command_mode_switcher_model.yaml"
 [[model]]
 launch = "test/time_quality.launch.xml"
 out = "time_quality_model.yaml"
+
+[[model]]
+launch = "test/trajectory_follower.launch.xml"
+out = "trajectory_follower_model.yaml"
 
 # Host, Linux process: software in the loop, both branches.
 [image.host]
@@ -188,6 +197,27 @@ launch = "test/command_mode_switcher.launch.xml"
 [image.host_test_time_quality]
 board = "linux"
 launch = "test/time_quality.launch.xml"
+
+[image.host_test_trajectory_follower]
+board = "linux"
+launch = "test/trajectory_follower.launch.xml"
+
+# I9-I12's string parameters (at most "kinematics") and double arrays (3).
+[image.host_test_trajectory_follower.knobs.params]
+max_string_value_bytes = 32
+max_array_len = 8
+service_inbox_bytes = 12180
+
+# I9-I12 on the emulated Cortex-R52 (MPS3-AN536, FreeRTOS), issue #2.
+[image.qemu_r52_test_trajectory_follower]
+board = "mps3-an536-freertos"
+launch = "test/trajectory_follower.launch.xml"
+
+# I9-I12's string parameters (at most "kinematics") and double arrays (3).
+[image.qemu_r52_test_trajectory_follower.knobs.params]
+max_string_value_bytes = 32
+max_array_len = 8
+service_inbox_bytes = 12180
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]
