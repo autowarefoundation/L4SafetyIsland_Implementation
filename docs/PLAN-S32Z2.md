@@ -246,7 +246,7 @@ boot. Then WP1 puts the island's own structure on it. Detailed in
 
 | | |
 | :-- | :-- |
-| Builds | Core and partition map for the island (P0/P1 on lockstep cores, P2 on its own core with `N14`'s pixel stages on the DSP or Neon, P3/P3s/P4 on split cores), with a synthetic load in every partition that has no node yet; the Least-Cost branch profile; nano-ros with Cyclone DDS on the HPC boundary and a provisional intra-island transport (Q3); target tracing; the HIL rig and the host build from the same configuration; **board bring-up** (FreeRTOS + nano-ros, Ethernet, CAN FD, boot from flash, retargeted from the X-S32Z27X-DC evaluation); **`I9`–`I12` retargeted from the evaluation island to the board** |
+| Builds | Core and partition map for the island (P0/P1 on lockstep cores, P2 on its own core with `N14`'s pixel stages on the DSP or Neon, P3/P3s/P4 on split cores), with a synthetic load in every partition that has no node yet; the Least-Cost branch profile; nano-ros with zenoh on the HPC boundary (operator decision, 2026-12-18) and a provisional intra-island transport (Q3); target tracing; the HIL rig and the host build from the same configuration; **board bring-up** (FreeRTOS + nano-ros, Ethernet, CAN FD, boot from flash, retargeted from the X-S32Z27X-DC evaluation); **`I9`–`I12` retargeted from the evaluation island to the board** |
 | Depends on | WP0; the S32Z280-400EVB delivered; the FreeRTOS + nano-ros setup evaluated on the X-S32Z27X-DC; Q10 (the board's Ethernet ports) |
 | Tests | `I9`–`I12` closed loop against the Autoware planning simulator; OSQP iteration cap holds `I10` inside its budget; the P0/P1/P2 bands pass the nano-ros scheduling-matrix check (§9.3 risk 3); P3 overload and an `I10` overrun leave the **synthetic** P0–P2 loads at their periods (repeated with the real nodes in WP3 and WP4) |
 | Exit | **Phase 0 reproduced on the board**: trajectory following on the island against unmodified Autoware; all partitions run at their §9.1 periods; tracing works end to end on the HIL rig |
@@ -365,7 +365,7 @@ monitor that WP7 already provides.
 | :-- | :-- | :-- | :-- |
 | **T1 Unit** | Host | Node logic against its specification. Migrated nodes bring their Autoware test suites with them; new nodes get tests written from the §6 tables | WP0 |
 | **T2 Node-in-the-loop** | Host build: FreeRTOS POSIX port, or nano-ros on POSIX | One node with scripted inputs and golden output traces; contract terms (rate, age, latency) checked by the contract tooling; feedback edges stubbed (§2.1) | WP2 |
-| **T3 Software-in-the-loop** | Autoware planning simulator as the HPC + island as a host build, Cyclone DDS | Behaviours end-to-end, with every edge closed. The setup already used for the evaluation island | WP3 |
+| **T3 Software-in-the-loop** | Autoware planning simulator as the HPC + island as a host build, zenoh | Behaviours end-to-end, with every edge closed. The setup already used for the evaluation island | WP3 |
 | **T4 Hardware-in-the-loop** | S32Z280-400EVB + HPC PC + CAN FD vehicle simulator + sensor replay | Timing on the real target: target traces, the ≤ 70 ms reaction budget, partition isolation under overload, memory fit | WP1 |
 | **T5 Vehicle** | NTU golf cart, closed course, ≤ 30 km/h, fair weather | The Least-Cost ODD as claimed | WP4 |
 

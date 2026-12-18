@@ -92,7 +92,7 @@ answered.
 | Platform configuration | `platforms/s32z2` + `config/` (ARCHITECTURE.md §3): the executors above, their periods, priority bands, core assignment and memory regions, as nano-ros `system.toml` and launch files |
 | Branch profile | Least-Cost on S32Z2: `N6` absent, `N13` present (3D LiDAR). Later WPs instantiate their nodes from this profile, not from code switches |
 | Scheduling-matrix check | Design §9.3 risk 3: the P0/P1/P2 bands checked against the nano-ros scheduling wiring matrix for FreeRTOS on Cortex-R52, **before** any timing figure is claimed |
-| HPC boundary | Cyclone DDS over Ethernet to the HPC PC, wire-compatible with unmodified Autoware |
+| HPC boundary | zenoh over Ethernet to the HPC PC (`rmw_zenoh_cpp` on the HPC), wire-compatible with unmodified Autoware (operator decision, 2026-12-18; it was Cyclone DDS) |
 | Intra-island transport | Open decision 7 (plan Q3). WP1 picks a **provisional** backend, recorded and flagged, so WP2 can start. It is a `system.toml` choice, so revisiting it later touches no node source |
 | Allocation baseline | `rmw-alloc-sites.py` run on the board build: the first entry of the T0 allocation-site report (plan §4.3) |
 | Target tracing | Trace points at executor release and completion and at CAN FD transmit. This is the instrument WP3 uses to measure detection 30 ms + decision 20 ms + command 20 ms |
@@ -104,7 +104,7 @@ answered.
 
 | | |
 | :-- | :-- |
-| In | **WP1, phase-0 wiring:** `Trajectory` and `OperationModeState` straight from the HPC over Cyclone DDS; odometry and vehicle status from the planning simulator. **From WP2:** the trajectory and mode via `N1` (B1, B2), ego state from `N4` (badge E), the steering report from `I16` (badge V) |
+| In | **WP1, phase-0 wiring:** `Trajectory` and `OperationModeState` straight from the HPC over zenoh; odometry and vehicle status from the planning simulator. **From WP2:** the trajectory and mode via `N1` (B1, B2), ego state from `N4` (badge E), the steering report from `I16` (badge V) |
 | Out | `Control` (E1). In WP1 it returns to Autoware on the HPC; from WP3 it feeds `I1`'s nominal port |
 | Build | Retarget the evaluation-island port into P3 on the board; **OSQP iteration cap and a time budget on `I10`**, so an MPC overrun is bounded; `KEEP_LAST` depth 1 on every input and the 250-point trajectory bound (design §9.3) |
 | Tests | Closed loop against the planning simulator, with tracking error comparable to the evaluation island; `I10`'s worst case stays inside the P3 period over recorded hard trajectories with the cap active; interoperation with unmodified Autoware; no allocation after init outside the reported sites |
@@ -115,7 +115,7 @@ answered.
 | :-- | :-- | :-- |
 | CPU hog in P3 | Synthetic P0, P1 and P2 tasks keep their periods | Release jitter and deadline misses per partition |
 | `I10` overrun (OSQP cap disabled on purpose) | Same; P3 alone misses | As above |
-| HPC link flood on the Cyclone DDS port | P3 input queues stay at depth 1; P0–P2 synthetic periods intact | As above |
+| HPC link flood on the zenoh port | P3 input queues stay at depth 1; P0–P2 synthetic periods intact | As above |
 
 The same tests are repeated with the real nodes in WP3 (P0) and WP4 (P3 shed before P2).
 

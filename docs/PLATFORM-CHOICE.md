@@ -41,7 +41,7 @@ implementation plan changes.
 | Item | Published (NXP board page) | Use on the island |
 | :-- | :-- | :-- |
 | Processor | S32Z280, "production-grade 16 nm", 400 MAPBGA | All six §9.1 partitions, as in WP0-WP3-SafetyFloor.md §2.1 |
-| Ethernet | 2 × 1 Gbps | HPC link (Cyclone DDS) and camera; the LiDAR needs a third link (Q10) |
+| Ethernet | 2 × 1 Gbps | HPC link (zenoh) and camera; the LiDAR needs a third link (Q10) |
 | CAN | 2 × CAN FD, 2 × CAN XL; 1 × LIN | `I16` golf cart (SI-E2E/B); ultrasonics, IMU / GNSS |
 | Memory on board | HyperFlash, serial flash, SDHC, EEPROM; no LPDDR4 | Boot and execute-in-place from flash; `N11`'s event ring in flash |
 | Debug | JTAG, Aurora trace | Target tracing for the 70 ms budget (WP1, WP3) |
@@ -146,7 +146,7 @@ flash. It should not sit in SRAM.
 
 | Link | Needs | On the S32K389EVB |
 | :-- | :-- | :-- |
-| HPC link (Cyclone DDS, heartbeat, trajectory) | 1 Ethernet MAC, TSN preferred | MAC 1 |
+| HPC link (zenoh, heartbeat, trajectory) | 1 Ethernet MAC, TSN preferred | MAC 1 |
 | Forward camera, ≈ 31 Mbit/s raw over 100BASE-T1 | 1 Ethernet MAC, 100BASE-T1 PHY | MAC 2. The board's two ports are Gigabit; a 100BASE-T1 PHY or media converter is needed. **Check the fitted PHYs in the board manual** |
 | Lidar | Usually Ethernet | **No MAC left.** Options: an automotive Ethernet switch (for example an SJA1110 on the SABRE connector), or a 2D lidar on UART / CAN |
 | `I16` golf cart, CAN FD + SI-E2E/B | 1 CAN FD | On board |
