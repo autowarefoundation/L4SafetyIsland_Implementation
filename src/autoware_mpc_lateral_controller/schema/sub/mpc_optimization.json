@@ -11,6 +11,18 @@
           "description": "QP solver option. described below in detail.",
           "default": "osqp"
         },
+        "osqp_max_iter": {
+          "type": "integer",
+          "description": "OSQP iteration cap: a solve that reaches it fails.",
+          "default": 500,
+          "minimum": 1
+        },
+        "osqp_time_limit": {
+          "type": "number",
+          "description": "OSQP time budget [s], 0 for none: a solve past it fails.",
+          "default": 0.01,
+          "minimum": 0.0
+        },
         "mpc_prediction_horizon": {
           "type": "integer",
           "description": "total prediction step for MPC",
@@ -139,6 +151,8 @@
       },
       "required": [
         "qp_solver_type",
+        "osqp_max_iter",
+        "osqp_time_limit",
         "mpc_prediction_horizon",
         "mpc_prediction_dt",
         "mpc_weight_lat_error",

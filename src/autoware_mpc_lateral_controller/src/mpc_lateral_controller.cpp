@@ -151,7 +151,7 @@ std::shared_ptr<QPSolverInterface> MpcLateralController::createQPSolverInterface
   }
 
   if (config.qp_solver_type == "osqp") {
-    return std::make_shared<QPSolverOSQP>();
+    return std::make_shared<QPSolverOSQP>(config.osqp_max_iter, config.osqp_time_limit);
   }
 
   return nullptr;

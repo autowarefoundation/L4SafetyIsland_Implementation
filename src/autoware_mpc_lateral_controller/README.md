@@ -246,3 +246,37 @@ Here are some tips for adjusting other parameters:
 ## Related issues
 
 <!-- Required -->
+
+## On the safety island
+
+Node `I10` of the safety island, in the trajectory follower (`I9`-`I12`); see
+[autoware_trajectory_follower_node](../autoware_trajectory_follower_node/README.md#on-the-safety-island).
+
+### Solve bounds
+
+Design V1.0 section 4.2 keeps OSQP's worst case out of the safety argument:
+the MPC is the QM nominal tier, and a budget overrun or a solve that does not
+converge must hand over to the fallback tier instead of stalling the control
+period. Two parameters bound every OSQP solve:
+
+| Parameter         | Island | Upstream | Effect                                                    |
+| :---------------- | :----- | :------- | :-------------------------------------------------------- |
+| `osqp_max_iter`   | 500    | 4000     | OSQP stops at this many iterations; the solve fails       |
+| `osqp_time_limit` | 0.01 s | none     | OSQP stops when its setup and solve took this long; fails |
+
+A failed solve takes Autoware's path for an unsolved MPC: the lateral command
+is the stop command, the solve checker of the diagnostics reports `ERROR`,
+and the reason names OSQP's status (`maximum iterations reached`,
+`run time limit reached`). The time limit runs on nano-ros's steady clock
+(`third_party/osqp_vendor`, `patches/osqp-custom-timer.patch`); the values
+are provisional and are set from the budget measured on the board (#113).
+`test/test_mpc.cpp` (`OsqpIterationCapFailsTheSolve`,
+`OsqpTimeBudgetFailsTheSolve`) and `third_party/osqp_vendor/test` check that
+each bound stops a solve.
+
+### Changes from upstream
+
+| Change                                                                                                                                                              | Why                                                      |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------- |
+| Parameters `osqp_max_iter` and `osqp_time_limit` (`param/`, `schema/sub/mpc_optimization.json`, `MpcLateralControllerConfig`); `QPSolverOSQP(max_iter, time_limit)` | `I10`'s solve bounds (design V1.0 section 4.2, issue #2) |
+| `test/test_mpc.cpp`: `OsqpIterationCapFailsTheSolve`, `OsqpTimeBudgetFailsTheSolve`                                                                                 | The bounds' tests                                        |
