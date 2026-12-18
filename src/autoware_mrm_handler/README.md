@@ -84,13 +84,10 @@ The contract checker proves the timeout against the budget: the bringup's
 requires the `fault-reaction-time` refusal (`scripts/check_contracts.sh`,
 the `contract-check` job).
 
-### Not in the deployment images yet
+### In the deployment images
 
-The host test images run this node; `system.launch.xml` does not include it.
-The pinned nano-ros (nightly-2026-12-12) takes the entity census of a cross
-image without the launch remaps (nano-ros #6507) and for at most four nodes
-(nano-ros #6518), so `host_freertos` and `s32z2` refuse it. nightly-2026-12-15
-has both fixes but refuses the remapped `OperateMrm` service names as topics.
+`system.launch.xml` includes this node, so every deployment image runs it, and
+the host test images run it with their scripts.
 
 ### Before the first availability
 
@@ -117,6 +114,7 @@ here lasts until the gap is closed.
 | The `IslandMode` input, `isMrmRequested`, `isEmergencyStopRequested` and `callMrmOnArrival`                                                                          | The island's MRM request (D16) and the on-arrival path, above                                                                                                                                                                                                         |
 | `config/` and the schema's default: `update_rate` 100                                                                                                                | Parameters, above                                                                                                                                                                                                                                                     |
 | No `launch/` and no `design/`                                                                                                                                        | The bringup launches the node (`launch/nodes/mrm_handler.launch.xml`) and its contract states the interface                                                                                                                                                           |
+| One `RCLCPP_INFO` at the end of the constructor (`MRM handler up: ...`)                                                                                              | The deployment images' `expect.toml` sees the node up                                                                                                                                                                                                                 |
 
 Autoware ships no unit tests for this package at 0.53.2 (its `test_depend`
 is `ament_lint_auto` only); pre-commit runs `clang-format` and `cpplint` on

@@ -54,9 +54,7 @@ ships them as `config/default.param.yaml`, without a schema.
 ### Not in the deployment images yet
 
 The host test image `host_test_stop_mode` runs this node;
-`system.launch.xml` does not include it. The pinned nano-ros
-(nightly-2026-12-12) takes the entity census of a cross image for at most
-four nodes (nano-ros #6518).
+`system.launch.xml` does not include it yet: the B4 chain to gear P (#145) brings it in.
 
 ### Changes from Autoware
 

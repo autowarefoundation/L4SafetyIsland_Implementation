@@ -100,11 +100,9 @@ offers `autonomous` and logs an error.
 
 ## Assumptions / Known limits
 
-- **Not in the deployment images yet.** The one reason left is the pinned
-  nano-ros (nightly-2026-12-12): its entity census of a cross image stops at
-  four nodes (nano-ros #6518), which the images already have. The include in
-  `system.launch.xml` follows the pin of a release with the fix. The host
-  image `host_test_hpc_loss` runs this node with `I7`.
+- **In the deployment images with `I7`.** `system.launch.xml` includes this
+  node before `I7`; the host image `host_test_hpc_loss` runs the two with a
+  script.
 - **The availability is one cycle old at `I7`'s check.** The two 10 ms ticks
   are due in the same pass of the executor, and nano-ros dispatches the
   message in the next pass, so `I7` checks the age of the previous one. The

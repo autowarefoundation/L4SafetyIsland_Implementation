@@ -69,13 +69,10 @@ carries that rate. Autoware holds the angle unchanged.
 | `target_jerk`              | -1.5     | -1.5 m/s^3 | Autoware's value                                                                     |
 | `steering_relaxation_rate` | (none)   | 0.1 rad/s  | New for B4. PROVISIONAL: design V1.0 open decision 15(c)                             |
 
-### Not in the deployment images yet
+### In the deployment images
 
-The host test images run this node; `system.launch.xml` does not include it.
-The pinned nano-ros (nightly-2026-12-12) takes the entity census of a cross
-image without the launch remaps (nano-ros #6507) and for at most four nodes
-(nano-ros #6518), so `host_freertos` and `s32z2` refuse it. nightly-2026-12-15
-has both fixes but refuses the remapped `OperateMrm` service names as topics.
+`system.launch.xml` includes this node, so every deployment image runs it, and
+the host test images run it with their scripts.
 
 ### Deviations from Autoware
 
@@ -91,6 +88,7 @@ has both fixes but refuses the remapped `OperateMrm` service names as topics.
 | The first braking command is published in the OperateMrm callback                                                                           | The decision budget gives `I6` 4 ms (`safety_floor.contract.yaml`); the next tick may be 10 ms away (the `on_operate` path of the contract)      |
 | `CMakeLists.txt`: `ament_cmake_auto` and `nros_components_register_node` with the literal target name; `src/` is a public include directory | nano-ros builds ament packages; its metadata probe takes the target literally and includes the header named in the registration                  |
 | No `launch/` and no `design/`                                                                                                               | The bringup launches the node and its contract states the interface                                                                              |
+| One `RCLCPP_INFO` at the end of the constructor (`Emergency stop operator up: ...`)                                                         | The deployment images' `expect.toml` sees the node up                                                                                            |
 
 Autoware ships no unit tests for this package at 0.53.2; pre-commit runs
 `clang-format` and `cpplint` on it here. The deceleration profile and the
