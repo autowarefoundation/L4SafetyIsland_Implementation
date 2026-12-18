@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of I9-I12 (issue #2). -->
+  <include file="$(dirname)/../nodes/trajectory_follower.launch.xml"/>
+</launch>

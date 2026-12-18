@@ -1,0 +1,316 @@
+# I9-I12 trajectory follower (Autoware autoware_universe 0.53.2, C++ port):
+# autoware_trajectory_follower_node hosting the MPC lateral (I10) and PID
+# longitudinal (I11) controllers on autoware_trajectory_follower_base (I12).
+# Partition P3, the QM nominal tier (design V1.0 sections 4.1, 4.2, 9.1).
+# Its command is I1's main source (E1); I1 bounds it.
+#
+# I10 bounds every OSQP solve by osqp_max_iter and osqp_time_limit (design
+# V1.0 section 4.2); a capped or late solve fails within the control tick.
+#
+# Inputs are taken by polling, KEEP_LAST depth 1 (design V1.0 section 9.3):
+# Autoware's polling subscriber sets the depth to 1 on every controller
+# input. The control tick runs at the node's ctrl_period, 0.03 s.
+#
+# Every endpoint and parameter the node creates is declared: nano-ros sizes
+# the image's pools and parameter store from this file.
+
+rlm: v0.3.36
+version: 1
+
+nodes:
+  controller_node_exe:
+    # The upstream parameter files the launch file loads, and the values it
+    # sets itself.
+    params:
+      # trajectory_follower_node.param.yaml
+      trajectory_reference_mode: { type: string }
+      ctrl_period: { type: double }
+      timeout_thr_sec: { type: double }
+      cyclic_message_timeout_thr_sec: { type: double }
+      # lateral/mpc.param.yaml
+      traj_resample_dist: { type: double }
+      use_steer_prediction: { type: bool }
+      use_delayed_initial_state: { type: bool }
+      enable_path_smoothing: { type: bool }
+      path_filter_moving_ave_num: { type: integer }
+      curvature_smoothing_num_traj: { type: integer }
+      curvature_smoothing_num_ref_steer: { type: integer }
+      extend_trajectory_for_end_yaw_control: { type: bool }
+      qp_solver_type: { type: string }
+      osqp_max_iter: { type: integer }
+      osqp_time_limit: { type: double }
+      mpc_prediction_horizon: { type: integer }
+      mpc_prediction_dt: { type: double }
+      mpc_weight_lat_error: { type: double }
+      mpc_weight_heading_error: { type: double }
+      mpc_weight_heading_error_squared_vel: { type: double }
+      mpc_weight_steering_input: { type: double }
+      mpc_weight_steering_input_squared_vel: { type: double }
+      mpc_weight_lat_jerk: { type: double }
+      mpc_weight_steer_rate: { type: double }
+      mpc_weight_steer_acc: { type: double }
+      mpc_low_curvature_weight_lat_error: { type: double }
+      mpc_low_curvature_weight_heading_error: { type: double }
+      mpc_low_curvature_weight_heading_error_squared_vel: { type: double }
+      mpc_low_curvature_weight_steering_input: { type: double }
+      mpc_low_curvature_weight_steering_input_squared_vel: { type: double }
+      mpc_low_curvature_weight_lat_jerk: { type: double }
+      mpc_low_curvature_weight_steer_rate: { type: double }
+      mpc_low_curvature_weight_steer_acc: { type: double }
+      mpc_low_curvature_thresh_curvature: { type: double }
+      mpc_weight_terminal_lat_error: { type: double }
+      mpc_weight_terminal_heading_error: { type: double }
+      mpc_zero_ff_steer_deg: { type: double }
+      mpc_acceleration_limit: { type: double }
+      mpc_velocity_time_constant: { type: double }
+      mpc_min_prediction_length: { type: double }
+      vehicle_model_type: { type: string }
+      input_delay: { type: double }
+      vehicle_model_steer_tau: { type: double }
+      steer_rate_lim_dps_list_by_curvature: { type: double_array }
+      curvature_list_for_steer_rate_lim: { type: double_array }
+      steer_rate_lim_dps_list_by_velocity: { type: double_array }
+      velocity_list_for_steer_rate_lim: { type: double_array }
+      acceleration_limit: { type: double }
+      velocity_time_constant: { type: double }
+      steering_lpf_cutoff_hz: { type: double }
+      error_deriv_lpf_cutoff_hz: { type: double }
+      stop_state_entry_ego_speed: { type: double }
+      stop_state_entry_target_speed: { type: double }
+      converged_steer_rad: { type: double }
+      keep_steer_control_until_converged: { type: bool }
+      new_traj_duration_time: { type: double }
+      new_traj_end_dist: { type: double }
+      mpc_converged_threshold_rps: { type: double }
+      steering_offset.enable_auto_steering_offset_removal: { type: bool }
+      steering_offset.steer_offset_filter_cutoff_hz: { type: double }
+      steering_offset.max_update_th: { type: double }
+      publish_debug_trajectories: { type: bool }
+      # longitudinal/pid.param.yaml
+      delay_compensation_time: { type: double }
+      enable_smooth_stop: { type: bool }
+      enable_overshoot_emergency: { type: bool }
+      enable_large_tracking_error_emergency: { type: bool }
+      enable_slope_compensation: { type: bool }
+      enable_keep_stopped_until_steer_convergence: { type: bool }
+      drive_state_stop_dist: { type: double }
+      drive_state_offset_stop_dist: { type: double }
+      stopping_state_stop_dist: { type: double }
+      stopped_state_entry_duration_time: { type: double }
+      stopped_state_entry_vel: { type: double }
+      stopped_state_entry_acc: { type: double }
+      emergency_state_overshoot_stop_dist: { type: double }
+      kp: { type: double }
+      ki: { type: double }
+      kd: { type: double }
+      max_out: { type: double }
+      min_out: { type: double }
+      max_p_effort: { type: double }
+      min_p_effort: { type: double }
+      max_i_effort: { type: double }
+      min_i_effort: { type: double }
+      max_d_effort: { type: double }
+      min_d_effort: { type: double }
+      lpf_vel_error_gain: { type: double }
+      enable_integration_at_low_speed: { type: bool }
+      current_vel_threshold_pid_integration: { type: double }
+      time_threshold_before_pid_integration: { type: double }
+      ff_scale_min: { type: double }
+      ff_scale_max: { type: double }
+      enable_brake_keeping_before_stop: { type: bool }
+      brake_keeping_acc: { type: double }
+      smooth_stop_max_strong_acc: { type: double }
+      smooth_stop_min_strong_acc: { type: double }
+      smooth_stop_weak_acc: { type: double }
+      smooth_stop_weak_stop_acc: { type: double }
+      smooth_stop_strong_stop_acc: { type: double }
+      smooth_stop_max_fast_vel: { type: double }
+      smooth_stop_min_running_vel: { type: double }
+      smooth_stop_min_running_acc: { type: double }
+      smooth_stop_weak_stop_time: { type: double }
+      smooth_stop_weak_stop_dist: { type: double }
+      smooth_stop_strong_stop_dist: { type: double }
+      stopped_vel: { type: double }
+      stopped_acc: { type: double }
+      emergency_vel: { type: double }
+      emergency_acc: { type: double }
+      emergency_jerk: { type: double }
+      lpf_acc_error_gain: { type: double }
+      acc_feedback_gain: { type: double }
+      max_acc: { type: double }
+      min_acc: { type: double }
+      max_jerk: { type: double }
+      min_jerk: { type: double }
+      max_acc_cmd_diff: { type: double }
+      lpf_pitch_gain: { type: double }
+      slope_source: { type: string }
+      adaptive_trajectory_velocity_th: { type: double }
+      max_pitch_rad: { type: double }
+      min_pitch_rad: { type: double }
+      # vehicle_info_utils
+      wheel_radius: { type: double }
+      wheel_width: { type: double }
+      wheel_base: { type: double }
+      wheel_tread: { type: double }
+      front_overhang: { type: double }
+      rear_overhang: { type: double }
+      left_overhang: { type: double }
+      right_overhang: { type: double }
+      vehicle_height: { type: double }
+      max_steer_angle: { type: double }
+      # the launch file
+      lateral_controller_mode: { type: string }
+      longitudinal_controller_mode: { type: string }
+      ego_nearest_dist_threshold: { type: double }
+      ego_nearest_yaw_threshold: { type: double }
+      # declared with a default in the code
+      enable_control_cmd_horizon_pub: { type: bool }
+      diagnostic_updater.period: { type: double }
+      diagnostic_updater.use_fqn: { type: bool }
+    sub:
+      reference_trajectory:
+        { sampled: true, qos: { depth: 1 }, max_age: $(param timeout_thr_sec) s }
+      odometry: { sampled: true, qos: { depth: 1 }, max_age: $(param timeout_thr_sec) s }
+      steering: { sampled: true, qos: { depth: 1 }, max_age: $(param timeout_thr_sec) s }
+      acceleration: { sampled: true, qos: { depth: 1 }, max_age: $(param timeout_thr_sec) s }
+      operation_mode: { sampled: true, qos: { depth: 1 } }
+      steering_offset_update: { sampled: true, qos: { depth: 1 } }
+    srv:
+      config_logger: {}
+    pub:
+      control_cmd: {}
+      debug_marker: {}
+      predicted_trajectory: {}
+      predicted_trajectory_in_frenet_coordinate: {}
+      resampled_reference_trajectory: {}
+      nearest_pose: {}
+      nearest_segment: {}
+      nearest_info: {}
+      lateral_diagnostic: {}
+      estimated_steer_offset: {}
+      lateral_processing_time: {}
+      slope_angle: {}
+      longitudinal_diagnostic: {}
+      virtual_wall: {}
+      longitudinal_processing_time: {}
+      published_time: { aperiodic: true }
+      diagnostics: {}
+    paths:
+      control:
+        trigger: { timer: { rate: 33.333Hz } }
+        output:
+          - control_cmd
+          - debug_marker
+          - predicted_trajectory
+          - predicted_trajectory_in_frenet_coordinate
+          - resampled_reference_trajectory
+          - nearest_pose
+          - nearest_segment
+          - nearest_info
+          - lateral_diagnostic
+          - estimated_steer_offset
+          - lateral_processing_time
+          - slope_angle
+          - longitudinal_diagnostic
+          - virtual_wall
+          - longitudinal_processing_time
+          - published_time
+          - diagnostics
+
+topics:
+  /si/verified/trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    sub: [controller_node_exe/reference_trajectory]
+  /si/verified/operation_mode_state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    sub: [controller_node_exe/operation_mode]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    sub: [controller_node_exe/odometry]
+  /si/ego/acceleration:
+    type: geometry_msgs/msg/AccelWithCovarianceStamped
+    sub: [controller_node_exe/acceleration]
+  /vehicle/status/steering_status:
+    type: autoware_vehicle_msgs/msg/SteeringReport
+    sub: [controller_node_exe/steering]
+  /controller_node_exe/input/steering_offset_update:
+    # Autoware's steering offset estimator; not on the island.
+    type: autoware_internal_debug_msgs/msg/Float32Stamped
+    external: pub
+    sub: [controller_node_exe/steering_offset_update]
+  /control/trajectory_follower/control_cmd:
+    # E1, to I1's main source.
+    type: autoware_control_msgs/msg/Control
+    external: sub
+    pub: [controller_node_exe/control_cmd]
+  /control/trajectory_follower/control_cmd/debug/published_time:
+    type: autoware_internal_msgs/msg/PublishedTime
+    external: sub
+    pub: [controller_node_exe/published_time]
+  /diagnostics:
+    type: diagnostic_msgs/msg/DiagnosticArray
+    external: sub
+    pub: [controller_node_exe/diagnostics]
+  /controller_node_exe/output/debug_marker:
+    type: visualization_msgs/msg/MarkerArray
+    external: sub
+    pub: [controller_node_exe/debug_marker]
+  /controller_node_exe/output/predicted_trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    external: sub
+    pub: [controller_node_exe/predicted_trajectory]
+  /controller_node_exe/debug/predicted_trajectory_in_frenet_coordinate:
+    type: autoware_planning_msgs/msg/Trajectory
+    external: sub
+    pub: [controller_node_exe/predicted_trajectory_in_frenet_coordinate]
+  /controller_node_exe/debug/resampled_reference_trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    external: sub
+    pub: [controller_node_exe/resampled_reference_trajectory]
+  /controller_node_exe/debug/nearest_pose:
+    type: geometry_msgs/msg/PoseStamped
+    external: sub
+    pub: [controller_node_exe/nearest_pose]
+  /controller_node_exe/debug/nearest_segment:
+    type: autoware_planning_msgs/msg/Trajectory
+    external: sub
+    pub: [controller_node_exe/nearest_segment]
+  /controller_node_exe/debug/nearest_info:
+    type: autoware_internal_debug_msgs/msg/Float32MultiArrayStamped
+    external: sub
+    pub: [controller_node_exe/nearest_info]
+  /controller_node_exe/output/lateral_diagnostic:
+    type: autoware_internal_debug_msgs/msg/Float32MultiArrayStamped
+    external: sub
+    pub: [controller_node_exe/lateral_diagnostic]
+  /controller_node_exe/output/estimated_steer_offset:
+    type: autoware_internal_debug_msgs/msg/Float32Stamped
+    external: sub
+    pub: [controller_node_exe/estimated_steer_offset]
+  /controller_node_exe/lateral/debug/processing_time_ms:
+    type: autoware_internal_debug_msgs/msg/Float64Stamped
+    external: sub
+    pub: [controller_node_exe/lateral_processing_time]
+  /controller_node_exe/output/slope_angle:
+    type: autoware_internal_debug_msgs/msg/Float32MultiArrayStamped
+    external: sub
+    pub: [controller_node_exe/slope_angle]
+  /controller_node_exe/output/longitudinal_diagnostic:
+    type: autoware_internal_debug_msgs/msg/Float32MultiArrayStamped
+    external: sub
+    pub: [controller_node_exe/longitudinal_diagnostic]
+  /controller_node_exe/virtual_wall:
+    type: visualization_msgs/msg/MarkerArray
+    external: sub
+    pub: [controller_node_exe/virtual_wall]
+  /controller_node_exe/longitudinal/debug/processing_time_ms:
+    type: autoware_internal_debug_msgs/msg/Float64Stamped
+    external: sub
+    pub: [controller_node_exe/longitudinal_processing_time]
+
+services:
+  /controller_node_exe/config_logger:
+    # autoware_utils_logging's LoggerLevelConfigure; no client on the island.
+    type: logging_demo/srv/ConfigLogger
+    external: client
+    server: [controller_node_exe/config_logger]

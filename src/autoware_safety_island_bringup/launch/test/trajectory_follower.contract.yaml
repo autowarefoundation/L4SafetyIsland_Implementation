@@ -1,0 +1,24 @@
+# The inputs of trajectory_follower.launch.xml come from outside the test
+# until its script exists: I9-I12 state their own endpoints in ../nodes/.
+
+rlm: v0.3.36
+version: 1
+
+nodes: {}
+
+topics:
+  /si/verified/trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    external: pub
+  /si/verified/operation_mode_state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    external: pub
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    external: pub
+  /si/ego/acceleration:
+    type: geometry_msgs/msg/AccelWithCovarianceStamped
+    external: pub
+  /vehicle/status/steering_status:
+    type: autoware_vehicle_msgs/msg/SteeringReport
+    external: pub
