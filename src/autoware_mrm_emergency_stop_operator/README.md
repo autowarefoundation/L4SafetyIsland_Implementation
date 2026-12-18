@@ -91,6 +91,7 @@ has both fixes but refuses the remapped `OperateMrm` service names as topics.
 | The first braking command is published in the OperateMrm callback                                                                           | The decision budget gives `I6` 4 ms (`safety_floor.contract.yaml`); the next tick may be 10 ms away (the `on_operate` path of the contract)      |
 | `CMakeLists.txt`: `ament_cmake_auto` and `nros_components_register_node` with the literal target name; `src/` is a public include directory | nano-ros builds ament packages; its metadata probe takes the target literally and includes the header named in the registration                  |
 | No `launch/` and no `design/`                                                                                                               | The bringup launches the node and its contract states the interface                                                                              |
+| A trace marker after the control command publish (`rclcpp::trace_marker`, marker 1)                                                         | Actuator-command egress in the island's trace ([integration.md](../../docs/testing/integration.md#island-trace))                                 |
 
 Autoware ships no unit tests for this package at 0.53.2; pre-commit runs
 `clang-format` and `cpplint` on it here. The deceleration profile and the
