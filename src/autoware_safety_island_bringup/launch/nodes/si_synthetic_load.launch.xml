@@ -3,9 +3,26 @@
   <!-- Design branch: least_cost or maximum_safety (ARCHITECTURE.md section 2). -->
   <arg name="branch" default="least_cost"/>
   <!-- The synthetic loads of the partitions with no node yet in the image
-       (docs/WP0-WP3-SafetyFloor.md section 2.1); the branch's file sizes them.
-       system.toml binds each load's callback group to its partition. -->
-  <node pkg="autoware_si_synthetic_load" exec="si_synthetic_load" name="si_synthetic_load">
+       (docs/WP0-WP3-SafetyFloor.md section 2.1), one node per partition; the
+       branch's file sizes them. system.toml binds each node to its partition. -->
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p1" name="si_load_p1">
+    <param name="load" value="p1"/>
+    <param from="$(dirname)/../../config/$(var branch)/si_synthetic_load.param.yaml"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p2" name="si_load_p2">
+    <param name="load" value="p2"/>
+    <param from="$(dirname)/../../config/$(var branch)/si_synthetic_load.param.yaml"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p3" name="si_load_p3">
+    <param name="load" value="p3"/>
+    <param from="$(dirname)/../../config/$(var branch)/si_synthetic_load.param.yaml"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p3s" name="si_load_p3s">
+    <param name="load" value="p3s"/>
+    <param from="$(dirname)/../../config/$(var branch)/si_synthetic_load.param.yaml"/>
+  </node>
+  <node pkg="autoware_si_synthetic_load" exec="si_load_p4" name="si_load_p4">
+    <param name="load" value="p4"/>
     <param from="$(dirname)/../../config/$(var branch)/si_synthetic_load.param.yaml"/>
   </node>
 </launch>
