@@ -60,7 +60,7 @@ constexpr std::array<std::array<std::uint16_t, 4>, 11> kStopRequested = {{
   {E, E, E, E},  // MRM_EXECUTE
   {E, E, E, E},  // MRM_COMPLETE
   {E, E, E, E},  // EMERGENCY_STOP
-  {E, E, E, E},  // SAFE_STOP
+  {S, S, S, S},  // SAFE_STOP
 }};
 constexpr std::array<std::array<std::uint16_t, 4>, 11> kAutonomousRequested = {{
   {E, E, E, E},  // BOOT
