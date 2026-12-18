@@ -67,14 +67,21 @@ island mode and `N8`'s fault severity. It takes the place of the command
 mode availability that Autoware's diagnostic graph publishes on the HPC.
 Each row admits:
 
-| Island mode                                                                                   | `NONE`, `DEGRADE`                | `HPC_LOST`           | `BLACKOUT`     |
-| :-------------------------------------------------------------------------------------------- | :------------------------------- | :------------------- | :------------- |
-| `BOOT`, `SELF_TEST`, `STANDBY`                                                                | stop, emergency stop             | stop, emergency stop | emergency stop |
-| `ADS_ACTIVE`, `DEGRADED`                                                                      | autonomous, stop, emergency stop | emergency stop       | emergency stop |
-| `LANE_KEEP_HOLD`, `MRM_PREPARE`, `MRM_EXECUTE`, `MRM_COMPLETE`, `EMERGENCY_STOP`, `SAFE_STOP` | emergency stop                   | emergency stop       | emergency stop |
+| Island mode                                                                      | `NONE`, `DEGRADE`                | `HPC_LOST`           | `BLACKOUT`           |
+| :------------------------------------------------------------------------------- | :------------------------------- | :------------------- | :------------------- |
+| `BOOT`, `SELF_TEST`, `STANDBY`                                                   | stop, emergency stop             | stop, emergency stop | emergency stop       |
+| `ADS_ACTIVE`, `DEGRADED`                                                         | autonomous, stop, emergency stop | emergency stop       | emergency stop       |
+| `LANE_KEEP_HOLD`, `MRM_PREPARE`, `MRM_EXECUTE`, `MRM_COMPLETE`, `EMERGENCY_STOP` | emergency stop                   | emergency stop       | emergency stop       |
+| `SAFE_STOP`                                                                      | stop, emergency stop             | stop, emergency stop | stop, emergency stop |
 
 - The emergency stop is admitted in every row: B4 has no precondition
-  (design V1.0 section 3.2), and a blackout admits nothing else.
+  (design V1.0 section 3.2), and a blackout admits nothing else outside
+  `SAFE_STOP`.
+- In `SAFE_STOP` the vehicle is at standstill and `I5` secures it in every
+  severity, `BLACKOUT` included: B4 ends there (design V1.0 sections 3.1
+  and 3.2). With the stop mode requested, the rank order selects it.
+  `MRM_COMPLETE` and `EMERGENCY_STOP` keep the emergency stop only: the
+  vehicle is not secured yet.
 - A worse verdict never admits a mode a better one does not. The header
   checks all three properties when it is compiled.
 - The fallback modes (pull over, comfortable stop) and the external ones
