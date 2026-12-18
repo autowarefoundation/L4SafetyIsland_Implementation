@@ -16,7 +16,6 @@
 
 #include "autoware/mpc_lateral_controller/mpc_lateral_controller_node.hpp"
 #include "autoware/pid_longitudinal_controller/pid_longitudinal_controller_node.hpp"
-#include "autoware/pure_pursuit/autoware_pure_pursuit_lateral_controller_node.hpp"
 #include "autoware_utils/ros/marker_helper.hpp"
 
 #include <cstdint>
@@ -77,11 +76,6 @@ Controller::Controller(const rclcpp::NodeOptions & node_options)
     case LateralControllerMode::MPC: {
       lateral_controller_ =
         std::make_shared<mpc_lateral_controller::MpcLateralControllerNode>(*this, diag_updater_);
-      break;
-    }
-    case LateralControllerMode::PURE_PURSUIT: {
-      lateral_controller_ =
-        std::make_shared<autoware::pure_pursuit::PurePursuitLateralControllerNode>(*this);
       break;
     }
     default:
