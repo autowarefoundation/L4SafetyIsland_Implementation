@@ -42,6 +42,12 @@ x-stack: &stack
   networks: [l4si]
   shm_size: 2gb
   cap_add: [SYS_NICE]
+  # RLIMIT_NICE 30: the job's user (not root, so without SYS_NICE's effect) may raise its
+  # own processes to nice -10. The fault cases give the HPC tier that priority
+  # (ci/testbench-island/case/priority.py), so Autoware's CPU-bound start (its NDT align)
+  # does not wait on whatever else the host runs.
+  ulimits:
+    nice: 30
   environment:
     CARLA_HOST: carla
     CARLA_PORT: "2000"
