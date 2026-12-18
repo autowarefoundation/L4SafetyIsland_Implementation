@@ -1,0 +1,5 @@
+# smoke: the stack drives at all. Autoware only, no safety island.
+# No retry: a run that ends in error is the verdict. ci/scripts/sim-ready.sh loads the
+# town before the pilots start, and the ego's agent bounds its localization
+# (config/agent.yaml).
+scenarios: [scenarios/drive_to_goal.xosc]

@@ -1,0 +1,126 @@
+# cspell:ignore sigsegv carlasim healthcheck jitconfig nosound
+# The integration host: CARLA (long-lived, GPU) + the runner (one job per container).
+#
+#   docker compose -f ci/runner/compose.yaml up -d --wait carla      CARLA 1.0 only
+#   ci/runner/register.sh loop                                       the runner, forever
+#   docker compose -f ci/runner/compose.yaml run --rm local          one run, no GitHub
+#
+# Fallback, CARLA 0.9.16 (images built with L4SI_CARLA_VERSION=0.9.16 ci/runner/build.sh):
+#
+#   docker compose -f ci/runner/compose.yaml --profile carla-0916 up -d --wait carla-0916
+#   L4SI_CARLA_SERVICE=carla-0916 L4SI_RUNNER_IMAGE=l4si-ci-runner:dev-carla-0916 \
+#       ci/runner/register.sh loop
+#
+# Run one CARLA at a time: both answer to the name `carla` on the l4si network.
+#
+# Nothing here is privileged: the containers share a private bridge network (the scenario
+# side's DDS stays on each container's own loopback, scensim's profile; the ego's zenoh
+# router runs in the job's container), CARLA gets the GPU through the NVIDIA container
+# runtime, and the stack containers may raise thread priorities (SYS_NICE) and nothing
+# else.
+name: l4si-integration
+
+x-carla: &carla
+  networks:
+    l4si:
+      aliases: [carla]
+  # No restart policy: a CARLA that dies is a visible failure, not a crash loop.
+  restart: "no"
+  shm_size: 2gb
+  # The GPU through the NVIDIA container runtime (nvidia-ctk runtime configure). On a
+  # host whose Docker takes `--gpus` instead, replace this line with a deploy.resources
+  # device reservation (driver: nvidia, capabilities: [gpu]).
+  runtime: ${L4SI_CARLA_RUNTIME:-nvidia}
+  healthcheck:
+    test: [CMD, bash, -c, exec 3<>/dev/tcp/127.0.0.1/2000]
+    interval: 15s
+    timeout: 5s
+    start_period: 180s
+    retries: 20
+
+x-stack: &stack
+  networks: [l4si]
+  shm_size: 2gb
+  cap_add: [SYS_NICE]
+  environment:
+    CARLA_HOST: carla
+    CARLA_PORT: "2000"
+  volumes:
+    # The map datasets (read-only once fetched) survive between jobs.
+    - l4si-cache:/var/lib/l4si/cache
+
+services:
+  # CARLA 1.0 (Unreal Engine 5) with its AdditionalMaps pack (carla.Dockerfile): the
+  # classic towns only by their _Opt names (Town01_Opt); scensim maps the suites' Town01
+  # to it. `docker compose -f ci/runner/compose.yaml build carla` once per host. A pack's
+  # town is not taken as a start map: CARLA starts on Town10HD_Opt and the stack loads
+  # Town01_Opt (about 15 s).
+  carla:
+    <<: *carla
+    image: l4si-carla:1.0
+    build:
+      context: .
+      dockerfile: carla.Dockerfile
+      args:
+        CARLA_VERSION: "1.0"
+    command: >-
+      bash CarlaUnreal.sh -RenderOffScreen -nosound
+      -carla-rpc-port=2000 -quality-level=${CARLA_QUALITY:-Epic}
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${L4SI_CARLA_GPU:-all}
+      NVIDIA_DRIVER_CAPABILITIES: all
+
+  # The fallback: CARLA 0.9.16 (Unreal Engine 4.26). Keep quality Epic: at Low, 0.9.16
+  # crashes (SIGSEGV, `close: Bad file descriptor`) when a world loads.
+  carla-0916:
+    <<: *carla
+    image: carlasim/carla:0.9.16
+    profiles: [carla-0916]
+    command: >-
+      bash CarlaUE4.sh /Game/Carla/Maps/${CARLA_MAP:-Town01} -RenderOffScreen -nosound
+      -carla-rpc-port=2000 -quality-level=${CARLA_QUALITY:-Epic}
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${L4SI_CARLA_GPU:-all}
+      NVIDIA_DRIVER_CAPABILITIES: all
+      # The image ships the NVIDIA ICD here (not under /usr/share/vulkan); a wrong path
+      # makes CARLA exit 1 with no output.
+      VK_ICD_FILENAMES: /etc/vulkan/icd.d/nvidia_icd.json
+
+  # The GitHub Actions runner. Started by `register.sh loop` with a fresh JIT config per
+  # job; `restart: no` so a finished (ephemeral) runner is never re-run in place.
+  runner:
+    <<: *stack
+    image: ${L4SI_RUNNER_IMAGE:-l4si-ci-runner:dev}
+    restart: "no"
+    profiles: [runner]
+    environment:
+      CARLA_HOST: carla
+      CARLA_PORT: "2000"
+      ACTIONS_RUNNER_JITCONFIG: ${ACTIONS_RUNNER_JITCONFIG:-}
+
+  # One integration run on a workstation: the same scripts, this checkout mounted. Start
+  # a CARLA first (above).
+  #   L4SI_SUITE=suites/smoke.yaml docker compose -f ci/runner/compose.yaml run --rm local
+  local:
+    <<: *stack
+    image: ${L4SI_STACK_IMAGE:-l4si-ci-stack:dev}
+    profiles: [local]
+    working_dir: /work
+    environment:
+      CARLA_HOST: carla
+      CARLA_PORT: "2000"
+      HOST_UID: ${HOST_UID:-1000}
+      HOST_GID: ${HOST_GID:-1000}
+      L4SI_WORK: /work/build/integration
+      L4SI_WITH_ISLAND: ${L4SI_WITH_ISLAND:-0}
+      L4SI_SUITE: ${L4SI_SUITE:-}
+    volumes:
+      - ../..:/work
+      - l4si-cache:/var/lib/l4si/cache
+    command: [bash, -c, "exec bash /work/ci/scripts/integration.sh $${L4SI_SUITE:-}"]
+
+networks:
+  l4si: {}
+
+volumes:
+  l4si-cache: {}
