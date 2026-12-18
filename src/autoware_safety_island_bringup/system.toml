@@ -271,7 +271,7 @@ args = { branch = "least_cost" }
 # The synthetic loads' `load` name (at most "check").
 [image.host.knobs.params]
 max_string_value_bytes = 16
-service_inbox_bytes = 632
+service_inbox_bytes = 1016
 
 # A sample goes on the wire only while a subscriber outside the image (the
 # HPC) matches its topic; same-image subscribers take it in place
@@ -286,7 +286,7 @@ args = { branch = "maximum_safety" }
 # The synthetic loads' `load` name (at most "check").
 [image.host_maximum_safety.knobs.params]
 max_string_value_bytes = 16
-service_inbox_bytes = 632
+service_inbox_bytes = 1016
 
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_maximum_safety.knobs.rmw]
@@ -350,7 +350,7 @@ args = { branch = "least_cost" }
 # The synthetic loads' `load` name (at most "check").
 [image.host_freertos.knobs.params]
 max_string_value_bytes = 16
-service_inbox_bytes = 632
+service_inbox_bytes = 1016
 
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_freertos.knobs.rmw]
@@ -376,7 +376,7 @@ args = { branch = "least_cost" }
 # The synthetic loads' `load` name (at most "check").
 [image.s32z2.knobs.params]
 max_string_value_bytes = 16
-service_inbox_bytes = 632
+service_inbox_bytes = 1016
 
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.s32z2.knobs.rmw]
