@@ -1,0 +1,58 @@
+OSQP 0.6.2: a timer the platform supplies.
+
+OSQP times setup, solve and polish, and enforces the time_limit setting,
+only with PROFILING, and its timer is Windows, macOS or POSIX
+clock_gettime(CLOCK_MONOTONIC). newlib on the Cortex-R52 has no
+CLOCK_MONOTONIC. With OSQP_CUSTOM_TIMER defined, osqp_tic/osqp_toc read
+osqp_timer_now_ns(), a monotonic nanosecond clock the platform links in
+(src/osqp_timer_nros.cpp: nano-ros's steady clock).
+
+Applied at configure to a copy of the submodule's include/util.h and
+src/util.c; the submodule is not edited.
+
+diff -ru a/include/util.h b/include/util.h
+--- a/include/util.h
++++ b/include/util.h
+@@ -106,6 +106,18 @@
+   LARGE_INTEGER freq;
+ };
+ 
++// A clock the platform supplies: osqp_timer_now_ns(), monotonic nanoseconds
++#  elif defined OSQP_CUSTOM_TIMER
++
++#   include <stdint.h>
++
++struct OSQP_TIMER {
++  uint64_t tic;
++  uint64_t toc;
++};
++
++uint64_t osqp_timer_now_ns(void);
++
+ // Mac
+ #  elif defined IS_MAC
+ 
+diff -ru a/src/util.c b/src/util.c
+--- a/src/util.c
++++ b/src/util.c
+@@ -305,6 +305,20 @@
+   return (t->toc.QuadPart - t->tic.QuadPart) / (c_float)t->freq.QuadPart;
+ }
+ 
++// A clock the platform supplies
++# elif defined OSQP_CUSTOM_TIMER
++
++void osqp_tic(OSQPTimer *t)
++{
++  t->tic = osqp_timer_now_ns();
++}
++
++c_float osqp_toc(OSQPTimer *t)
++{
++  t->toc = osqp_timer_now_ns();
++  return (c_float)(t->toc - t->tic) / 1e9;
++}
++
+ // Mac
+ # elif defined IS_MAC
+ 
