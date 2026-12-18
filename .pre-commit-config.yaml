@@ -12,7 +12,8 @@ ci:
 exclude: |
   (?x)^(
     docs/(ARCHITECTURE|MILESTONES|PLATFORM-CHOICE|PLAN-S32Z2|WP0-WP3-SafetyFloor)\.(md|html)|
-    slides/.*
+    slides/.*|
+    third_party/(eigen|osqp_vendor)/patches/.*
   )$
 
 repos:

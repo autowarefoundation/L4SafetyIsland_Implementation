@@ -13,3 +13,21 @@
 [submodule "external/autoware_internal_msgs"]
 	path = external/autoware_internal_msgs
 	url = https://github.com/autowarefoundation/autoware_internal_msgs.git
+[submodule "third_party/eigen/eigen"]
+	path = third_party/eigen/eigen
+	url = https://gitlab.com/libeigen/eigen.git
+	shallow = true
+[submodule "third_party/osqp_vendor/osqp"]
+	path = third_party/osqp_vendor/osqp
+	url = https://github.com/osqp/osqp.git
+[submodule "third_party/fmt/fmt"]
+	path = third_party/fmt/fmt
+	url = https://github.com/fmtlib/fmt.git
+[submodule "third_party/tl_expected/expected"]
+	path = third_party/tl_expected/expected
+	url = https://github.com/TartanLlama/expected.git
+[submodule "third_party/boost/boost"]
+	path = third_party/boost/boost
+	url = https://github.com/boostorg/boost.git
+	update = none
+	shallow = true

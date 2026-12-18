@@ -24,6 +24,15 @@ a submodule:
 git submodule update --init
 ```
 
+The libraries the ported packages link are submodules under `third_party/`;
+of the Boost superproject only the libraries the island uses are checked out,
+which a recursive clone does not do
+([third_party/README.md](../third_party/README.md)):
+
+```bash
+scripts/init_third_party.sh
+```
+
 `design/RFC_L4_SafetyIslandDesign` is the design baseline (tag `v1.0`).
 `external/` holds Autoware's message repositories at the versions Autoware
 2.1.0 pins; the images build without them only until a node uses an Autoware
