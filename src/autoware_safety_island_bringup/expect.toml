@@ -14,7 +14,9 @@
 # The C++ placeholder receives the Rust placeholder's heartbeat, and the Rust
 # node runs at the period its branch's parameter file sets.
 # si_fault_manager (N8) registers; si_state_machine (N3) reads its branch's
-# parameter file and its tick takes it to STANDBY.
+# parameter file and its tick takes it to STANDBY; si_hpc_supervisor (N2)
+# reads its branch's parameter file; mrm_handler (I7) and
+# mrm_emergency_stop_operator (I6) are constructed.
 [image.host]
 expect = [
   "si_placeholder_cpp: heartbeat",
@@ -22,6 +24,9 @@ expect = [
   "Fault manager up: ",
   "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
   "SELF_TEST -> STANDBY",
+  "Supervising the HPC: heartbeat timeout {param:si_hpc_supervisor.heartbeat_timeout_ms} ms",
+  "MRM handler up: ",
+  "Emergency stop operator up: ",
 ]
 
 [image.host_maximum_safety]
@@ -31,6 +36,9 @@ expect = [
   "Fault manager up: ",
   "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
   "SELF_TEST -> STANDBY",
+  "Supervising the HPC: heartbeat timeout {param:si_hpc_supervisor.heartbeat_timeout_ms} ms",
+  "MRM handler up: ",
+  "Emergency stop operator up: ",
 ]
 
 # Host tests (launch/test/): the script prints PASS once it has seen every

@@ -53,6 +53,7 @@ MrmEmergencyStopOperator::MrmEmergencyStopOperator(rclcpp::NodeHandle handle)
   // Initialize
   status_.state = MrmBehaviorStatus::AVAILABLE;
   is_prev_control_cmd_subscribed_ = false;
+  RCLCPP_INFO(get_logger(), "Emergency stop operator up: %d Hz", params_.update_rate);
 }
 
 void MrmEmergencyStopOperator::onControlCommand(const Control & msg)
