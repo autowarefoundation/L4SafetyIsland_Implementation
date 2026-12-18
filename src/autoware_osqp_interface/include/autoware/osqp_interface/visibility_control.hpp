@@ -27,7 +27,7 @@
 #elif defined(__linux__)
 #define OSQP_INTERFACE_PUBLIC __attribute__((visibility("default")))
 #define OSQP_INTERFACE_LOCAL __attribute__((visibility("hidden")))
-#elif defined(__APPLE__)
+#elif defined(__APPLE__) || defined(__ARM_EABI__)
 #define OSQP_INTERFACE_PUBLIC __attribute__((visibility("default")))
 #define OSQP_INTERFACE_LOCAL __attribute__((visibility("hidden")))
 #else

@@ -85,3 +85,15 @@ int main(int argc, char * argv[]) {
   return 0;
 }
 ```
+
+## On the safety island
+
+This is `autoware_utils_geometry` 1.11.0 (Autoware 2.1.0), a dependency of the
+trajectory follower (`I9`-`I12`); see
+[autoware_trajectory_follower_node](../autoware_trajectory_follower_node/README.md#on-the-safety-island).
+
+### Changes from upstream
+
+| Change                                                            | Why                                                                                         |
+| :---------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| `package.xml`: `<depend>boost</depend>` for `libboost-system-dev` | RTOS: the Boost headers come from the workspace's `third_party/boost`, not a system package |

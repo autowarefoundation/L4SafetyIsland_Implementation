@@ -154,3 +154,71 @@ Debug information are published by the lateral and longitudinal controller using
 A configuration file for [PlotJuggler](https://github.com/facontidavide/PlotJuggler) is provided in the `config` folder which, when loaded, allow to automatically subscribe and visualize information useful for debugging.
 
 In addition, the predicted MPC trajectory is published on topic `output/lateral/predicted_trajectory` and can be visualized in Rviz.
+
+## On the safety island
+
+This is Autoware's trajectory follower from autoware_universe 0.53.2
+(Autoware 2.1.0): nodes `I9` (`autoware_trajectory_follower_node`), `I10`
+(`autoware_mpc_lateral_controller`), `I11`
+(`autoware_pid_longitudinal_controller`) and `I12`
+(`autoware_trajectory_follower_base`) of the safety island, partition P3, the
+QM nominal tier of the two-tier controller (design V1.0 sections 4.1, 4.2 and
+9.1). Its command is `I1`'s main source (E1). The bringup's
+`launch/nodes/trajectory_follower.launch.xml` launches it with MPC lateral and
+PID longitudinal control, and `launch/nodes/trajectory_follower.contract.yaml`
+states its endpoints and rates.
+
+The Autoware libraries it links come unchanged from the same release unless
+their README lists a change: `autoware_interpolation`, `autoware_motion_utils`,
+`autoware_osqp_interface` and `autoware_vehicle_info_utils` from
+autoware_core 1.10.0, and `autoware_utils` with its `_debug`, `_geometry`,
+`_logging`, `_math`, `_rclcpp`, `_system` and `_visualization` packages from
+autoware_utils 1.11.0. Eigen, OSQP, fmt, tl::expected and the Boost headers
+are vendored in `third_party/`.
+
+| Name                                       | Type                                              | Edge | Description                               |
+| :----------------------------------------- | :------------------------------------------------ | :--- | :---------------------------------------- |
+| `/si/verified/trajectory`                  | `autoware_planning_msgs::msg::Trajectory`         | B1   | The HPC's trajectory, through `N1`        |
+| `/si/verified/operation_mode_state`        | `autoware_adapi_v1_msgs::msg::OperationModeState` | B2   | The HPC's operation mode, through `N1`    |
+| `/si/ego/kinematic_state`                  | `nav_msgs::msg::Odometry`                         | E    | The island's ego state, from `N4`         |
+| `/si/ego/acceleration`                     | `geometry_msgs::msg::AccelWithCovarianceStamped`  | E    | The island's acceleration, from `N4`      |
+| `/vehicle/status/steering_status`          | `autoware_vehicle_msgs::msg::SteeringReport`      | V    | From `I16`                                |
+| `/control/trajectory_follower/control_cmd` | `autoware_control_msgs::msg::Control`             | E1   | The nominal command to `I1`, every 0.03 s |
+
+Every controller input is a polling subscription with `KEEP_LAST` depth 1, as
+Autoware's `InterProcessPollingSubscriber` creates it (design V1.0 section
+9.3).
+
+### Does not build yet: nano-ros gaps
+
+The port stops at gaps in nano-ros's rclcpp-compatible API and build surface.
+They are reported to nano-ros and not worked around here; the images
+`host_test_trajectory_follower` and `qemu_r52_test_trajectory_follower` fail
+until they are fixed (nano-ros tracking issue NEWSLabNTU/nano-ros#7068). TODO: drop each row
+when the pinned nano-ros fixes it.
+
+| Gap                                                                                                                                                                                                                                                                                                    | Where it stops the build                                                                                                | nano-ros                                               |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------- |
+| No `tf2`, `tf2_geometry_msgs`, `tf2_eigen` (nor the `tf2_ros` and KDL headers `tf2_geometry_msgs.hpp` includes) (`tf2_eigen` waits for an Eigen in nano-ros, NEWSLabNTU/nano-ros#7074)                                                                                                                 | `autoware_utils_geometry`, `autoware_interpolation`, `autoware_motion_utils`, MPC, PID                                  | NEWSLabNTU/nano-ros#7067, NEWSLabNTU/nano-ros#7070     |
+| `autoware_utils_rclcpp`'s polling subscriber and `SyncParametersClient`; fixed on nano-ros main (PR NEWSLabNTU/nano-ros#6980), not in nightly-2026-12-18                                                                                                                                               | The node's five inputs; `autoware_vehicle_info_utils`                                                                   | NEWSLabNTU/nano-ros#6969 (PR NEWSLabNTU/nano-ros#6980) |
+| `target_link_libraries(<t> <libs>)` (plain signature) after `ament_auto_add_library`, which uses the keyword signature                                                                                                                                                                                 | `autoware_osqp_interface`, `autoware_utils_debug` (configure)                                                           | NEWSLabNTU/nano-ros#7084                               |
+| No `autoware_ament_auto_package()` in `autoware_cmake`                                                                                                                                                                                                                                                 | `autoware_osqp_interface`, `autoware_interpolation`, `autoware_motion_utils`, `autoware_vehicle_info_utils` (configure) | NEWSLabNTU/nano-ros#7084                               |
+| `ament_auto_add_library(<t> SHARED DIRECTORY src)` takes `DIRECTORY` for a source file                                                                                                                                                                                                                 | `autoware_motion_utils`, `autoware_pid_longitudinal_controller` (configure)                                             | NEWSLabNTU/nano-ros#7084                               |
+| The source-metadata sync does not see a component registered with `autoware_agnocast_wrapper_register_node`, and does not expand `${VAR}` in `EXECUTABLE`                                                                                                                                              | The image's entity inventory (configure)                                                                                | NEWSLabNTU/nano-ros#7084                               |
+| Message C++ API: no `emplace_back`, `reserve`, `value_type` on sequences; fixed-size arrays are C arrays, not `std::array`; no `rosidl` builders (`geometry_msgs::build<>()`); no `msg/detail/*__struct.hpp` headers; no conversion between `builtin_interfaces::msg::Duration` and `rclcpp::Duration` | Every package that reads trajectories or markers                                                                        | NEWSLabNTU/nano-ros#7081                               |
+| `visualization_msgs::msg::Marker::type` is generated as `type_`                                                                                                                                                                                                                                        | `autoware_utils_visualization`                                                                                          | NEWSLabNTU/nano-ros#7082                               |
+| No `OnSetParametersCallbackHandle` and `rcl_interfaces::msg::SetParametersResult` (the MPC's parameter callback)                                                                                                                                                                                       | `autoware_mpc_lateral_controller`                                                                                       | NEWSLabNTU/nano-ros#7083                               |
+| No `rcutils` headers (`rcutils/logging.h`, `rcutils/allocator.h`), used by the MPC's log writer and `LoggerLevelConfigure`                                                                                                                                                                             | `autoware_mpc_lateral_controller`, `autoware_utils_logging`                                                             | NEWSLabNTU/nano-ros#7080                               |
+| No `Publisher::get_gid()` (`PublishedTimePublisher`); `rclcpp::Owned<Publisher>` is not copyable (`TimeKeeper`)                                                                                                                                                                                        | The node; `autoware_utils_debug`                                                                                        | NEWSLabNTU/nano-ros#7083                               |
+| The Cortex-R52 toolchain forces `-std=c++17`, where newlib hides `M_PI`; CMake's default is `gnu++17`                                                                                                                                                                                                  | `autoware_mpc_lateral_controller` on `qemu_r52`                                                                         | NEWSLabNTU/nano-ros#7085                               |
+| No message bound table for `logging_demo` (`LoggerLevelConfigure`'s service)                                                                                                                                                                                                                           | Sizing (warning)                                                                                                        | NEWSLabNTU/nano-ros#7086                               |
+
+### Changes from upstream
+
+| Change                                                                                                                                           | Why                                                                                                             |
+| :----------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| `package.xml`: no `autoware_pure_pursuit`; `src/controller_node.cpp`: no pure pursuit lateral controller                                         | RTOS: a static configuration, MPC lateral only (`I10`); pure pursuit is not ported to the island                |
+| `include/.../visibility_control.hpp` (here, `autoware_trajectory_follower_base`, `autoware_osqp_interface`): `__ARM_EABI__` takes the GCC branch | RTOS: the Cortex-R52 build is neither Linux nor macOS and stopped at `#error "Unsupported Build Configuration"` |
+
+`I10`'s OSQP iteration cap and time budget, and the follower's place in the
+deployment images (partition P3), come once it builds.
