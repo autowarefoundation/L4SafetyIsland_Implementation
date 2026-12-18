@@ -6,11 +6,12 @@ never copies. nano-ros generates them from these sources;
 `nros.toml` lists each repository under `[workspace] package_paths`, which
 puts it on `NROS_INTERFACE_SEARCH_PATH` ahead of the ROS 2 install.
 
-| Submodule             | Packages the island uses                                                                        | Version       |
-| :-------------------- | :---------------------------------------------------------------------------------------------- | :------------ |
-| `autoware_msgs`       | `autoware_common_msgs`, `autoware_control_msgs`, `autoware_vehicle_msgs` and their dependencies | `1.13.0`      |
-| `autoware_adapi_msgs` | `autoware_adapi_v1_msgs`                                                                        | `1.9.2`       |
-| `tier4_autoware_msgs` | `tier4_system_msgs`                                                                             | `1.0.0-alpha` |
+| Submodule                | Packages the island uses                                                                        | Version       |
+| :----------------------- | :---------------------------------------------------------------------------------------------- | :------------ |
+| `autoware_msgs`          | `autoware_common_msgs`, `autoware_control_msgs`, `autoware_vehicle_msgs` and their dependencies | `1.13.0`      |
+| `autoware_adapi_msgs`    | `autoware_adapi_v1_msgs`                                                                        | `1.9.2`       |
+| `autoware_internal_msgs` | `autoware_internal_debug_msgs`, `autoware_internal_msgs`, `autoware_internal_planning_msgs`     | `1.16.0`      |
+| `tier4_autoware_msgs`    | `tier4_system_msgs`                                                                             | `1.0.0-alpha` |
 
 Each version is the one Autoware 2.1.0 pins in `repositories/autoware.repos`,
 the release the island runs against on the HPC.

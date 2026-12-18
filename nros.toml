@@ -6,5 +6,6 @@
 package_paths = [
   "external/autoware_msgs",
   "external/autoware_adapi_msgs",
+  "external/autoware_internal_msgs",
   "external/tier4_autoware_msgs",
 ]

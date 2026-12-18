@@ -10,3 +10,6 @@
 [submodule "external/tier4_autoware_msgs"]
 	path = external/tier4_autoware_msgs
 	url = https://github.com/tier4/tier4_autoware_msgs.git
+[submodule "external/autoware_internal_msgs"]
+	path = external/autoware_internal_msgs
+	url = https://github.com/autowarefoundation/autoware_internal_msgs.git
