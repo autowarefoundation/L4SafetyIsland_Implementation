@@ -9,6 +9,9 @@
   <include file="$(dirname)/nodes/si_state_machine.launch.xml">
     <arg name="branch" value="$(var branch)"/>
   </include>
+  <include file="$(dirname)/nodes/si_synthetic_load.launch.xml">
+    <arg name="branch" value="$(var branch)"/>
+  </include>
 
   <node pkg="autoware_si_placeholder_rust" exec="si_placeholder_rust" name="si_placeholder_rust">
     <param from="$(dirname)/../config/$(var branch)/si_placeholder_rust.param.yaml"/>

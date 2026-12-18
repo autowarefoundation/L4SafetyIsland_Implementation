@@ -1,0 +1,14 @@
+# The synthetic load of each partition with no node yet. A partition's line
+# goes when its first node arrives. PROVISIONAL busy times: a placeholder
+# share of each period until the nodes are measured on the board (#23).
+#
+# P2 safety sensing of the Least-Cost profile (ARCHITECTURE.md section 1,
+# docs/WP0-WP3-SafetyFloor.md section 2.2): camera, N13 present (3D LiDAR on
+# the S32Z2 lab build), N6 absent (no radar).
+/**:
+  ros__parameters:
+    p1_busy_us: 1000
+    p2_busy_us: 5000
+    p3_busy_us: 2500
+    p3s_busy_us: 5000
+    p4_busy_us: 10000

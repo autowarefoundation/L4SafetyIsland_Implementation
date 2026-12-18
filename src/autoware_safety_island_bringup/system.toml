@@ -30,11 +30,22 @@ name = "si_placeholder_cpp"
 pkg = "autoware_si_fault_manager"
 class = "autoware_si_fault_manager::FaultManagerNode"
 name = "si_fault_manager"
+group_tasks = { main = "p0" }
 
 [[component]]
 pkg = "autoware_si_state_machine"
 class = "autoware_si_state_machine::StateMachineNode"
 name = "si_state_machine"
+group_tasks = { main = "p0" }
+
+# The synthetic load of each partition that has no node yet, one callback
+# group per load (launch/nodes/si_synthetic_load.launch.xml). A test may add a
+# P0 load, the I10 overrun stand-in in P3 and the priority-order check in P0.
+[[component]]
+pkg = "autoware_si_synthetic_load"
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_synthetic_load"
+group_tasks = { p0 = "p0", p1 = "p1", p2 = "p2", p3 = "p3", p3s = "p3s", p4 = "p4", i10 = "p3", check = "p0" }
 
 [[component]]
 pkg = "autoware_mrm_handler"
@@ -105,6 +116,55 @@ name = "si_time_quality_monitor"
 pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::TimeQualityScript"
 name = "time_quality_script"
+
+# The partitions of design V1.0 section 9.1, one sched task each, in its
+# priority band; a node's callback group is bound to its partition on its
+# [[component]] row. The order is the degradation order of section 9.1: P3
+# (the QM nominal controller) below P2 (sensing), P4 shed first. Periods are
+# the nodes' timers, stated in their contracts.
+#
+# FreeRTOS (configMAX_PRIORITIES 8) leaves the application pool 1-3 below the
+# transport band at 4, three priorities for six partitions. P0-P2 run above
+# the transport, P3, P3s and P4 in the pool below it. Linux has room for all
+# six below its transport band (90-99).
+[tasks.p0]
+above = "transport"
+[tasks.p0.freertos]
+priority = 7
+[tasks.p0.posix]
+priority = 80
+
+[tasks.p1]
+above = "transport"
+[tasks.p1.freertos]
+priority = 6
+[tasks.p1.posix]
+priority = 70
+
+[tasks.p2]
+above = "transport"
+[tasks.p2.freertos]
+priority = 5
+[tasks.p2.posix]
+priority = 60
+
+[tasks.p3]
+[tasks.p3.freertos]
+priority = 3
+[tasks.p3.posix]
+priority = 50
+
+[tasks.p3s]
+[tasks.p3s.freertos]
+priority = 2
+[tasks.p3s.posix]
+priority = 40
+
+[tasks.p4]
+[tasks.p4.freertos]
+priority = 1
+[tasks.p4.posix]
+priority = 30
 
 # The branch profiles: one resolved model per branch of the launch file.
 [[model]]
