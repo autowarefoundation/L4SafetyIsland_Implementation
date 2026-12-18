@@ -31,6 +31,16 @@ public:
   QPSolverOSQP() = default;
 
   /**
+   * @brief constructor with the solve bounds: OSQP stops at max_iter iterations or after
+   * time_limit seconds (0: no limit), and the solve then fails
+   */
+  QPSolverOSQP(const int max_iter, const double time_limit)
+  {
+    osqpsolver_.updateMaxIter(max_iter);
+    osqpsolver_.updateTimeLimit(time_limit);
+  }
+
+  /**
    * @brief destructor
    */
   virtual ~QPSolverOSQP() = default;

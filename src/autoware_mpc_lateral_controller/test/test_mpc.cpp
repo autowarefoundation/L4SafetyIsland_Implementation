@@ -266,6 +266,38 @@ TEST_F(MPCTest, OsqpCalculate)
   EXPECT_EQ(mpc_result.ctrl_cmd_horizon.controls.front().steering_tire_rotation_rate, 0.0f);
 }
 
+// I10's solve bounds (the island, issue #2): a solve that reaches the iteration cap or spends
+// the time budget fails, and the MPC reports no solution.
+TEST_F(MPCTest, OsqpIterationCapFailsTheSolve)
+{
+  auto mpc = std::make_unique<MPC>();
+  initializeMPC(*mpc);
+  const auto current_kinematics = makeOdometry(dummy_straight_trajectory.points.front().pose, 0.0);
+  mpc->setReferenceTrajectory(dummy_straight_trajectory, trajectory_param, current_kinematics);
+  mpc->setVehicleModel(std::make_shared<KinematicsBicycleModel>(wheelbase, steer_limit, steer_tau));
+  const auto qpsolver_ptr = std::make_shared<QPSolverOSQP>(1, 0.0);
+  mpc->setQPSolver(qpsolver_ptr);
+
+  const auto odom = makeOdometry(pose_zero, default_velocity);
+  const auto mpc_result = mpc->calculateMPC(neutral_steer, odom, odom.header.stamp);
+  EXPECT_FALSE(mpc_result.result);
+  EXPECT_EQ(qpsolver_ptr->getTakenIter(), 1);
+}
+
+TEST_F(MPCTest, OsqpTimeBudgetFailsTheSolve)
+{
+  auto mpc = std::make_unique<MPC>();
+  initializeMPC(*mpc);
+  const auto current_kinematics = makeOdometry(dummy_straight_trajectory.points.front().pose, 0.0);
+  mpc->setReferenceTrajectory(dummy_straight_trajectory, trajectory_param, current_kinematics);
+  mpc->setVehicleModel(std::make_shared<KinematicsBicycleModel>(wheelbase, steer_limit, steer_tau));
+  mpc->setQPSolver(std::make_shared<QPSolverOSQP>(4000, 1e-9));
+
+  const auto odom = makeOdometry(pose_zero, default_velocity);
+  const auto mpc_result = mpc->calculateMPC(neutral_steer, odom, odom.header.stamp);
+  EXPECT_FALSE(mpc_result.result);
+}
+
 TEST_F(MPCTest, OsqpCalculateRightTurn)
 {
   auto mpc = std::make_unique<MPC>();

@@ -109,6 +109,8 @@ MpcLateralControllerConfig MpcLateralControllerNode::createConfig(rclcpp::Node &
   }
 
   config.qp_solver_type = node.declare_parameter<std::string>("qp_solver_type");
+  config.osqp_max_iter = dp_int("osqp_max_iter");
+  config.osqp_time_limit = dp_double("osqp_time_limit");
 
   config.input_delay = dp_double("input_delay");
 

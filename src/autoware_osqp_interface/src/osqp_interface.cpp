@@ -175,6 +175,14 @@ void OSQPInterface::updateMaxIter(const int max_iter)
   }
 }
 
+void OSQPInterface::updateTimeLimit(const double time_limit)
+{
+  m_settings->time_limit = time_limit;  // for default setting
+  if (m_work_initialized) {
+    osqp_update_time_limit(m_work.get(), time_limit);  // for current work
+  }
+}
+
 void OSQPInterface::updateVerbose(const bool is_verbose)
 {
   m_settings->verbose = is_verbose;  // for default setting
