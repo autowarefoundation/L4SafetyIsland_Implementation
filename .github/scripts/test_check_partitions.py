@@ -85,6 +85,34 @@ class CheckTest(unittest.TestCase):
         self.assertTrue(any("outside the board's range" in f for f in failures))
 
 
+class ExecutorShapeTest(unittest.TestCase):
+    def test_a_recorded_sched_tasks_shape_passes(self):
+        plan = dict(FREERTOS, executor_shape="sched_tasks")
+        _, failures = check_partitions.executor_shape(plan, [])
+        self.assertEqual(failures, [])
+
+    def test_a_recorded_sched_contexts_shape_fails(self):
+        plan = dict(FREERTOS, executor_shape="sched_contexts")
+        _, failures = check_partitions.executor_shape(plan, ["FreertosBoard::run_sched_tasks("])
+        self.assertEqual(len(failures), 1)
+
+    def test_without_the_key_the_entry_decides(self):
+        ok = "return ::rclcpp::board::FreertosBoard::run_sched_tasks(NROS_ENTRY_LOCATOR);"
+        one = "return ::rclcpp::board::FreertosBoard::run_components(NROS_ENTRY_LOCATOR);"
+        levels = "return ::rclcpp::board::FreertosBoard::run_levels(name, ns, tasks, 6u);"
+        comment = "// `Board::run_components` owns init/spin/shutdown."
+        self.assertEqual(check_partitions.executor_shape(FREERTOS, [ok])[1], [])
+        self.assertEqual(
+            check_partitions.executor_shape(FREERTOS, [comment + "\n" + levels])[1], []
+        )
+        self.assertIn("run_components", check_partitions.executor_shape(FREERTOS, [one])[1][0])
+        self.assertIn("no generated entry", check_partitions.executor_shape(FREERTOS, [])[1][0])
+
+    def test_one_sched_task_needs_no_tasks(self):
+        plan = dict(FREERTOS, sched_tasks=FREERTOS["sched_tasks"][:1])
+        self.assertEqual(check_partitions.executor_shape(plan, []), ([], []))
+
+
 class ImageTableTest(unittest.TestCase):
     SYSTEM = """
 [image.host]

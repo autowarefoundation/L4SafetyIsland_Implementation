@@ -16,7 +16,11 @@ The check, per image:
 - no other sched task of the image shares a P0, P1 or P2 priority;
 - P3, P3s and P4 stay below the transport band, so an overload there never
   starves the middleware;
-- an image of the system launch file has all three P0-P2 bands.
+- an image of the system launch file has all three P0-P2 bands;
+- the sched tasks run as RTOS tasks of their own, so a partition preempts a
+  less urgent one: the plan's `executor_shape` is "sched_tasks" where nano-ros
+  records it, otherwise the generated entry calls `run_levels` or `run_sched_tasks`,
+  not `run_components` (one executor, the partitions as priority contexts in it).
 
 Usage: check_partitions.py IMAGE [--system SYSTEM_TOML] [--build-dir DIR]
 """
@@ -96,6 +100,46 @@ def check(plan: dict, require_bands: bool) -> tuple[list[str], list[str]]:
     return lines, failures
 
 
+RUN_CALL = re.compile(r"[A-Za-z_:]*run_(?:sched_tasks|levels|components)\w*\(")
+SPAWNS = ("run_sched_tasks", "run_levels")
+
+
+def executor_shape(plan: dict, entries: list[str]) -> tuple[list[str], list[str]]:
+    """Return (report lines, failures) for how the image runs its sched tasks.
+
+    `entries` are the texts of the image's generated entry files, read only
+    when the plan does not record `executor_shape`.
+    """
+    spawned = [t["name"] for t in plan.get("sched_tasks", []) if t.get("members")]
+    if len(spawned) < 2:
+        return [], []
+    shape = plan.get("executor_shape")
+    if shape is not None:
+        lines = [f"executor shape: {shape}"]
+        if shape != "sched_tasks":
+            return lines, [
+                f"executor shape {shape!r}: the partitions do not run as tasks of their own"
+            ]
+        return lines, []
+    calls = sorted({call for text in entries for call in RUN_CALL.findall(text)})
+    lines = [f"entry calls: {', '.join(calls) or 'none found'}"]
+    if any(spawn in call for call in calls for spawn in SPAWNS):
+        return lines, []
+    if calls:
+        return lines, [
+            "the entry runs one executor (run_components): the partitions do not run as tasks of their own"
+        ]
+    return lines, ["no generated entry found to tell how the sched tasks run"]
+
+
+def entry_texts(plan_file: Path) -> list[str]:
+    """Return the texts of the generated entry files beside a priority plan."""
+    return [
+        path.read_text(errors="replace")
+        for path in sorted(plan_file.parent.glob("*_nros_main_generated.*"))
+    ]
+
+
 def plan_path(build_dir: Path, bringup: str, image: str) -> Path:
     """Return the priority plan nano-ros wrote for the image's build."""
     found = sorted(
@@ -144,6 +188,9 @@ def main(argv: list[str]) -> int:
     lines, failures = check(
         plan, require_bands=not any(line.startswith("launch") for line in table)
     )
+    shape_lines, shape_failures = executor_shape(plan, entry_texts(path))
+    lines += shape_lines
+    failures += shape_failures
     print(f"{args.image} on {plan['sched_task_key']} ({path})")
     for line in lines:
         print(f"  {line}")
