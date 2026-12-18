@@ -163,7 +163,7 @@ void MrmHandler::callMrmOnArrival()
   if (!isDataReady()) {
     return;
   }
-  const bool is_emergency = isEmergency();
+  const bool is_emergency = isEmergency() && !isMrmEnded();
   const bool became_emergency = is_emergency && !was_emergency_on_arrival_;
   was_emergency_on_arrival_ = is_emergency;
   if (became_emergency) {
@@ -171,9 +171,9 @@ void MrmHandler::callMrmOnArrival()
   }
 }
 
-// Island: the MRM request of N3 (D16) is its mode. EMERGENCY_STOP (B4) and its
-// successor SAFE_STOP force the emergency stop; MRM_EXECUTE and MRM_COMPLETE
-// leave the behaviour to the availability, as Autoware selects it.
+// Island: the MRM request of N3 (D16) is its mode. EMERGENCY_STOP (B4) forces
+// the emergency stop; MRM_EXECUTE and MRM_COMPLETE leave the behaviour to the
+// availability, as Autoware selects it. SAFE_STOP requests no MRM: it ends one.
 bool MrmHandler::isMrmRequested() const
 {
   using autoware_safety_island_msgs::msg::IslandMode;
@@ -182,7 +182,6 @@ bool MrmHandler::isMrmRequested() const
     case IslandMode::MODE_MRM_EXECUTE:
     case IslandMode::MODE_MRM_COMPLETE:
     case IslandMode::MODE_EMERGENCY_STOP:
-    case IslandMode::MODE_SAFE_STOP:
       return true;
     default:
       return false;
@@ -193,8 +192,16 @@ bool MrmHandler::isEmergencyStopRequested() const
 {
   using autoware_safety_island_msgs::msg::IslandMode;
   if (!island_mode_) return false;
-  return island_mode_->mode == IslandMode::MODE_EMERGENCY_STOP ||
-         island_mode_->mode == IslandMode::MODE_SAFE_STOP;
+  return island_mode_->mode == IslandMode::MODE_EMERGENCY_STOP;
+}
+
+// Island: in SAFE_STOP the vehicle is at standstill and I5 secures it (design
+// V1.0 sections 3.1 and 6.3): the MRM has succeeded.
+bool MrmHandler::isMrmEnded() const
+{
+  using autoware_safety_island_msgs::msg::IslandMode;
+  if (!island_mode_) return false;
+  return island_mode_->mode == IslandMode::MODE_SAFE_STOP;
 }
 
 void MrmHandler::publishTurnIndicatorCmd()
@@ -519,6 +526,22 @@ void MrmHandler::updateMrmState()
   using autoware_adapi_v1_msgs::msg::MrmState;
   using autoware_vehicle_msgs::msg::ControlModeReport;
 
+  // Island: SAFE_STOP ends the MRM. The operator keeps its last order; I3
+  // selects the stop mode's I5 over it. A request after SAFE_STOP is a new MRM.
+  if (isMrmEnded()) {
+    was_mrm_ended_ = true;
+    if (mrm_state_.state != MrmState::MRM_SUCCEEDED) transitionTo(MrmState::MRM_SUCCEEDED);
+    return;
+  }
+  if (was_mrm_ended_) {
+    was_mrm_ended_ = false;
+    if (isEmergency()) {
+      transitionTo(MrmState::MRM_OPERATING);
+      mrm_state_.behavior = MrmState::NONE;
+      return;
+    }
+  }
+
   // Check emergency
   const bool is_emergency = isEmergency();
 
@@ -662,7 +685,7 @@ bool MrmHandler::isStopped()
 bool MrmHandler::isEmergency()
 {
   return !isAvailableCurrentOperationMode() || is_emergency_holding_ ||
-         is_operation_mode_availability_timeout || isMrmRequested();
+         is_operation_mode_availability_timeout || isMrmRequested() || isMrmEnded();
 }
 
 bool MrmHandler::isControlModeAutonomous()

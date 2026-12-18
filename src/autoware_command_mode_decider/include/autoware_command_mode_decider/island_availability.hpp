@@ -44,9 +44,13 @@ constexpr std::uint8_t kPullOver = 1U << 6U;
 // (SEVERITY_NONE .. SEVERITY_BLACKOUT).
 constexpr std::size_t kIslandModes = 11;
 constexpr std::size_t kSeverities = 4;
+// IslandMode.MODE_SAFE_STOP.
+constexpr std::size_t kSafeStop = 10;
 
 // The emergency stop is admitted in every row: B4 has no precondition
-// (design V1.0 section 3.2). The fallback modes (pull over, comfortable stop)
+// (design V1.0 section 3.2). In SAFE_STOP the vehicle is at standstill and I5
+// secures it, in every severity: B4 ends there (design V1.0 sections 3.1 and
+// 3.2). The fallback modes (pull over, comfortable stop)
 // and the external ones (local, remote) have no island source yet and are
 // admitted nowhere.
 constexpr std::uint8_t kParked = kStop | kEmergencyStop;
@@ -65,7 +69,7 @@ constexpr std::array<std::array<std::uint8_t, kSeverities>, kIslandModes> kTable
   {kFloor, kFloor, kFloor, kFloor},      // MRM_EXECUTE (B3)
   {kFloor, kFloor, kFloor, kFloor},      // MRM_COMPLETE
   {kFloor, kFloor, kFloor, kFloor},      // EMERGENCY_STOP (B4)
-  {kFloor, kFloor, kFloor, kFloor},      // SAFE_STOP
+  {kParked, kParked, kParked, kParked},  // SAFE_STOP
 }};
 
 constexpr std::uint8_t bit(std::uint16_t mode)
@@ -111,8 +115,13 @@ constexpr bool every_row_admits_emergency_stop()
 
 constexpr bool blackout_admits_emergency_stop_only()
 {
-  for (const auto & row : kTable) {
-    if (row[kSeverities - 1] != kEmergencyStop) return false;
+  for (std::size_t m = 0; m < kIslandModes; ++m) {
+    const std::uint8_t cell = kTable[m][kSeverities - 1];
+    if (m == kSafeStop) {
+      if ((cell & static_cast<std::uint8_t>(~kParked)) != 0U) return false;
+    } else if (cell != kEmergencyStop) {
+      return false;
+    }
   }
   return true;
 }
@@ -129,7 +138,8 @@ constexpr bool severity_only_narrows()
 }
 
 static_assert(every_row_admits_emergency_stop(), "B4 has no precondition");
-static_assert(blackout_admits_emergency_stop_only(), "a blackout leaves B4 only");
+static_assert(
+  blackout_admits_emergency_stop_only(), "a blackout leaves B4 only, and I5 securing in SAFE_STOP");
 static_assert(severity_only_narrows(), "a worse verdict never widens the admitted modes");
 
 }  // namespace autoware::command_mode_decider::island
