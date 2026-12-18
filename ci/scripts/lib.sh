@@ -11,6 +11,8 @@
 #   L4SI_PILOT_TIMEOUT seconds a run waits for its pilots' readiness (default 300;
 #                      observed 26 to 31 s)
 #   L4SI_WITH_ISLAND   1: start the safety island (host build) before the stack
+#   L4SI_ISLAND_TRACE  the trace the island's trace backend writes, collected as
+#                      island-trace (default: $L4SI_STATE/island-trace)
 #   L4SI_ZENOH_ROUTER  the zenoh router the ego connects to (default: tcp/localhost:7447)
 #   L4SI_ZENOH_START   1 (default): start rmw_zenohd here; 0: the router is elsewhere
 #   L4SI_LOGS          scensim's log root, as in its host settings (default: /var/lib/l4si/logs)

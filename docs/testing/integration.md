@@ -80,7 +80,7 @@ where each is pinned.
 | `stack-up.sh`                    | waits for CARLA, stages `ci/testbench` into the work directory, fetches its assets, starts the zenoh router, the island (if asked) and the stack, each in a process group of its own |
 | `sim-ready.sh`                   | the simulator's readiness before the first scenario: the stack ready, the town loaded and read back (below)                                                                          |
 | `run-scenarios.sh [suite]`       | `scensim run <suite> --wait --ready-timeout`: waits for the stack, runs the suite; each run waits for its pilots                                                                     |
-| `collect-artifacts.sh`           | summary, merged JUnit, run directories, stack, router and island logs, versions into `$L4SI_WORK/artifacts`                                                                          |
+| `collect-artifacts.sh`           | summary, merged JUnit, run directories, stack, router and island logs, the island's trace, versions into `$L4SI_WORK/artifacts`                                                      |
 | `stack-down.sh`                  | stops the stack's process group, the island and the router; CARLA stays                                                                                                              |
 | `island-up.sh`, `island-down.sh` | the island hook (`L4SI_ISLAND_TARGET=host`, `qemu`, `external`; `hil` reserved)                                                                                                      |
 | `emulator.sh [image]`            | the emulator lane, apart from the stack: `nros setup`, `nros build` and `nros run --expect` of an emulated image (below)                                                             |
@@ -88,7 +88,8 @@ where each is pinned.
 Settings are environment variables (`ci/scripts/lib.sh` lists them): `L4SI_WORK`,
 `CARLA_HOST`, `CARLA_PORT`, `L4SI_READY_TIMEOUT`, `L4SI_PILOT_TIMEOUT`, `L4SI_MAP`,
 `L4SI_WITH_ISLAND`, `L4SI_ISLAND_TARGET`, `L4SI_ISLAND_IMAGE`, `L4SI_ISLAND_BUILD`,
-`L4SI_ISLAND_CMD`, `L4SI_ISLAND_CHECK`, `L4SI_ZENOH_ROUTER`, `L4SI_ZENOH_START`.
+`L4SI_ISLAND_CMD`, `L4SI_ISLAND_CHECK`, `L4SI_ISLAND_TRACE`, `L4SI_ZENOH_ROUTER`,
+`L4SI_ZENOH_START`.
 
 ### Readiness
 
@@ -128,6 +129,30 @@ limit; a step at 75 % of its limit or more is marked `NEAR LIMIT`.
 | `stack.log`, `zenohd.log`, `island*.log`, `runs.log` | the processes the scripts started                                                                                                                                                               |
 | `readiness.txt`, `readiness.log`                     | each readiness step's time against its limit (above)                                                                                                                                            |
 | `versions.txt`, `scensim.lock`                       | what ran, and the map dataset's pinned commit                                                                                                                                                   |
+| `island-trace/`, `island-trace.txt`                  | the island's trace (below) and whether it was collected or skipped                                                                                                                              |
+
+### Island trace
+
+The instruments of the island reaction budget (design V1.0 section 9.2, at most 70 ms).
+With the `trace.callbacks` knob, nano-ros's executor emits a start (marker 18) and an end
+(19) event around every callback dispatch: the release and the completion of each job,
+keyed by callback handle, with registration events (16, 17, 20) naming the handles. The
+nodes that publish an actuator command emit an application marker right after the
+publish (`rclcpp::trace_marker`):
+
+| Marker | Event                  | Argument                                                          |
+| ------ | ---------------------- | ----------------------------------------------------------------- |
+| 1      | control command egress | the source node: 5 (`I5`, stop command), 6 (`I6`, emergency stop) |
+| 2      | gear command egress    | the source node: 5 (`I5`)                                         |
+
+The board's trace backend timestamps the events and writes the trace; the run collects
+it from `L4SI_ISLAND_TRACE` (default `$L4SI_STATE/island-trace`) into `island-trace/`.
+The timestamps are recorded, not judged: a trace from QEMU or a Linux host says nothing
+about timing on the board. nano-ros has no trace backend on the island's boards yet
+(nano-ros #7073: the ring sink, `nros run` capture, the decoder), and the pinned release
+refuses `trace.callbacks` on any image but a Zephyr one, so the island images do not set
+it yet. Until both land, the markers emit nothing and `island-trace.txt` says the step
+was skipped.
 
 ## The emulator lane
 
@@ -298,6 +323,7 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
 - **GPU access.** The compose file uses the NVIDIA container runtime
   (`runtime: nvidia`); on a host whose Docker takes `--gpus` instead, use a device
   reservation (see the comment in `ci/runner/compose.yaml`).
+- No island trace yet: the island's boards have no trace backend (nano-ros #7073).
 - No MRM scenario, fault injector or vehicle command gate yet, and the island's checks
   are a shell hook (`L4SI_ISLAND_CHECK`), not scensim judges: rollout step R2.
 - The board (`l4si-hil`) is reserved, not wired.
