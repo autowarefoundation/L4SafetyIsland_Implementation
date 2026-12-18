@@ -39,8 +39,9 @@ name = "si_state_machine"
 group_tasks = { main = "p0" }
 
 # The synthetic load of each partition that has no node yet, one callback
-# group per load (launch/nodes/si_synthetic_load.launch.xml). A test may add a
-# P0 load, the I10 overrun stand-in in P3 and the priority-order check in P0.
+# group per load (launch/nodes/si_synthetic_load.launch.xml). The priority-order
+# test (launch/test/partitions.launch.xml) adds a P0 load, the I10 overrun
+# stand-in in P3 and its check in P0.
 [[component]]
 pkg = "autoware_si_synthetic_load"
 class = "autoware_si_synthetic_load::SyntheticLoadNode"
@@ -205,6 +206,10 @@ out = "command_mode_switcher_model.yaml"
 launch = "test/time_quality.launch.xml"
 out = "time_quality_model.yaml"
 
+[[model]]
+launch = "test/partitions.launch.xml"
+out = "partitions_model.yaml"
+
 # Host, Linux process: software in the loop, both branches.
 [image.host]
 board = "linux"
@@ -249,10 +254,22 @@ launch = "test/command_mode_switcher.launch.xml"
 board = "linux"
 launch = "test/time_quality.launch.xml"
 
+# The census of host_freertos_test_partitions. Linux runs the levels in
+# parallel on several cores, so only a one-core kernel judges the order.
+[image.host_test_partitions]
+board = "linux"
+launch = "test/partitions.launch.xml"
+
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]
 board = "freertos-posix"
 args = { branch = "least_cost" }
+
+# The priority order of the partitions on the board's kernel, on one core: a
+# P3 hog and an I10 overrun never preempt P0-P2 (launch/test/partitions.launch.xml).
+[image.host_freertos_test_partitions]
+board = "freertos-posix"
+launch = "test/partitions.launch.xml"
 
 # NXP S32Z2 (Cortex-R52, FreeRTOS). Builds without the board; the NXP
 # GIC port, NETC driver and RTD configuration are WP1 inputs.
