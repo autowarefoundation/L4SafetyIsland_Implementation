@@ -133,6 +133,11 @@ class = "autoware::safety_island_test_harness::StopModeScript"
 name = "stop_mode_script"
 
 [[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::RouteStateScript"
+name = "route_state_script"
+
+[[component]]
 pkg = "autoware_command_mode_decider"
 class = "autoware::command_mode_decider::CommandModeDeciderBase"
 name = "command_mode_decider"
@@ -239,6 +244,10 @@ launch = "test/stop_mode.launch.xml"
 out = "stop_mode_model.yaml"
 
 [[model]]
+launch = "test/route_state.launch.xml"
+out = "route_state_model.yaml"
+
+[[model]]
 launch = "test/command_mode_decider.launch.xml"
 out = "command_mode_decider_model.yaml"
 
@@ -299,6 +308,10 @@ launch = "test/hpc_loss.launch.xml"
 [image.host_test_stop_mode]
 board = "linux"
 launch = "test/stop_mode.launch.xml"
+
+[image.host_test_route_state]
+board = "linux"
+launch = "test/route_state.launch.xml"
 
 [image.host_test_command_mode_decider]
 board = "linux"

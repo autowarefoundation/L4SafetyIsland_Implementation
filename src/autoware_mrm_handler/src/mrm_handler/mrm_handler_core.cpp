@@ -115,6 +115,9 @@ MrmHandler::MrmHandler(rclcpp::NodeHandle handle) : rclcpp::Node(handle, "mrm_ha
   const auto update_period_ns = rclcpp::Rate(param_.update_rate).period();
   timer_ = rclcpp::create_timer(
     this, get_clock(), update_period_ns, std::bind(&MrmHandler::onTimer, this));
+  RCLCPP_INFO(
+    get_logger(), "MRM handler up: %d Hz, availability timeout %.3f s", param_.update_rate,
+    param_.timeout_operation_mode_availability);
 }
 
 void MrmHandler::onOperationModeAvailability(

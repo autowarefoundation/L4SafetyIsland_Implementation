@@ -38,10 +38,9 @@ topics:
     type: autoware_vehicle_msgs/msg/VelocityReport
     sub: [stop_mode_operator/velocity]
   /planning/route_state:
-    # The HPC's route state (Autoware's auto-park condition). PROVISIONAL:
-    # the island has no route-state source yet; see the package README.
+    # N3's route state, Autoware's auto-park condition: UNSET in SAFE_STOP
+    # (issue #142).
     type: autoware_planning_msgs/msg/RouteState
-    external: pub
     sub: [stop_mode_operator/route_state]
   /system/stop_mode/control_cmd:
     type: autoware_control_msgs/msg/Control

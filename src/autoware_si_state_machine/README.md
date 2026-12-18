@@ -5,8 +5,9 @@
 Island node `N3` `si_state_machine` (design V1.0 sections 3.2, 5.3 and 6.1,
 [WP0-WP3-SafetyFloor.md](../../docs/WP0-WP3-SafetyFloor.md) section 4): the
 island safety state machine and the single owner of island mode. It reads
-`N8`'s fault verdict (D13) and publishes `IslandMode` to `I2` (D15) and `I7`
-(D16, the MRM request) and `IslandState` (badge H).
+`N8`'s fault verdict (D13) and the vehicle status, and publishes `IslandMode`
+to `I2` (D15) and `I7` (D16, the MRM request), `IslandState` (badge H) and
+the route state to `I5`.
 
 ## Inner-workings / Algorithms
 
@@ -49,19 +50,30 @@ guard holding, is taken; at most one transition per step.
 - **Engagement.** `STANDBY -> ADS_ACTIVE` needs the HPC engaged and no fault
   raised.
 
+### Route state
+
+`I5` keeps Autoware's auto-park condition: gear P after 1 s at standstill,
+only while the route state is `UNSET` or `ARRIVED`. `N3` knows when the
+vehicle is to be secured, so it owns the island's route state: `UNSET` in
+`SAFE_STOP`, `UNKNOWN` in every other mode, on every step (the verdict and
+the 100 Hz tick), stamped as the step's `IslandMode`. A move out of
+`SAFE_STOP` (a new `BLACKOUT` verdict) sends `UNKNOWN` in the cycle of the
+transition. In the idle modes `I5` holds the vehicle on the brakes without
+parking (issue #140).
+
 ## Inputs / Outputs
 
 ### Input
 
-| Name                         | Type                                           | Description                                         |
-| :--------------------------- | :--------------------------------------------- | :-------------------------------------------------- |
-| `/si/internal/fault_verdict` | `autoware_safety_island_msgs/msg/FaultVerdict` | `N8`'s verdict (D13); steps the machine at once     |
-| `/si/verified/odd_status`    | `autoware_safety_island_msgs/msg/OddStatus`    | The HPC's declared domain, through `N1`: road class |
+| Name                              | Type                                           | Description                                             |
+| :-------------------------------- | :--------------------------------------------- | :------------------------------------------------------ |
+| `/si/internal/fault_verdict`      | `autoware_safety_island_msgs/msg/FaultVerdict` | `N8`'s verdict (D13); steps the machine at once         |
+| `/si/verified/odd_status`         | `autoware_safety_island_msgs/msg/OddStatus`    | The HPC's declared domain, through `N1`: road class     |
+| `/vehicle/status/velocity_status` | `autoware_vehicle_msgs/msg/VelocityReport`     | From `I16` (badge V): the standstill, `I5`'s stop check |
 
 The step function also takes the inputs of later milestones, which this
 package does not bind yet: `N16`'s corridor (C16, stubbed invalid), `N18`'s
-refuge (D9), `N2`'s recovery verdict (D2), `N19`'s ODD verdict (C24) and the
-vehicle's standstill.
+refuge (D9), `N2`'s recovery verdict (D2) and `N19`'s ODD verdict (C24).
 
 ### Output
 
@@ -69,6 +81,7 @@ vehicle's standstill.
 | :-------------------------- | :-------------------------------------------- | :------------------------------------------------------------------------------ |
 | `/si/internal/island_mode`  | `autoware_safety_island_msgs/msg/IslandMode`  | The mode, to `I2` (D15) and `I7` (D16), on every verdict and at 100 Hz          |
 | `/si/internal/island_state` | `autoware_safety_island_msgs/msg/IslandState` | Mode, fault code, authority, blackout, `T_hold` left, latched road class; 50 Hz |
+| `/planning/route_state`     | `autoware_planning_msgs/msg/RouteState`       | To `I5`: `UNSET` in `SAFE_STOP`, else `UNKNOWN`; with every `IslandMode`        |
 
 Rates and path budgets are in the node's contract,
 [si_state_machine.contract.yaml](../autoware_safety_island_bringup/launch/nodes/si_state_machine.contract.yaml).
@@ -88,9 +101,10 @@ the bringup's branch files set them (`config/<branch>/si_state_machine.param.yam
 - **In the images the mode stays `STANDBY`.** Engagement needs a valid
   `OddStatus`, which `N1` does not forward yet, and `N8` has no source that
   reports a fault, so a missing HPC changes nothing.
-- **Standstill is not bound.** It comes from the vehicle status (badge V) or
-  `N4`'s odometry; the package subscribes to neither yet, so `EMERGENCY_STOP`
-  and `MRM_EXECUTE` hold on the images. The harness tests script it.
+- **Standstill is `I5`'s stop check.** The last velocity report is below
+  1e-3 m/s and at most 1 s old. `I16` is not built yet, so `EMERGENCY_STOP`
+  and `MRM_EXECUTE` hold on the images; the host test
+  `host_test_route_state` scripts the vehicle status.
 - **Engagement is PROVISIONAL.** The HPC link carries no operation mode
   (design V1.0 section 8.1), so the package takes the HPC as engaged once it
   declares a domain with a valid geofence.
@@ -106,4 +120,5 @@ cargo test -p si-core island_mode                        # the transition table
 cargo test -p si-nodes state_machine                     # the step function
 cargo test -p si-nodes --test state_machine_properties   # random fault sequences
 cargo test -p si-platform-host --test state_machine      # D1 scenarios with N8
+nros run autoware_safety_island_bringup:host_test_route_state --expect "route_state_script: PASS"
 ```
