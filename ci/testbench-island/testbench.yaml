@@ -29,6 +29,9 @@ pilots:
       max_velocity: 8.33
       # as ci/testbench: how long a reset waits for localization
       agent_config: "{workspace:l4si-testbench}/config/agent.yaml"
+      # The profile's localization settings with a lighter NDT initial-pose search, built
+      # by stage.sh (docs/testing/integration.md, "The fault cases' NDT settings").
+      sim_loc_config_path: "{workspace:l4si-testbench}/config/localization"
       # Autoware's own copies of what the island owns stay off, so the two graphs publish
       # disjoint topics under Autoware's names (case/README.md, "Autoware nodes left off";
       # docs/PLAN-S32Z2.md section 1.2): mrm_handler (I7: /system/fail_safe/mrm_state,

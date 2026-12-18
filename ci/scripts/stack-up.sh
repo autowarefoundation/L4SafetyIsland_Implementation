@@ -33,6 +33,11 @@ rm -rf "$L4SI_TESTBENCH"
 mkdir -p "$L4SI_TESTBENCH"
 cp -a "$L4SI_TESTBENCH_SRC/." "$L4SI_TESTBENCH/"
 cd "$L4SI_TESTBENCH"
+# A testbench's own staging step, if it has one (ci/testbench-island: its NDT settings).
+if [ -x stage.sh ]; then
+    log "staging: $L4SI_TESTBENCH/stage.sh"
+    ./stage.sh || die 3 "the testbench's stage.sh failed"
+fi
 log "fetching assets"
 scensim assets fetch || die 3 "assets fetch failed"
 

@@ -88,13 +88,18 @@ executable (`exec:converter_node`).
 ## Localization at the reset
 
 Autoware's NDT align is the slowest step before the ego drives, and the reset that waits
-for it has a fixed bound (the agent relay's 120 s). It is CPU-bound: 230 to 400
-CPU-seconds, 40 s with six cores, over 120 s with two. Two changes keep it inside:
+for it has a fixed bound (the agent relay's 120 s). It is CPU-bound: with the scensim
+profile's settings, 150 to 460 CPU-seconds, 40 s with six cores, over 120 s with two.
+Three changes keep it inside:
 
+- a lighter initial-pose search, this testbench's deviation from the profile (fewer
+  particles, Autoware's default thread count): `stage.sh` builds
+  `config/localization`; the values and why are in docs/testing/integration.md, "The
+  fault cases' NDT settings";
 - Autoware's automatic GNSS initial pose (the pose initialization requester) is off in
   every run (`l4si_exclude`): its align ran during Autoware's start-up and took 79 to 103 s
   on the shared host, against the agent's 90 s `align_wait`, before the agent's own align.
-  Now the scenario's reset starts the only align (`config/agent.yaml`).
+  Now the scenario's reset starts the only align (`config/agent.yaml`);
 - `priority.py`, first in the attachment, sets every thread of the ego pilot's processes
   to nice `L4SI_HPC_NICE` (-10) before SSv2 resets the ego, so the align does not wait on
   whatever else the host runs. The stack containers allow it with `ulimits: nice: 30`
