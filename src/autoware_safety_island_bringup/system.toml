@@ -16,6 +16,23 @@ default_launch = "system.launch.xml"
 # RMW. The per-interface Data ID and profile are in config/e2e.yaml.
 features = ["safety"]
 
+# HPC boundary (plan Q3, operator 2026-12-18): zenoh end to end, wire-compatible
+# with unmodified Autoware on rmw_zenoh_cpp. Every image is a zenoh-pico client
+# of the HPC's zenoh router (rmw_zenohd), in domain_id above; the island adds
+# no bridge and no type adaptation. Where an image connects is its `locator`:
+# - qemu_r52 states it below: the job's router through QEMU's user network;
+# - Linux images take it from NROS_LOCATOR: `nros run` sets it to the router
+#   it starts, the integration lane to the ego's router (ci/scripts);
+# - host_freertos keeps its board's default, the router `nros run` starts;
+# - s32z2: the board's Ethernet to the HPC is #20 (plan Q10).
+#
+# Intra-island transport (design V1.0 section 9.3 open decision 7, plan Q3):
+# PROVISIONAL until WP3 measures timing. The nodes of an image share one
+# zenoh-pico session and reach each other inside it, never through the
+# router: topics by zenoh-pico's local subscriber path (always on), services
+# (I7 -> I6 OperateMrm) by its local queryable path, stated per image as
+# `knobs.rmw.local_queryable = 1`. Changing it touches no node source.
+
 [[component]]
 pkg = "autoware_si_placeholder_rust"
 class = "autoware_si_placeholder_rust::Placeholder"
@@ -284,6 +301,7 @@ service_inbox_bytes = 1016
 # (nano-ros RFC-0125 Tier 1). The island's P0 traffic is intra-image.
 [image.host.knobs.rmw]
 matched_only_wire = true
+local_queryable = 1
 
 [image.host_maximum_safety]
 board = "linux"
@@ -297,6 +315,7 @@ service_inbox_bytes = 1016
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_maximum_safety.knobs.rmw]
 matched_only_wire = true
+local_queryable = 1
 
 # The census host of qemu_r52: the same launch and arguments, native, so the
 # emulated image's contract is checked against a census of its own profile.
@@ -371,6 +390,7 @@ service_inbox_bytes = 1016
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_freertos.knobs.rmw]
 matched_only_wire = true
+local_queryable = 1
 
 # The priority order of the partitions on the board's kernel, on one core: a
 # P3 hog and an I10 overrun never preempt P0-P2 (launch/test/partitions.launch.xml).
@@ -397,6 +417,7 @@ service_inbox_bytes = 1016
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.s32z2.knobs.rmw]
 matched_only_wire = true
+local_queryable = 1
 
 # The priority order of the partitions on the Cortex-R52 in QEMU (MPS3-AN536,
 # FreeRTOS): a P3 hog and an I10 overrun never preempt P0-P2
@@ -413,13 +434,17 @@ service_inbox_bytes = 632
 # Cortex-R52 in QEMU (MPS3-AN536, FreeRTOS): the same CPU and kernel port as
 # s32z2, on a board QEMU models, so the R52 image boots without hardware.
 # `nros run ...:qemu_r52` starts QEMU; the guest reaches the zenoh router on
-# the host through QEMU's user network (gateway 10.0.2.2).
+# the host (the HPC boundary) through QEMU's user network (gateway 10.0.2.2).
 # timing = "qemu": emulator-only timeouts (config/timing/qemu/), since the
 # guest's CPU per virtual millisecond falls with the host's load.
 [image.qemu_r52]
 board = "mps3-an536-freertos"
 args = { branch = "least_cost", timing = "qemu" }
+locator = "tcp/10.0.2.2:7447"
 
 [image.qemu_r52.knobs.params]
 max_string_value_bytes = 16
 service_inbox_bytes = 1016
+
+[image.qemu_r52.knobs.rmw]
+local_queryable = 1
