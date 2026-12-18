@@ -215,10 +215,13 @@ when the pinned nano-ros fixes it.
 
 ### Changes from upstream
 
-| Change                                                                                                                                           | Why                                                                                                             |
-| :----------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
-| `package.xml`: no `autoware_pure_pursuit`; `src/controller_node.cpp`: no pure pursuit lateral controller                                         | RTOS: a static configuration, MPC lateral only (`I10`); pure pursuit is not ported to the island                |
-| `include/.../visibility_control.hpp` (here, `autoware_trajectory_follower_base`, `autoware_osqp_interface`): `__ARM_EABI__` takes the GCC branch | RTOS: the Cortex-R52 build is neither Linux nor macOS and stopped at `#error "Unsupported Build Configuration"` |
+| Change                                                                                                                                           | Why                                                                                                                                                        |
+| :----------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.xml`: no `autoware_pure_pursuit`; `src/controller_node.cpp`: no pure pursuit lateral controller                                         | RTOS: a static configuration, MPC lateral only (`I10`); pure pursuit is not ported to the island                                                           |
+| `include/.../visibility_control.hpp` (here, `autoware_trajectory_follower_base`, `autoware_osqp_interface`): `__ARM_EABI__` takes the GCC branch | RTOS: the Cortex-R52 build is neither Linux nor macOS and stopped at `#error "Unsupported Build Configuration"`                                            |
+| `param/lateral/mpc.param.yaml`: `osqp_max_iter: 500`, `osqp_time_limit: 0.01`                                                                    | `I10`'s solve bounds (design V1.0 section 4.2, issue #2); see [autoware_mpc_lateral_controller](../autoware_mpc_lateral_controller/README.md#solve-bounds) |
 
-`I10`'s OSQP iteration cap and time budget, and the follower's place in the
-deployment images (partition P3), come once it builds.
+`I10` bounds every OSQP solve with an iteration cap and a time budget
+([autoware_mpc_lateral_controller](../autoware_mpc_lateral_controller/README.md#solve-bounds)).
+The follower's place in the deployment images (partition P3) comes once it
+builds.

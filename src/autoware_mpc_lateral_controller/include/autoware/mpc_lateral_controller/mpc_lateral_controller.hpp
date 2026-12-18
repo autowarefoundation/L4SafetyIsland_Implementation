@@ -100,6 +100,8 @@ struct MpcLateralControllerConfig
 
   // MPC
   std::string qp_solver_type{};
+  int osqp_max_iter{4000};
+  double osqp_time_limit{0.0};
   MPCParam mpc_param{};
   double input_delay{0.0};
   bool use_steer_prediction{false};
