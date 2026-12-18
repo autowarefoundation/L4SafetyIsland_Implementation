@@ -35,6 +35,10 @@
 //!   the bounded stop and the securing of its standstill each take one step.
 //! - **ODD latch.** The road class of the HPC's last declared domain is
 //!   latched on entry to `LANE_KEEP_HOLD`, for `v_odd` (section 6.1, `N3`).
+//! - **Route state.** `I5` parks only on an unset or arrived route
+//!   (Autoware's condition). The island's route state is [`RouteState::Unset`]
+//!   in `SAFE_STOP`, where `I5` secures the standstill (section 3.1, B4), and
+//!   [`RouteState::Unknown`] in every other mode.
 
 use core::time::Duration;
 
@@ -113,6 +117,27 @@ pub struct IslandStatus {
     pub latched_road_class: u8,
 }
 
+/// The island's route state, for `I5`'s auto-park (Autoware's
+/// `autoware_planning_msgs/msg/RouteState`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteState {
+    /// No route known: `I5` does not park.
+    Unknown,
+    /// No route: `I5` parks at standstill.
+    Unset,
+}
+
+impl RouteState {
+    /// The route state in `mode`.
+    #[must_use]
+    pub const fn of(mode: Mode) -> Self {
+        match mode {
+            Mode::SafeStop => Self::Unset,
+            _ => Self::Unknown,
+        }
+    }
+}
+
 /// A transition taken on a step.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Taken {
@@ -134,6 +159,8 @@ pub struct StateMachineOutput {
     pub guards: Guards,
     /// `IslandState` (badge H).
     pub status: IslandStatus,
+    /// The route state to `I5`.
+    pub route_state: RouteState,
 }
 
 /// The `N3` logic.
@@ -271,6 +298,7 @@ impl StepNode for StateMachine {
             taken,
             guards,
             status: self.status(now),
+            route_state: RouteState::of(self.mode),
         }
     }
 }
@@ -287,7 +315,9 @@ mod tests {
     use si_core::island_mode::{Event, Guards, Mode};
     use si_hal::Instant;
 
-    use super::{StateMachine, StateMachineConfig, StateMachineInput, StateMachineOutput};
+    use super::{
+        RouteState, StateMachine, StateMachineConfig, StateMachineInput, StateMachineOutput,
+    };
     use crate::StepNode;
     use crate::fault_manager::{Severity, Verdict};
 
@@ -314,6 +344,7 @@ mod tests {
     struct Bench {
         node: StateMachine,
         t: u64,
+        route_states: Vec<(Mode, RouteState)>,
     }
 
     impl Bench {
@@ -321,12 +352,15 @@ mod tests {
             Self {
                 node: StateMachine::new(config),
                 t: 0,
+                route_states: Vec::new(),
             }
         }
 
         fn step(&mut self, input: StateMachineInput) -> StateMachineOutput {
             self.t += 10;
-            self.node.step(&input, ms(self.t))
+            let output = self.node.step(&input, ms(self.t));
+            self.route_states.push((output.mode, output.route_state));
+            output
         }
 
         /// Up to `ADS_ACTIVE`, with the corridor as given.
@@ -621,5 +655,69 @@ mod tests {
         });
         assert_eq!(output.mode, Mode::EmergencyStop);
         assert_eq!(output.taken.map(|t| t.event), Some(Event::LaneLost));
+    }
+
+    #[test]
+    fn route_state_is_unset_in_safe_stop_and_unknown_in_every_other_mode() {
+        for mode in Mode::ALL {
+            let expected = if mode == Mode::SafeStop {
+                RouteState::Unset
+            } else {
+                RouteState::Unknown
+            };
+            assert_eq!(RouteState::of(mode), expected, "in {}", mode.name());
+        }
+    }
+
+    #[test]
+    fn every_step_outputs_the_route_state_of_its_mode() {
+        let mut stepped = Vec::new();
+        for mode in Mode::ALL {
+            let mut bench = bench_in(mode);
+            bench.step(StateMachineInput {
+                standstill: true,
+                ..StateMachineInput::default()
+            });
+            for (mode, route_state) in bench.route_states {
+                assert_eq!(route_state, RouteState::of(mode), "in {}", mode.name());
+                if !stepped.contains(&mode) {
+                    stepped.push(mode);
+                }
+            }
+        }
+        for mode in Mode::ALL {
+            assert!(
+                mode == Mode::Boot || stepped.contains(&mode),
+                "{} not stepped",
+                mode.name()
+            );
+        }
+    }
+
+    #[test]
+    fn route_state_follows_the_mode_on_the_step_of_every_transition() {
+        let mut bench = Bench::driving(StateMachineConfig::WP3, false);
+        let blackout = StateMachineInput {
+            verdict: BLACKOUT,
+            ..StateMachineInput::default()
+        };
+        let output = bench.step(blackout);
+        assert_eq!(output.mode, Mode::EmergencyStop);
+        assert_eq!(output.route_state, RouteState::Unknown);
+        let stopped = StateMachineInput {
+            standstill: true,
+            ..blackout
+        };
+        let output = bench.step(stopped);
+        assert_eq!(output.mode, Mode::SafeStop);
+        assert_eq!(output.route_state, RouteState::Unset);
+        let other = StateMachineInput {
+            verdict: Some(verdict(Severity::Blackout, FaultCode::ActuatorNotTracking)),
+            ..StateMachineInput::default()
+        };
+        let output = bench.step(other);
+        assert_eq!(output.mode, Mode::EmergencyStop);
+        assert_eq!(output.taken.map(|t| t.from), Some(Mode::SafeStop));
+        assert_eq!(output.route_state, RouteState::Unknown);
     }
 }

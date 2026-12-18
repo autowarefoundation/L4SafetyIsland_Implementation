@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of N3's route state with I5 (issue #142): gear P in SAFE_STOP
+       only. The script plays N8's verdict and I16's vehicle status. I2 and I3
+       are not in the image: I5 commands as if the stop mode were selected.
+       The script reads I5's parameter file for auto-parking. -->
+  <include file="$(dirname)/../nodes/si_state_machine.launch.xml"/>
+  <include file="$(dirname)/../nodes/stop_mode_operator.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="route_state_script" name="route_state_script">
+    <param from="$(dirname)/../../../autoware_stop_mode_operator/config/stop_mode_operator.param.yaml"/>
+  </node>
+</launch>

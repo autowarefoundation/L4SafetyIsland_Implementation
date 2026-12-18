@@ -9,7 +9,9 @@
 
   <buildtool_depend>cargo</buildtool_depend>
 
+  <depend>autoware_planning_msgs</depend>
   <depend>autoware_safety_island_msgs</depend>
+  <depend>autoware_vehicle_msgs</depend>
   <depend>nros</depend>
 
   <export>

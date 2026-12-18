@@ -1,0 +1,44 @@
+# The scripted N8 verdict and I16 vehicle status of route_state.launch.xml.
+# The endpoints of N3 and I5 are in ../nodes/.
+
+rlm: v0.3.36
+version: 1
+
+nodes:
+  route_state_script:
+    params:
+      rate: { type: double }
+      stop_hold_acceleration: { type: double }
+      enable_auto_parking: { type: bool }
+    pub:
+      fault_verdict: {}
+      velocity_status: {}
+      steering_status: {}
+    sub:
+      island_mode: { sampled: true }
+      route_state: { sampled: true }
+      gear_cmd: { sampled: true }
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output: [fault_verdict, velocity_status, steering_status]
+
+topics:
+  /si/internal/fault_verdict:
+    type: autoware_safety_island_msgs/msg/FaultVerdict
+    pub: [route_state_script/fault_verdict]
+  /vehicle/status/velocity_status:
+    type: autoware_vehicle_msgs/msg/VelocityReport
+    pub: [route_state_script/velocity_status]
+  /vehicle/status/steering_status:
+    type: autoware_vehicle_msgs/msg/SteeringReport
+    pub: [route_state_script/steering_status]
+  /si/internal/island_mode:
+    type: autoware_safety_island_msgs/msg/IslandMode
+    sub: [route_state_script/island_mode]
+  /planning/route_state:
+    type: autoware_planning_msgs/msg/RouteState
+    sub: [route_state_script/route_state]
+  /system/stop_mode/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    sub: [route_state_script/gear_cmd]
