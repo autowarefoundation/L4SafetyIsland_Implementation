@@ -69,6 +69,24 @@ jobs:
         with:
           command: check bans licenses sources
 
+  # The vendored libraries' own tests: OSQP with the island's patches stops a
+  # solve at its iteration cap and at its time limit (third_party/osqp_vendor).
+  third-party:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check out OSQP
+        run: git submodule update --init --recursive --depth 1 -- third_party/osqp_vendor/osqp
+
+      - name: Test the OSQP bounds
+        run: |
+          cmake -S third_party/osqp_vendor/test -B build/osqp_vendor_test
+          cmake --build build/osqp_vendor_test
+          ctest --test-dir build/osqp_vendor_test --output-on-failure
+
   # The image matrix: every [image.<id>] of the bringup's system.toml with its
   # board, and for each image run on the host the console texts its entry in
   # expect.toml beside system.toml requires.
@@ -119,6 +137,10 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git submodule update --init --depth 1 -- external
+
+      # The libraries the ported packages link (third_party/README.md).
+      - name: Check out the third-party submodules
+        run: scripts/init_third_party.sh
 
       - name: Read the nano-ros pin
         id: pin
