@@ -16,9 +16,10 @@
 //! section 9.1, docs/WP0-WP3-SafetyFloor.md section 2.1), and the check that
 //! their trace keeps the priority order.
 //!
-//! One timer per load, each in its own callback group, so `system.toml` binds
-//! each load to its partition's sched task. A load runs only when the launch
-//! file sets its `<load>_busy_us`. The logic is `si_nodes::synthetic_load`.
+//! One instance per load, named by its `load` parameter, with one timer in one
+//! callback group, so `system.toml` binds each instance to its partition's sched
+//! task. The instance `load: check` checks the trace of the others. The logic
+//! is `si_nodes::synthetic_load`.
 
 #![no_std]
 
@@ -99,6 +100,10 @@ const BANDS: [u8; LOADS.len()] = {
 const P3_LOADS: [usize; 2] = [3, 6];
 
 const CHECK_PERIOD_MS: u64 = 100;
+
+/// The one callback group of each instance; `system.toml` binds it to the
+/// instance's partition.
+const GROUP: &str = "load";
 
 static BUSY_US: [AtomicU32; LOADS.len()] = [const { AtomicU32::new(u32::MAX) }; LOADS.len()];
 static OVERRUN_EVERY: [AtomicU32; LOADS.len()] = [const { AtomicU32::new(0) }; LOADS.len()];
@@ -260,39 +265,41 @@ impl Component for SyntheticLoadNode {
             overrun_us[i] = param_u32(ctx, key(&mut name, load.name, "_overrun_us")).unwrap_or(0);
         }
         let check_after_ms = param_u32(ctx, "check_after_ms");
+        let role = ctx.param("load").map(str::trim).unwrap_or("");
         let mut node = ctx.create_node(NodeOptions::new("si_synthetic_load"))?;
-        for (i, load) in LOADS.iter().enumerate() {
-            let Some(busy_us) = busy[i] else {
-                continue;
-            };
-            BUSY_US[i].store(busy_us, Ordering::Relaxed);
-            OVERRUN_EVERY[i].store(overrun_every[i], Ordering::Relaxed);
-            OVERRUN_US[i].store(overrun_us[i], Ordering::Relaxed);
-            node.callback_group(load.name)?;
-            let _timer = node.create_timer_for_callback_name(
-                load.name,
-                TimerDuration::from_millis(load.period_ms),
-            )?;
-            log_info!(
-                &LOGGER,
-                "Load {} up: band {}, period {} ms, busy {} us, overrun {} us every {}",
-                load.name,
-                load.band,
-                load.period_ms,
-                busy_us,
-                overrun_us[i],
-                overrun_every[i]
-            );
-        }
-        if let Some(after) = check_after_ms {
+        node.callback_group(GROUP)?;
+        if role == "check" {
+            let after = check_after_ms.unwrap_or(0);
             CHECK_AFTER_MS.store(after, Ordering::Relaxed);
-            node.callback_group("check")?;
             let _timer = node.create_timer_for_callback_name(
                 "check",
                 TimerDuration::from_millis(CHECK_PERIOD_MS),
             )?;
             log_info!(&LOGGER, "Priority-order check after {} ms", after);
+            return Ok(());
         }
+        let Some((i, load)) = LOADS.iter().enumerate().find(|(_, load)| load.name == role) else {
+            log_error!(&LOGGER, "no load named `{}`: the node runs nothing", role);
+            return Ok(());
+        };
+        let busy_us = busy[i].unwrap_or(0);
+        BUSY_US[i].store(busy_us, Ordering::Relaxed);
+        OVERRUN_EVERY[i].store(overrun_every[i], Ordering::Relaxed);
+        OVERRUN_US[i].store(overrun_us[i], Ordering::Relaxed);
+        let _timer = node.create_timer_for_callback_name(
+            load.name,
+            TimerDuration::from_millis(load.period_ms),
+        )?;
+        log_info!(
+            &LOGGER,
+            "Load {} up: band {}, period {} ms, busy {} us, overrun {} us every {}",
+            load.name,
+            load.band,
+            load.period_ms,
+            busy_us,
+            overrun_us[i],
+            overrun_every[i]
+        );
         Ok(())
     }
 }

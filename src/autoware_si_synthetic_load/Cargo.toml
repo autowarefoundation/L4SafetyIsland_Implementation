@@ -11,9 +11,39 @@ description = "Synthetic loads of the partitions that have no node yet, and thei
 [lib]
 path = "src/lib.rs"
 
-[package.metadata.nros.node]
+# One node per partition, all of one class (system.toml binds each to its
+# partition).
+[package.metadata.nros.nodes.si_load_p0]
 class = "autoware_si_synthetic_load::SyntheticLoadNode"
-name = "si_synthetic_load"
+name = "si_load_p0"
+
+[package.metadata.nros.nodes.si_load_p1]
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p1"
+
+[package.metadata.nros.nodes.si_load_p2]
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p2"
+
+[package.metadata.nros.nodes.si_load_p3]
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p3"
+
+[package.metadata.nros.nodes.si_load_p3s]
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p3s"
+
+[package.metadata.nros.nodes.si_load_p4]
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_p4"
+
+[package.metadata.nros.nodes.si_load_i10]
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_load_i10"
+
+[package.metadata.nros.nodes.si_priority_check]
+class = "autoware_si_synthetic_load::SyntheticLoadNode"
+name = "si_priority_check"
 
 [dependencies]
 nros = { version = "*", default-features = false, features = ["alloc", "rmw-cffi", "macros"] }

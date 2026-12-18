@@ -1,13 +1,15 @@
-# The synthetic loads of the partitions with no node yet, one timer each at
-# its partition's period (design V1.0 section 9.1): P1 50 Hz, P2 20 Hz (the
-# slow end of 20-50 Hz), P3 40 Hz (20-30 ms), P3s 10 Hz, P4 1 Hz.
+# The synthetic loads of the partitions with no node yet, one node each, one
+# timer at its partition's period (design V1.0 section 9.1): P1 50 Hz, P2 20 Hz
+# (the slow end of 20-50 Hz), P3 40 Hz (20-30 ms), P3s 10 Hz, P4 1 Hz. Each
+# reads the branch's whole parameter file and runs the load it names.
 
 rlm: v0.3.36
 version: 1
 
 nodes:
-  si_synthetic_load:
+  si_load_p1:
     params:
+      load: { type: string }
       p1_busy_us: { type: integer }
       p2_busy_us: { type: integer }
       p3_busy_us: { type: integer }
@@ -17,15 +19,51 @@ nodes:
       p1:
         trigger: { timer: { rate: 50Hz } }
         output: []
+  si_load_p2:
+    params:
+      load: { type: string }
+      p1_busy_us: { type: integer }
+      p2_busy_us: { type: integer }
+      p3_busy_us: { type: integer }
+      p3s_busy_us: { type: integer }
+      p4_busy_us: { type: integer }
+    paths:
       p2:
         trigger: { timer: { rate: 20Hz } }
         output: []
+  si_load_p3:
+    params:
+      load: { type: string }
+      p1_busy_us: { type: integer }
+      p2_busy_us: { type: integer }
+      p3_busy_us: { type: integer }
+      p3s_busy_us: { type: integer }
+      p4_busy_us: { type: integer }
+    paths:
       p3:
         trigger: { timer: { rate: 40Hz } }
         output: []
+  si_load_p3s:
+    params:
+      load: { type: string }
+      p1_busy_us: { type: integer }
+      p2_busy_us: { type: integer }
+      p3_busy_us: { type: integer }
+      p3s_busy_us: { type: integer }
+      p4_busy_us: { type: integer }
+    paths:
       p3s:
         trigger: { timer: { rate: 10Hz } }
         output: []
+  si_load_p4:
+    params:
+      load: { type: string }
+      p1_busy_us: { type: integer }
+      p2_busy_us: { type: integer }
+      p3_busy_us: { type: integer }
+      p3s_busy_us: { type: integer }
+      p4_busy_us: { type: integer }
+    paths:
       p4:
         trigger: { timer: { rate: 1Hz } }
         output: []

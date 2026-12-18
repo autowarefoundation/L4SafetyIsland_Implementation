@@ -6,9 +6,14 @@
     "si_synthetic_load": {
       "type": "object",
       "properties": {
+        "load": {
+          "type": "string",
+          "description": "The load this instance runs, or `check` for the priority-order check.",
+          "enum": ["p0", "p1", "p2", "p3", "p3s", "p4", "i10", "check"]
+        },
         "p0_busy_us": {
           "type": "integer",
-          "description": "Busy time of each activation of the P0 load; the load runs only when it is set.",
+          "description": "Busy time of each activation of the P0 load.",
           "minimum": 0
         },
         "p0_overrun_every": {
@@ -25,7 +30,7 @@
         },
         "p1_busy_us": {
           "type": "integer",
-          "description": "Busy time of each activation of the P1 load; the load runs only when it is set.",
+          "description": "Busy time of each activation of the P1 load.",
           "minimum": 0
         },
         "p1_overrun_every": {
@@ -42,7 +47,7 @@
         },
         "p2_busy_us": {
           "type": "integer",
-          "description": "Busy time of each activation of the P2 load; the load runs only when it is set.",
+          "description": "Busy time of each activation of the P2 load.",
           "minimum": 0
         },
         "p2_overrun_every": {
@@ -59,7 +64,7 @@
         },
         "p3_busy_us": {
           "type": "integer",
-          "description": "Busy time of each activation of the P3 load; the load runs only when it is set.",
+          "description": "Busy time of each activation of the P3 load.",
           "minimum": 0
         },
         "p3_overrun_every": {
@@ -76,7 +81,7 @@
         },
         "p3s_busy_us": {
           "type": "integer",
-          "description": "Busy time of each activation of the P3s load; the load runs only when it is set.",
+          "description": "Busy time of each activation of the P3s load.",
           "minimum": 0
         },
         "p3s_overrun_every": {
@@ -93,7 +98,7 @@
         },
         "p4_busy_us": {
           "type": "integer",
-          "description": "Busy time of each activation of the P4 load; the load runs only when it is set.",
+          "description": "Busy time of each activation of the P4 load.",
           "minimum": 0
         },
         "p4_overrun_every": {
@@ -110,7 +115,7 @@
         },
         "i10_busy_us": {
           "type": "integer",
-          "description": "Busy time of each activation of the P3, the stand-in for an I10 overrun, load; the load runs only when it is set.",
+          "description": "Busy time of each activation of the P3, the stand-in for an I10 overrun, load.",
           "minimum": 0
         },
         "i10_overrun_every": {
