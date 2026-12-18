@@ -107,8 +107,34 @@ until [ -f "$ready_file" ] || { [ "$target" = external ] && grep -qF -- "$ready"
 done
 log "the island is up ($ready)"
 
-# The island's nodes, before anything else joins the graph: the fault cases' preflight
-# graph check and vehicle gate (ci/testbench-island/case/sides.py) put them on its side.
-sleep 2
-timeout 30 ros2 node list --no-daemon >"$L4SI_STATE/island_nodes.txt" 2>/dev/null || true
-log "island nodes: $(tr '\n' ' ' <"$L4SI_STATE/island_nodes.txt")"
+# The island's nodes, as the ego's graph shows them before the stack starts: the side
+# of every node in the run's graph preflight (ci/testbench/island/graph.py). Two equal
+# lists 5 s apart, within L4SI_ISLAND_BOOT_TIMEOUT (QEMU boots in about 10 s).
+log "waiting for the island's nodes on the graph"
+prev=
+t=0
+while :; do
+    now="$(ros2 node list --no-daemon 2>/dev/null | grep -v -e '^/_ros2cli' -e '^/l4si_' | sort || true)"
+    [ -n "$now" ] && [ "$now" = "$prev" ] && break
+    [ "$t" -ge "${L4SI_ISLAND_BOOT_TIMEOUT:-180}" ] && die 3 "the island's nodes did not settle on the graph"
+    prev="$now"
+    sleep 5
+    t=$((t + 5))
+done
+echo "$now" >"$L4SI_ISLAND_NODES"
+log "island nodes: $(echo "$now" | tr '\n' ' ')"
+
+# The HPC side of the island's link (heartbeat and capability): N2 offers Autoware the
+# autonomous mode only while they arrive. Python needs the island's messages, built here.
+ws="$L4SI_WORK/msgs-ws"
+log "building autoware_safety_island_msgs for the HPC link ($ws)"
+mkdir -p "$ws"
+(cd "$ws" && colcon build --base-paths "$L4SI_ROOT/src/autoware_safety_island_msgs" \
+    --cmake-args -DBUILD_TESTING=OFF) >"$L4SI_STATE/island-msgs-build.log" 2>&1 ||
+    {
+        tail -n 40 "$L4SI_STATE/island-msgs-build.log" >&2
+        die 3 "the message package build failed"
+    }
+setsid bash -c "set +u; source $ws/install/local_setup.bash; set -u
+    exec python3 $L4SI_TESTBENCH/island/hpc_link.py" >"$L4SI_STATE/island-hpc-link.log" 2>&1 </dev/null &
+echo $! >"$L4SI_STATE/island-hpc-link.pid"
