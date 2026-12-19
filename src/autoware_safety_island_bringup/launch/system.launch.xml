@@ -2,6 +2,9 @@
 <launch>
   <!-- Design branch: least_cost or maximum_safety (ARCHITECTURE.md section 2). -->
   <arg name="branch" default="least_cost"/>
+  <!-- Timing profile: board (the design's budgets) or qemu (the emulated Cortex-R52 only,
+       config/timing/qemu/). The image's args in system.toml choose it. -->
+  <arg name="timing" default="board"/>
 
   <!-- The safety-floor nodes in the images. The README of each node package
        says what keeps a node out; safety_floor.launch.xml is the planned set. -->
@@ -15,8 +18,11 @@
 
   <include file="$(dirname)/nodes/si_hpc_supervisor.launch.xml">
     <arg name="branch" value="$(var branch)"/>
+    <arg name="timing" value="$(var timing)"/>
   </include>
-  <include file="$(dirname)/nodes/mrm_handler.launch.xml"/>
+  <include file="$(dirname)/nodes/mrm_handler.launch.xml">
+    <arg name="timing" value="$(var timing)"/>
+  </include>
   <include file="$(dirname)/nodes/mrm_emergency_stop_operator.launch.xml"/>
   <node pkg="autoware_si_placeholder_rust" exec="si_placeholder_rust" name="si_placeholder_rust">
     <param from="$(dirname)/../config/$(var branch)/si_placeholder_rust.param.yaml"/>

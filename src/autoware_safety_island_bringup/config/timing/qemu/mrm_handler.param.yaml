@@ -1,0 +1,9 @@
+# EMULATOR ONLY (image qemu_r52): never for a board. Under QEMU with -icount
+# shift=auto the guest's CPU per virtual millisecond falls with the host's load,
+# and the P0 cycle overruns by several ticks while CARLA and Autoware run beside
+# it, so the 20 ms availability age of launch/nodes/mrm_handler.launch.xml trips
+# with no fault. 0.5 s is Autoware's own value. Nothing about timing is claimed
+# from QEMU.
+/**:
+  ros__parameters:
+    timeout_operation_mode_availability: 0.5

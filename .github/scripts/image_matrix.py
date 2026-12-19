@@ -23,12 +23,16 @@ import sys
 try:
     import tomllib
 except ModuleNotFoundError:  # Python < 3.11
-    import tomli as tomllib
+    try:
+        import tomli as tomllib
+    except ModuleNotFoundError:  # Autoware's venv in the CI stack image has toml only
+        import toml as tomllib
 
 DEFAULT = "src/autoware_safety_island_bringup/system.toml"
 EXPECT_FILE = "expect.toml"
 MUST_RUN = {"linux"}
-MAY_RUN = MUST_RUN | {"freertos-posix"}
+# mps3-an536-freertos: the Cortex-R52 in QEMU, which `nros run` starts on the host.
+MAY_RUN = MUST_RUN | {"freertos-posix", "mps3-an536-freertos"}
 PARAM = re.compile(r"\{param:(?P<file>[A-Za-z0-9_]+)\.(?P<key>[A-Za-z0-9_]+)\}")
 
 

@@ -80,6 +80,15 @@ class ImageMatrix(unittest.TestCase):
         self.assertEqual(entry["run"], True)
         self.assertEqual(entry["expect"], ["heartbeat"])
 
+    def test_qemu_image_runs_when_it_has_expectations(self):
+        system = SYSTEM + '\n[image.qemu]\nboard = "mps3-an536-freertos"\n'
+        expect = EXPECT + '\n[image.qemu]\nexpect = ["heartbeat"]\n'
+        entry = self.load(system=system, expect=expect)["include"][4]
+        self.assertEqual(
+            entry,
+            {"image": "qemu", "board": "mps3-an536-freertos", "run": True, "expect": ["heartbeat"]},
+        )
+
     def test_linux_image_without_expectations_is_refused(self):
         with self.assertRaisesRegex(ValueError, "host_test_x.*must be run"):
             self.load(expect='[image.host]\nexpect = ["heartbeat"]\n')
@@ -118,6 +127,8 @@ class ImageMatrix(unittest.TestCase):
         self.assertEqual(images["host"]["expect"][1], "Publishing every 100 ms")
         self.assertEqual(images["host_maximum_safety"]["expect"][1], "Publishing every 200 ms")
         self.assertFalse(images["s32z2"]["run"])
+        self.assertTrue(images["qemu_r52"]["run"])
+        self.assertEqual(images["qemu_r52"]["expect"], images["host_qemu_timing"]["expect"])
 
 
 if __name__ == "__main__":

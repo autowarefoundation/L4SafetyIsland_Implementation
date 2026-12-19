@@ -20,6 +20,13 @@ pilots:
     args:
       autoware_release: 2.1.0
       agent_config: "{workspace:l4si-testbench}/config/agent.yaml"
+      # With the island in the loop, Autoware's own copies of the nodes the island runs
+      # stay off, so the two sides publish and serve disjoint names under Autoware's:
+      # mrm_handler (I7), mrm_emergency_stop_operator (I6) and the diagnostic graph's
+      # availability converter (N2). ci/runner/play_launch-wrapper.sh turns this into
+      # play_launch --exclude, except in a run without the island (L4SI_WITH_ISLAND=0);
+      # Autoware itself is unchanged. island/graph.py checks the result in every run.
+      l4si_island_owned: node:/system/mrm_handler,node:/system/mrm_emergency_stop_operator,exec:converter_node
     # Sourced last: Autoware 2.1.0's Debian configuration, its package fixes and the
     # patched rclcpp (ci/runner/Dockerfile, fixes-build).
     overlays: ["{workspace:l4si-fixes}/install/setup.bash"]
@@ -37,6 +44,14 @@ pilots:
 # with the agent's message rather than SSv2's. Seen: engaged 27 to 67 s into a run.
 ssv2:
   initialize_duration: 150
+# One attachment per run: with the island in the loop, the graph preflight (one owner per
+# topic and service between the island and Autoware, island/graph.py); a collision ends
+# the run in error. Without the island it does nothing.
+attachments:
+  - name: island
+    run: [bash, island/attach.sh]
+    required: true
+    stop_timeout: 10
 # The runs record the ego's key topics (a small rosbag); a passed run keeps its logs
 # only, a failed or broken one keeps everything for the artifact upload.
 logging:

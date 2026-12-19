@@ -119,6 +119,9 @@ services:
       HOST_GID: ${HOST_GID:-1000}
       L4SI_WORK: /work/build/integration
       L4SI_WITH_ISLAND: ${L4SI_WITH_ISLAND:-0}
+      L4SI_ISLAND_TARGET: ${L4SI_ISLAND_TARGET:-host}
+      L4SI_ISLAND_IMAGE: ${L4SI_ISLAND_IMAGE:-qemu_r52}
+      L4SI_ISLAND_CHECK: ${L4SI_ISLAND_CHECK:-}
       L4SI_SUITE: ${L4SI_SUITE:-}
     volumes:
       - ../..:/work

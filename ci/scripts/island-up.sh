@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cspell:ignore scensim setsid zenoh
+# cspell:ignore scensim setsid tomli tomllib zenoh
 # shellcheck disable=SC1091 # lib.sh is sourced by path
 # Start the safety island next to the stack (L4SI_WITH_ISLAND=1), through the nros CLI.
 #
@@ -7,13 +7,17 @@
 # so it sees Autoware's topics as a separate ECU would.
 #
 #   L4SI_ISLAND_TARGET  host (default)  `nros run` of the bringup's host image: a Linux process
+#                       qemu            the Cortex-R52 image L4SI_ISLAND_IMAGE in QEMU (`nros run
+#                                       --router none`): the guest reaches the job's zenoh router
+#                                       through QEMU's user network (10.0.2.2:7447)
 #                       board           `nros flash --monitor` on the S32Z2 EVB (not wired:
 #                                       refused, exit 3); hil is the same
 #                       external        an island another repository builds: it brings its
 #                                       own L4SI_ISLAND_CMD (and L4SI_ISLAND_BUILD, if any)
-#   L4SI_ISLAND_IMAGE   the image of system.toml (default: host)
-#   L4SI_ISLAND_BUILD   the build command (default: `nros build <image>`; `true` runs the
-#                       image as built, `nros run` still rebuilds a stale one)
+#   L4SI_ISLAND_IMAGE   the image of system.toml (default: host; qemu_r52 for qemu)
+#   L4SI_ISLAND_BUILD   the build command (default: `nros build <image>`, for qemu after
+#                       nros setup and census; `true` runs the image as built, `nros run`
+#                       still rebuilds a stale one)
 #   L4SI_ISLAND_READY   a console text that says the image is up (default: nano-ros's
 #                       `session open`)
 #   L4SI_ISLAND_READY_TIMEOUT  seconds to wait for it (default 300, the build included)
@@ -39,6 +43,25 @@ host)
     build="${L4SI_ISLAND_BUILD:-$nros_bin build $image}"
     cmd="$nros_bin run $image --router $L4SI_ZENOH_ROUTER --ready-expect '$ready' --ready-file $ready_file --timeout $ready_timeout"
     ;;
+qemu)
+    image="autoware_safety_island_bringup:${L4SI_ISLAND_IMAGE:-qemu_r52}"
+    board="$(
+        python3 - "$L4SI_ROOT/src/autoware_safety_island_bringup/system.toml" "${image#*:}" <<'PY'
+import sys
+from pathlib import Path
+try:
+    import tomllib
+except ModuleNotFoundError:
+    try:
+        import tomli as tomllib
+    except ModuleNotFoundError:
+        import toml as tomllib
+print(tomllib.loads(Path(sys.argv[1]).read_text())["image"][sys.argv[2]]["board"])
+PY
+    )" || die 3 "no [image.${image#*:}] in the bringup's system.toml"
+    build="${L4SI_ISLAND_BUILD:-$nros_bin setup linux && $nros_bin setup $board && $nros_bin configure --census $image && $nros_bin build $image}"
+    cmd="$nros_bin run --workspace $L4SI_ROOT $image --router none --ready-expect '$ready' --ready-file $ready_file --timeout $ready_timeout"
+    ;;
 board | hil)
     die 3 "L4SI_ISLAND_TARGET=$target: needs the S32Z2 EVB on this runner and nano-ros's s32z270 [board.flash] and [board.console] entries (\`nros flash --monitor s32z2\`); neither exists yet"
     ;;
@@ -47,7 +70,7 @@ external)
     build="${L4SI_ISLAND_BUILD:-true}"
     cmd="$L4SI_ISLAND_CMD"
     ;;
-*) die 3 "unknown L4SI_ISLAND_TARGET=$target (host, board, external)" ;;
+*) die 3 "unknown L4SI_ISLAND_TARGET=$target (host, qemu, board, external)" ;;
 esac
 
 log "building the island ($target): $build"
@@ -84,8 +107,34 @@ until [ -f "$ready_file" ] || { [ "$target" = external ] && grep -qF -- "$ready"
 done
 log "the island is up ($ready)"
 
-# The island's nodes, before anything else joins the graph: the fault cases' preflight
-# graph check and vehicle gate (ci/testbench-island/case/sides.py) put them on its side.
-sleep 2
-timeout 30 ros2 node list --no-daemon >"$L4SI_STATE/island_nodes.txt" 2>/dev/null || true
-log "island nodes: $(tr '\n' ' ' <"$L4SI_STATE/island_nodes.txt")"
+# The island's nodes, as the ego's graph shows them before the stack starts: the side
+# of every node in the run's graph preflight (ci/testbench/island/graph.py). Two equal
+# lists 5 s apart, within L4SI_ISLAND_BOOT_TIMEOUT (QEMU boots in about 10 s).
+log "waiting for the island's nodes on the graph"
+prev=
+t=0
+while :; do
+    now="$(ros2 node list --no-daemon 2>/dev/null | grep -v -e '^/_ros2cli' -e '^/l4si_' | sort || true)"
+    [ -n "$now" ] && [ "$now" = "$prev" ] && break
+    [ "$t" -ge "${L4SI_ISLAND_BOOT_TIMEOUT:-180}" ] && die 3 "the island's nodes did not settle on the graph"
+    prev="$now"
+    sleep 5
+    t=$((t + 5))
+done
+echo "$now" >"$L4SI_ISLAND_NODES"
+log "island nodes: $(echo "$now" | tr '\n' ' ')"
+
+# The HPC side of the island's link (heartbeat and capability): N2 offers Autoware the
+# autonomous mode only while they arrive. Python needs the island's messages, built here.
+ws="$L4SI_WORK/msgs-ws"
+log "building autoware_safety_island_msgs for the HPC link ($ws)"
+mkdir -p "$ws"
+(cd "$ws" && colcon build --base-paths "$L4SI_ROOT/src/autoware_safety_island_msgs" \
+    --cmake-args -DBUILD_TESTING=OFF) >"$L4SI_STATE/island-msgs-build.log" 2>&1 ||
+    {
+        tail -n 40 "$L4SI_STATE/island-msgs-build.log" >&2
+        die 3 "the message package build failed"
+    }
+setsid bash -c "set +u; source $ws/install/local_setup.bash; set -u
+    exec python3 $L4SI_TESTBENCH/island/hpc_link.py" >"$L4SI_STATE/island-hpc-link.log" 2>&1 </dev/null &
+echo $! >"$L4SI_STATE/island-hpc-link.pid"

@@ -227,6 +227,12 @@ launch = "system.launch.xml"
 out = "maximum_safety_model.yaml"
 args = { branch = "maximum_safety" }
 
+# The emulated image's profile: least_cost with the emulator-only timing.
+[[model]]
+launch = "system.launch.xml"
+out = "least_cost_qemu_model.yaml"
+args = { branch = "least_cost", timing = "qemu" }
+
 [[model]]
 launch = "test/mrm_handler_service_path.launch.xml"
 out = "mrm_handler_service_path_model.yaml"
@@ -291,6 +297,16 @@ service_inbox_bytes = 1016
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_maximum_safety.knobs.rmw]
 matched_only_wire = true
+
+# The census host of qemu_r52: the same launch and arguments, native, so the
+# emulated image's contract is checked against a census of its own profile.
+[image.host_qemu_timing]
+board = "linux"
+args = { branch = "least_cost", timing = "qemu" }
+
+[image.host_qemu_timing.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 1016
 
 # Host tests: one launch file of launch/test/ each, run with `nros run`.
 [image.host_test_mrm_handler]
@@ -384,9 +400,8 @@ matched_only_wire = true
 
 # The priority order of the partitions on the Cortex-R52 in QEMU (MPS3-AN536,
 # FreeRTOS): a P3 hog and an I10 overrun never preempt P0-P2
-# (launch/test/partitions.launch.xml). Built only until the qemu_r52 image
-# lands: its expect.toml entry then needs the board in image_matrix.py's
-# MAY_RUN. QEMU runs with icount, so its periods are recorded, never judged.
+# (launch/test/partitions.launch.xml). Built, not run: it has no expect.toml
+# entry yet. QEMU runs with icount, so its periods are recorded, never judged.
 [image.qemu_r52_test_partitions]
 board = "mps3-an536-freertos"
 launch = "test/partitions.launch.xml"
@@ -394,3 +409,17 @@ launch = "test/partitions.launch.xml"
 [image.qemu_r52_test_partitions.knobs.params]
 max_string_value_bytes = 16
 service_inbox_bytes = 632
+
+# Cortex-R52 in QEMU (MPS3-AN536, FreeRTOS): the same CPU and kernel port as
+# s32z2, on a board QEMU models, so the R52 image boots without hardware.
+# `nros run ...:qemu_r52` starts QEMU; the guest reaches the zenoh router on
+# the host through QEMU's user network (gateway 10.0.2.2).
+# timing = "qemu": emulator-only timeouts (config/timing/qemu/), since the
+# guest's CPU per virtual millisecond falls with the host's load.
+[image.qemu_r52]
+board = "mps3-an536-freertos"
+args = { branch = "least_cost", timing = "qemu" }
+
+[image.qemu_r52.knobs.params]
+max_string_value_bytes = 16
+service_inbox_bytes = 1016
