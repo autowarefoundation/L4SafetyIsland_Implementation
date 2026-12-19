@@ -2,7 +2,6 @@
 # The endpoints of N3 and I5 are in ../nodes/.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   route_state_script:

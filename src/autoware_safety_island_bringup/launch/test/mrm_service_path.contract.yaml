@@ -3,7 +3,6 @@
 # their own endpoints in ../nodes/.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   mrm_service_path_script:

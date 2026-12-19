@@ -80,16 +80,7 @@ CommandModeSwitcher::CommandModeSwitcher(const rclcpp::NodeOptions & options)
 
   // Create control gate switcher.
   {
-    // nano-ros gap (nano-ros #6955): a string-array parameter cannot be declared,
-    // so the island's switchers are listed here, not in the `plugins` parameter.
-    const std::vector<std::string> plugins = {
-      "autoware::command_mode_switcher::StopSwitcher",
-      "autoware::command_mode_switcher::AutonomousSwitcher",
-      "autoware::command_mode_switcher::LocalSwitcher",
-      "autoware::command_mode_switcher::RemoteSwitcher",
-      "autoware::command_mode_switcher::EmergencyStopSwitcher",
-      "autoware::command_mode_switcher::PullOverSwitcher",
-    };
+    const auto plugins = declare_parameter<std::vector<std::string>>("plugins");
 
     for (const auto & plugin : plugins) {
       const auto instance = create_plugin(plugin);

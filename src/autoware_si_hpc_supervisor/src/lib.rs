@@ -124,8 +124,8 @@ fn arrival_now() -> Arrival {
 }
 
 /// The message of the step function's availability. The stamp is ROS time, as
-/// Autoware stamps it: nano-ros measures the age of a subscription with a
-/// `max_age` (`I7`'s) against that clock.
+/// Autoware stamps it: nano-ros times a subscription's `max_latency` against
+/// that clock.
 fn availability_msg(availability: &Availability) -> OperationModeAvailability {
     let mut msg = OperationModeAvailability {
         stop: availability.stop,

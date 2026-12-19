@@ -4,7 +4,6 @@
 # divergence or loss to N8.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   si_vehicle_state_estimator:

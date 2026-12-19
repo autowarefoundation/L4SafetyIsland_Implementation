@@ -4,8 +4,6 @@
 # nano-ros sizes the image from it. Rates, budgets, FTTIs and monitors are
 # stated in the contracts and nowhere else.
 
-version: 1
-
 nodes:
   si_placeholder_rust:
     params:

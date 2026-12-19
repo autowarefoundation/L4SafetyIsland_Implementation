@@ -2,7 +2,6 @@
 # in ../nodes/.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   time_quality_script:

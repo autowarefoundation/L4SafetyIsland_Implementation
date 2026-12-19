@@ -156,49 +156,25 @@ bool NetworkGateInterface::is_selected(const std::optional<uint8_t> ecu) const
   return ecu_ == ecu;
 }
 
-bool ControlGateInterface::is_requesting()
-{
-  if (pending_ && pending_->is_ready()) {
-    SelectCommandSource::Response response;
-    (void)pending_->future.try_take(response);
-    pending_.reset();
-    requesting_ = false;
-  }
-  return requesting_;
-}
-
-bool VehicleGateInterface::is_requesting()
-{
-  if (pending_ && pending_->is_ready()) {
-    ControlModeCommand::Response response;
-    (void)pending_->future.try_take(response);
-    pending_.reset();
-    requesting_ = false;
-  }
-  return requesting_;
-}
-
 bool ControlGateInterface::request(const CommandPlugin & plugin, bool transition)
 {
   if (requesting_) {
     return false;
   }
-  // nano-ros gap (nano-ros #6953): service_is_ready() answers a ResultOf<bool>,
-  // whose bool is the probe's success, not the server's readiness.
-  const auto ready = cli_source_select_->service_is_ready();
-  if (!ready.ok() || !ready.value()) {
+  if (!cli_source_select_->service_is_ready()) {
     RCLCPP_WARN_STREAM(node_.get_logger(), "control gate service is not ready");
     return false;
   }
 
+  using SharedFuture = rclcpp::Client<SelectCommandSource>::SharedFuture;
   auto request = std::make_shared<SelectCommandSource::Request>();
   request->source = plugin.source();
   request->transition = transition;
 
   RCLCPP_INFO_STREAM(node_.get_logger(), "control gate request");
-  pending_.emplace(cli_source_select_->async_send_request(request));
-  requesting_ = pending_->valid();
-  return requesting_;
+  requesting_ = true;
+  cli_source_select_->async_send_request(request, [this](SharedFuture) { requesting_ = false; });
+  return true;
 }
 
 bool VehicleGateInterface::request_autoware_control()
@@ -216,21 +192,19 @@ bool VehicleGateInterface::request(uint8_t control_mode_command)
   if (requesting_) {
     return false;
   }
-  // nano-ros gap (nano-ros #6953): service_is_ready() answers a ResultOf<bool>,
-  // whose bool is the probe's success, not the server's readiness.
-  const auto ready = cli_control_mode_->service_is_ready();
-  if (!ready.ok() || !ready.value()) {
+  if (!cli_control_mode_->service_is_ready()) {
     RCLCPP_WARN_STREAM(node_.get_logger(), "vehicle gate service is not ready");
     return false;
   }
 
   RCLCPP_INFO_STREAM(node_.get_logger(), "vehicle gate request");
 
+  using SharedFuture = rclcpp::Client<ControlModeCommand>::SharedFuture;
   auto request = std::make_shared<ControlModeCommand::Request>();
   request->mode = control_mode_command;
-  pending_.emplace(cli_control_mode_->async_send_request(request));
-  requesting_ = pending_->valid();
-  return requesting_;
+  requesting_ = true;
+  cli_control_mode_->async_send_request(request, [this](SharedFuture) { requesting_ = false; });
+  return true;
 }
 
 }  // namespace autoware::command_mode_switcher

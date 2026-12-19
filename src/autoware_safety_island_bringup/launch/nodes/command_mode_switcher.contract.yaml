@@ -10,7 +10,6 @@
 # the image's pools and parameter store from this file.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   command_mode_switcher:
@@ -19,6 +18,7 @@ nodes:
     params:
       update_rate: { type: double }
       multiple_ecu_enabled: { type: bool }
+      plugins: { type: string_array }
     sub:
       command_mode: {}
       source_status: {}
