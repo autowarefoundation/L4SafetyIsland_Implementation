@@ -429,3 +429,8 @@ args = { branch = "least_cost", timing = "qemu" }
 [image.qemu_r52.knobs.params]
 max_string_value_bytes = 16
 service_inbox_bytes = 1016
+
+# Wall clock from the PL031 RTC (host UTC), re-read every 2 s: -icount drifts.
+[image.qemu_r52.knobs.clock]
+source = "board"
+board_resync_interval_ms = 2000
