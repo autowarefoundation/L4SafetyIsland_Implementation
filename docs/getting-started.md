@@ -123,7 +123,7 @@ there, and `N2` never offers the autonomous mode.
 ## 6. Check the contracts
 
 ```bash
-pip install play_launch==0.44.0
+pip install play_launch==0.45.0
 source /opt/ros/humble/setup.bash
 colcon build --base-paths src --packages-select autoware_safety_island_msgs \
   --build-base build/colcon --install-base build/install

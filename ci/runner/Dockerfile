@@ -195,7 +195,7 @@ USER root
 ARG ROS_DISTRO
 ARG AUTOWARE_VERSION
 ARG CARLA_VERSION
-ARG PLAY_LAUNCH_VERSION=0.44.0
+ARG PLAY_LAUNCH_VERSION=0.45.0
 # The nros CLI release (https://github.com/NEWSLabNTU/nano-ros/releases). A job pins the
 # exact toolchain its checkout declares (nros-toolchain.toml) at run time.
 ARG NROS_VERSION=nightly-2026-12-12
