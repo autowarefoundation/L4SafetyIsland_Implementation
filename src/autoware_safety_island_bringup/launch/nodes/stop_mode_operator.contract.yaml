@@ -7,7 +7,6 @@
 # the image's pools and parameter store from this file.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   stop_mode_operator:

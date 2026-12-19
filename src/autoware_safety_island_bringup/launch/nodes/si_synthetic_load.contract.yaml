@@ -4,7 +4,6 @@
 # reads the branch's whole parameter file and runs the load it names.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   si_load_p1:

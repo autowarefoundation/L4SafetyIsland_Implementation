@@ -2,7 +2,6 @@
 # hpc_loss.launch.xml. The endpoints of N2 and I7 are in ../nodes/.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   hpc_loss_script:

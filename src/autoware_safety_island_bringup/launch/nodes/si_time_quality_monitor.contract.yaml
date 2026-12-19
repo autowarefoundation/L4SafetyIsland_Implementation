@@ -4,7 +4,6 @@
 # status; N1 reports it to N8 (B15).
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   si_time_quality_monitor:

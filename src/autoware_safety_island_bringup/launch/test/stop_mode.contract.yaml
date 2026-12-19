@@ -2,7 +2,6 @@
 # HPC's route state. I5 states its own endpoints in ../nodes/.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   stop_mode_script:
