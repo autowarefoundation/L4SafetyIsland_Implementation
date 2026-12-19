@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cspell:ignore scensim setsid zenoh
+# cspell:ignore scensim setsid tomli tomllib zenoh
 # shellcheck disable=SC1091 # lib.sh is sourced by path
 # Start the safety island next to the stack (L4SI_WITH_ISLAND=1), through the nros CLI.
 #
