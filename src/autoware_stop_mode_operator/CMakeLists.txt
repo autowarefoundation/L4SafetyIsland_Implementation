@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.8)
 project(autoware_stop_mode_operator)
 
-find_package(ament_cmake_auto REQUIRED)
-ament_auto_find_build_dependencies()
+find_package(autoware_cmake REQUIRED)
+autoware_package()
 
 ament_auto_add_library(${PROJECT_NAME} SHARED
   "src/stop_mode_operator.cpp"

@@ -62,10 +62,9 @@ The host test image `host_test_stop_mode` runs this node;
 
 | Change                                                                                                                                | Why                                                                                                          |
 | :------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- |
-| `CMakeLists.txt`: `ament_cmake_auto` instead of `autoware_cmake`                                                                      | nano-ros provides no `autoware_cmake` (nano-ros gap)                                                         |
 | `CMakeLists.txt`: `nros_components_register_node` with a `HEADER`; `src/` a public include directory                                  | The image entry finds no component registered with `rclcpp_components_register_node` (nano-ros gap)          |
 | `CMakeLists.txt`: the executable is `stop_mode_operator`, not `stop_mode_operator_node`                                               | nano-ros sizes a component from its contract only when the executable is named after the node (nano-ros gap) |
-| `package.xml`: no `autoware_cmake`, `autoware_motion_utils`, `autoware_vehicle_cmd_gate`, `autoware_lint_common`                      | Not in the island workspace; the sources use none of them, and `autoware_cmake` is the first row             |
+| `package.xml`: no `autoware_motion_utils`, `autoware_vehicle_cmd_gate`                                                                | Not in the island workspace; the sources use neither                                                         |
 | `config/default.param.yaml` is `config/stop_mode_operator.param.yaml`, with `schema/stop_mode_operator.schema.json`; `rate` is 100 Hz | The island's parameter convention, a schema per parameter file; E10's rate                                   |
 | No `launch/` and no `design/`                                                                                                         | The bringup launches the node and its contract states the interface                                          |
 
