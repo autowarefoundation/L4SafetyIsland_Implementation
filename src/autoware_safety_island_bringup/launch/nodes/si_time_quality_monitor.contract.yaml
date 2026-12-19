@@ -3,7 +3,7 @@
 # to N1 (A3, 1 Hz, section 6.1's rate). TIME_BASE_INVALID travels in the
 # status; N1 reports it to N8 (B15).
 
-rlm: v0.3.36
+rlm: v0.3.51
 
 nodes:
   si_time_quality_monitor:
@@ -20,6 +20,7 @@ nodes:
     paths:
       tick:
         trigger: { timer: { rate: 1Hz } }
+        reads: [sync_state]
         output: [time_base]
 
 topics:

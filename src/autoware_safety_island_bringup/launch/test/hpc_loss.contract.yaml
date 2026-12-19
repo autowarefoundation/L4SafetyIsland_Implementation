@@ -1,7 +1,7 @@
 # The scripted HPC, I7's scripted inputs and the I6 stub of
 # hpc_loss.launch.xml. The endpoints of N2 and I7 are in ../nodes/.
 
-rlm: v0.3.36
+rlm: v0.3.51
 
 nodes:
   hpc_loss_script:

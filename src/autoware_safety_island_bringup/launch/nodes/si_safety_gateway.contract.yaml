@@ -9,7 +9,7 @@
 # mode, refuge and object list have no consumer in the safety floor yet
 # (I9, I8, N5, N7, N10, N18, N20 come with later work packages).
 
-rlm: v0.3.36
+rlm: v0.3.51
 
 nodes:
   si_safety_gateway:
@@ -52,42 +52,55 @@ nodes:
     paths:
       forward_heartbeat:
         trigger: { input: [heartbeat] }
+        reads: [time_base]
         output: [verified_heartbeat, fault_event]
       forward_capability:
         trigger: { input: [capability] }
+        reads: [time_base]
         output: [verified_capability, fault_event]
       forward_odd_status:
         trigger: { input: [odd_status] }
+        reads: [time_base]
         output: [verified_odd_status, fault_event]
       forward_kinematic_state:
         trigger: { input: [kinematic_state] }
+        reads: [time_base]
         output: [verified_kinematic_state, fault_event]
       forward_acceleration:
         trigger: { input: [acceleration] }
+        reads: [time_base]
         output: [verified_acceleration, fault_event]
       forward_gear_cmd:
         trigger: { input: [gear_cmd] }
+        reads: [time_base]
         output: [verified_gear_cmd, fault_event]
       forward_turn_indicators_cmd:
         trigger: { input: [turn_indicators_cmd] }
+        reads: [time_base]
         output: [verified_turn_indicators_cmd, fault_event]
       forward_hazard_lights_cmd:
         trigger: { input: [hazard_lights_cmd] }
+        reads: [time_base]
         output: [verified_hazard_lights_cmd, fault_event]
       forward_trajectory:
         trigger: { input: [trajectory] }
+        reads: [time_base]
         output: [verified_trajectory, fault_event]
       forward_corridor:
         trigger: { input: [corridor] }
+        reads: [time_base]
         output: [verified_corridor, fault_event]
       forward_operation_mode_state:
         trigger: { input: [operation_mode_state] }
+        reads: [time_base]
         output: [verified_operation_mode_state, fault_event]
       forward_refuge:
         trigger: { input: [refuge] }
+        reads: [time_base]
         output: [verified_refuge, fault_event]
       forward_objects:
         trigger: { input: [objects] }
+        reads: [time_base]
         output: [verified_objects, fault_event]
       egress_state:
         trigger: { input: [island_state] }

@@ -9,7 +9,7 @@
 # Every endpoint and parameter the node creates is declared: nano-ros sizes
 # the image's pools and parameter store from this file.
 
-rlm: v0.3.36
+rlm: v0.3.51
 
 nodes:
   command_mode_switcher:
@@ -34,16 +34,19 @@ nodes:
     paths:
       switch:
         trigger: { input: [command_mode] }
+        reads: [transition_completed]
         output: [source_select, command_mode_status]
         # Decision stage (see ../safety_floor.contract.yaml).
         max_latency: 4ms
       feedback:
         # Autoware's switcher runs its update when a gate's status changes.
         trigger: { input: [source_status, filter_status, control_mode, election_status] }
+        reads: [transition_completed]
         output: [source_select, control_mode_request, command_mode_status]
       tick:
         # The P0 cycle (design V1.0 section 9.1); Autoware: 10 Hz.
         trigger: { timer: { rate: 100Hz } }
+        reads: [transition_completed]
         output: [source_select, control_mode_request, command_mode_status]
 
 topics:

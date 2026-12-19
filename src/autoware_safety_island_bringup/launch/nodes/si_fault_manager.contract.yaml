@@ -3,7 +3,7 @@
 # WP3); the single FaultVerdict for N3 (D13) and I2 (D14), 100 Hz. The FSI
 # SOC_ERROR line (A12, section 8.5) is a GPIO, not a topic.
 
-rlm: v0.3.36
+rlm: v0.3.51
 
 nodes:
   si_fault_manager:
@@ -18,10 +18,12 @@ nodes:
     paths:
       verdict:
         trigger: { input: [fault_event] }
+        reads: [sensor_validity]
         output: [fault_verdict]
         max_latency: 4ms
       tick:
         trigger: { timer: { rate: 100Hz } }
+        reads: [sensor_validity]
         output: [fault_verdict]
 
 topics:

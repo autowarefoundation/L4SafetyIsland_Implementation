@@ -1,7 +1,7 @@
 # The priority-order test of partitions.launch.xml: one load per partition at
 # its period (design V1.0 section 9.1), the I10 stand-in in P3, and the check.
 
-rlm: v0.3.36
+rlm: v0.3.51
 
 nodes:
   si_load_p0:

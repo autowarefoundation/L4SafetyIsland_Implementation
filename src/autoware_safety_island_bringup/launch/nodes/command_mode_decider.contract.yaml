@@ -10,7 +10,7 @@
 # decide runs on arrival of either input: the port updates the availability
 # and decides at once; the tick decides on the timeouts.
 
-rlm: v0.3.36
+rlm: v0.3.51
 
 nodes:
   command_mode_decider:
@@ -44,10 +44,12 @@ nodes:
     paths:
       decide:
         trigger: { input: [island_mode, fault_verdict] }
+        reads: [command_mode_status, transition_available, control_mode]
         output: [command_mode]
         max_latency: 4ms
       tick:
         trigger: { timer: { rate: 100Hz } }
+        reads: [command_mode_status, transition_available, control_mode]
         output: [command_mode, operation_mode_state, mrm_state]
       report:
         # diagnostic_updater's own period, 1 s.

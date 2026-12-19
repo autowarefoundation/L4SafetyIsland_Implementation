@@ -4,7 +4,7 @@
 # stream has been silent past the debounce, and publishes IslandSensorHealth
 # at 5 Hz (section 8.2).
 
-rlm: v0.3.36
+rlm: v0.3.51
 
 nodes:
   si_sensor_health:
