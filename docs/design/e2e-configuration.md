@@ -14,14 +14,14 @@ what the protocol does and does not cover today, and the test that checks it.
 
 ## 1. Where each fact lives
 
-| Fact                                                                 | Source                                                                                 |
-| :------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
-| E2E on or off, for every image                                       | `[system] features = ["safety"]` in `src/autoware_safety_island_bringup/system.toml`   |
-| Profile (A or B) and Data ID per interface row of sections 8.1-8.3   | `src/autoware_safety_island_bringup/config/e2e.yaml`, `interfaces`                     |
-| What each profile asks for: Data ID, counter, length, timestamp, CRC | the same file, `profiles` (design section 8.4)                                         |
-| What nano-ros puts on the wire                                       | the same file, `carrier`                                                               |
-| Rate of a row                                                        | the topic's `rate` in the contracts                                                    |
-| Age limit of a section 8.1 row                                       | the `max_age` of `N1`'s subscription in `launch/nodes/si_safety_gateway.contract.yaml` |
+| Fact                                                                 | Source                                                                                                   |
+| :------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| E2E on or off, per image                                             | `features = ["safety"]` of each zenoh `[image.<id>]` in `src/autoware_safety_island_bringup/system.toml` |
+| Profile (A or B) and Data ID per interface row of sections 8.1-8.3   | `src/autoware_safety_island_bringup/config/e2e.yaml`, `interfaces`                                       |
+| What each profile asks for: Data ID, counter, length, timestamp, CRC | the same file, `profiles` (design section 8.4)                                                           |
+| What nano-ros puts on the wire                                       | the same file, `carrier`                                                                                 |
+| Rate of a row                                                        | the topic's `rate` in the contracts                                                                      |
+| Age limit of a section 8.1 row                                       | the `max_age` of `N1`'s subscription in `launch/nodes/si_safety_gateway.contract.yaml`                   |
 
 `N1`'s contract now carries every section 8.1 row, the trajectory, corridor,
 operation mode, refuge and object list included, so that it is the one source
@@ -59,7 +59,9 @@ not make it invalid. A sample is always delivered; the subscriber decides. `N1` 
 (design section 8.4).
 
 Only the zenoh backend carries the protocol. nano-ros refuses to build an
-image that declares `safety` on another RMW, and `check_e2e.py` says so first.
+image that declares `safety` on another RMW, and `check_e2e.py` says so first;
+it also fails a zenoh image without `safety` and lists every image on another
+RMW as running without E2E.
 
 ## 3. Profiles against the carrier
 

@@ -3,8 +3,9 @@
 # shellcheck disable=SC1091 # lib.sh is sourced by path
 # Start the safety island next to the stack (L4SI_WITH_ISLAND=1), through the nros CLI.
 #
-# The island joins the ego's middleware (zenoh, the job's router, the ego pilot's domain),
-# so it sees Autoware's topics as a separate ECU would.
+# The island joins the ego's middleware directly, with no bridge: L4SI_RMW (zenoh, the job's
+# router; or cyclonedds) in the ego pilot's domain, so it sees Autoware's topics as a separate
+# ECU would.
 #
 #   L4SI_ISLAND_TARGET  host (default)  `nros run` of the bringup's host image: a Linux process
 #                       qemu            the Cortex-R52 image L4SI_ISLAND_IMAGE in QEMU (`nros run
@@ -14,7 +15,8 @@
 #                                       refused, exit 3); hil is the same
 #                       external        an island another repository builds: it brings its
 #                                       own L4SI_ISLAND_CMD (and L4SI_ISLAND_BUILD, if any)
-#   L4SI_ISLAND_IMAGE   the image of system.toml (default: host; qemu_r52 for qemu)
+#   L4SI_ISLAND_IMAGE   the image's base id in system.toml (default: host; qemu_r52 for qemu);
+#                       the image run is the one of that id on L4SI_RMW, or <id>_<rmw> (lib.sh)
 #   L4SI_ISLAND_BUILD   the build command (default: `nros build <image>`, for qemu after
 #                       nros setup and census; `true` runs the image as built, `nros run`
 #                       still rebuilds a stale one)
@@ -37,14 +39,24 @@ nros_bin="${L4SI_NROS:-nros}"
 ready_file="$L4SI_STATE/island.ready"
 rm -f "$ready_file"
 
+image_of() {
+    local id
+    id="$(l4si_island_image "$1")" || die 3 "L4SI_RMW=$L4SI_RMW: no island image for ${1} (docs/design/transport.md)"
+    echo "autoware_safety_island_bringup:$id"
+}
+
 case "$target" in
 host)
-    image="${L4SI_ISLAND_IMAGE:-host}"
+    router=none
+    [ "$L4SI_RMW" = zenoh ] && router="$L4SI_ZENOH_ROUTER"
+    image="$(image_of "${L4SI_ISLAND_IMAGE:-host}")"
     build="${L4SI_ISLAND_BUILD:-$nros_bin build $image}"
-    cmd="$nros_bin run $image --router $L4SI_ZENOH_ROUTER --ready-expect '$ready' --ready-file $ready_file --timeout $ready_timeout"
+    cmd="$nros_bin run $image --router $router --ready-expect '$ready' --ready-file $ready_file --timeout $ready_timeout"
     ;;
 qemu)
-    image="autoware_safety_island_bringup:${L4SI_ISLAND_IMAGE:-qemu_r52}"
+    [ "$L4SI_RMW" = zenoh ] ||
+        die 3 "L4SI_RMW=$L4SI_RMW with L4SI_ISLAND_TARGET=qemu: Cyclone DDS through QEMU's user network is not wired (docs/design/transport.md)"
+    image="$(image_of "${L4SI_ISLAND_IMAGE:-qemu_r52}")"
     board="$(
         python3 - "$L4SI_ROOT/src/autoware_safety_island_bringup/system.toml" "${image#*:}" <<'PY'
 import sys
@@ -81,10 +93,16 @@ log "building the island ($target): $build"
     }
 
 # The ego's middleware, as `scensim seat env ego` gives it once the stack runs (the island
-# starts first): rmw_zenoh, the job's router, the bringup's domain (system.toml, [system]
+# starts first): L4SI_RMW (rmw_zenoh_cpp with the job's router, or rmw_cyclonedds_cpp with
+# CYCLONEDDS_URI as the environment gives it), the bringup's domain (system.toml, [system]
 # domain_id, which is also the ego pilot's in the testbenches).
-export RMW_IMPLEMENTATION=rmw_zenoh_cpp ROS_DOMAIN_ID="${L4SI_ISLAND_DOMAIN:-0}"
-export ZENOH_CONFIG_OVERRIDE="connect/endpoints=[\"$L4SI_ZENOH_ROUTER\"]"
+export ROS_DOMAIN_ID="${L4SI_ISLAND_DOMAIN:-0}"
+if [ "$L4SI_RMW" = zenoh ]; then
+    export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+    export ZENOH_CONFIG_OVERRIDE="connect/endpoints=[\"$L4SI_ZENOH_ROUTER\"]"
+else
+    export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+fi
 log "starting the island: $cmd ($RMW_IMPLEMENTATION, ROS_DOMAIN_ID=$ROS_DOMAIN_ID)"
 (cd "$L4SI_ROOT" && L4SI_STATE="$L4SI_STATE" exec setsid bash -c "exec $cmd") \
     >"$L4SI_STATE/island.log" 2>&1 </dev/null &

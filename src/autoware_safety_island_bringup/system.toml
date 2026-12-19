@@ -9,12 +9,39 @@ rmw = "zenoh"
 ros_edition = "humble"
 domain_id = 0
 default_launch = "system.launch.xml"
+
+# HPC boundary (operator decision, 2026-12-18): Autoware's own RMW, Cyclone DDS
+# (rmw_cyclonedds_cpp) or zenoh (rmw_zenoh_cpp), directly, with no bridge and
+# no type adaptation, in domain_id above (the ego's). The RMW is configuration:
+# `rmw` above is every image's default, and `rmw` in an [image.<id>] states
+# another for that image (one image per RMW: <id>_cyclonedds), so choosing it
+# touches no node source. docs/design/transport.md section 1 says how each RMW
+# is reached and which images build on which.
+# - zenoh: every image is a zenoh-pico client of the HPC's router
+#   (rmw_zenohd). qemu_r52 states its `locator` below (the job's router through
+#   QEMU's user network); Linux images take it from NROS_LOCATOR (`nros run`
+#   sets it to the router it starts, the integration lane to the ego's);
+#   host_freertos keeps its board's default; s32z2's Ethernet is #20 (plan Q10).
+# - Cyclone DDS: discovery as CYCLONEDDS_URI says on a Linux image, or a baked
+#   rmw/cyclonedds.xml (`rmw_config`) on a board. No image is declared on it
+#   yet: nano-ros cannot generate its type support for autoware_adapi_v1_msgs
+#   (transport.md section 1).
+#
 # SI-E2E/A and /B (design V1.0 section 8.4) on nano-ros's built-in E2E
 # protocol (decision Q1): every publisher attaches a CRC-32 and a sequence
 # number, every validated subscription reports the verdict. Only the zenoh
-# backend carries it; nano-ros refuses an image that declares it on another
-# RMW. The per-interface Data ID and profile are in config/e2e.yaml.
-features = ["safety"]
+# backend carries it, so each zenoh image declares `features = ["safety"]`
+# itself; nano-ros refuses it on another RMW, and an image on Cyclone DDS runs
+# without E2E (docs/design/e2e-configuration.md G4). scripts/check_e2e.py
+# checks both and lists every image without E2E. The per-interface Data ID and
+# profile are in config/e2e.yaml.
+#
+# Intra-island transport (design V1.0 section 9.3 open decision 7, plan Q3):
+# PROVISIONAL until WP3 measures timing. The nodes of an image share one
+# zenoh-pico session and reach each other inside it, never through the
+# router: topics by zenoh-pico's local subscriber path (always on), services
+# (I7 -> I6 OperateMrm) by its local queryable path, stated per image as
+# `knobs.rmw.local_queryable = 1`. Changing it touches no node source.
 
 [[component]]
 pkg = "autoware_si_placeholder_rust"
@@ -272,6 +299,7 @@ out = "partitions_model.yaml"
 # Host, Linux process: software in the loop, both branches.
 [image.host]
 board = "linux"
+features = ["safety"]
 args = { branch = "least_cost" }
 
 # The synthetic loads' `load` name (at most "check").
@@ -284,9 +312,11 @@ service_inbox_bytes = 1016
 # (nano-ros RFC-0125 Tier 1). The island's P0 traffic is intra-image.
 [image.host.knobs.rmw]
 matched_only_wire = true
+local_queryable = 1
 
 [image.host_maximum_safety]
 board = "linux"
+features = ["safety"]
 args = { branch = "maximum_safety" }
 
 # The synthetic loads' `load` name (at most "check").
@@ -297,11 +327,13 @@ service_inbox_bytes = 1016
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_maximum_safety.knobs.rmw]
 matched_only_wire = true
+local_queryable = 1
 
 # The census host of qemu_r52: the same launch and arguments, native, so the
 # emulated image's contract is checked against a census of its own profile.
 [image.host_qemu_timing]
 board = "linux"
+features = ["safety"]
 args = { branch = "least_cost", timing = "qemu" }
 
 [image.host_qemu_timing.knobs.params]
@@ -311,26 +343,32 @@ service_inbox_bytes = 1016
 # Host tests: one launch file of launch/test/ each, run with `nros run`.
 [image.host_test_mrm_handler]
 board = "linux"
+features = ["safety"]
 launch = "test/mrm_handler_service_path.launch.xml"
 
 [image.host_test_mrm_service_path]
 board = "linux"
+features = ["safety"]
 launch = "test/mrm_service_path.launch.xml"
 
 [image.host_test_hpc_loss]
 board = "linux"
+features = ["safety"]
 launch = "test/hpc_loss.launch.xml"
 
 [image.host_test_stop_mode]
 board = "linux"
+features = ["safety"]
 launch = "test/stop_mode.launch.xml"
 
 [image.host_test_route_state]
 board = "linux"
+features = ["safety"]
 launch = "test/route_state.launch.xml"
 
 [image.host_test_command_mode_decider]
 board = "linux"
+features = ["safety"]
 launch = "test/command_mode_decider.launch.xml"
 
 # I2's plugin_name (51 bytes) and command_modes (8 modes).
@@ -341,16 +379,19 @@ service_inbox_bytes = 1144
 
 [image.host_test_command_mode_switcher]
 board = "linux"
+features = ["safety"]
 launch = "test/command_mode_switcher.launch.xml"
 
 [image.host_test_time_quality]
 board = "linux"
+features = ["safety"]
 launch = "test/time_quality.launch.xml"
 
 # The census of host_freertos_test_partitions. Linux runs the levels in
 # parallel on several cores, so only a one-core kernel judges the order.
 [image.host_test_partitions]
 board = "linux"
+features = ["safety"]
 launch = "test/partitions.launch.xml"
 
 # The synthetic loads' `load` name (at most "check").
@@ -361,6 +402,7 @@ service_inbox_bytes = 632
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]
 board = "freertos-posix"
+features = ["safety"]
 args = { branch = "least_cost" }
 
 # The synthetic loads' `load` name (at most "check").
@@ -371,11 +413,13 @@ service_inbox_bytes = 1016
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_freertos.knobs.rmw]
 matched_only_wire = true
+local_queryable = 1
 
 # The priority order of the partitions on the board's kernel, on one core: a
 # P3 hog and an I10 overrun never preempt P0-P2 (launch/test/partitions.launch.xml).
 [image.host_freertos_test_partitions]
 board = "freertos-posix"
+features = ["safety"]
 launch = "test/partitions.launch.xml"
 
 # The synthetic loads' `load` name (at most "check").
@@ -387,6 +431,7 @@ service_inbox_bytes = 632
 # GIC port, NETC driver and RTD configuration are WP1 inputs.
 [image.s32z2]
 board = "s32z270-freertos"
+features = ["safety"]
 args = { branch = "least_cost" }
 
 # The synthetic loads' `load` name (at most "check").
@@ -397,6 +442,7 @@ service_inbox_bytes = 1016
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.s32z2.knobs.rmw]
 matched_only_wire = true
+local_queryable = 1
 
 # The priority order of the partitions on the Cortex-R52 in QEMU (MPS3-AN536,
 # FreeRTOS): a P3 hog and an I10 overrun never preempt P0-P2
@@ -404,6 +450,7 @@ matched_only_wire = true
 # entry yet. QEMU runs with icount, so its periods are recorded, never judged.
 [image.qemu_r52_test_partitions]
 board = "mps3-an536-freertos"
+features = ["safety"]
 launch = "test/partitions.launch.xml"
 
 [image.qemu_r52_test_partitions.knobs.params]
@@ -413,13 +460,18 @@ service_inbox_bytes = 632
 # Cortex-R52 in QEMU (MPS3-AN536, FreeRTOS): the same CPU and kernel port as
 # s32z2, on a board QEMU models, so the R52 image boots without hardware.
 # `nros run ...:qemu_r52` starts QEMU; the guest reaches the zenoh router on
-# the host through QEMU's user network (gateway 10.0.2.2).
+# the host (the HPC boundary) through QEMU's user network (gateway 10.0.2.2).
 # timing = "qemu": emulator-only timeouts (config/timing/qemu/), since the
 # guest's CPU per virtual millisecond falls with the host's load.
 [image.qemu_r52]
 board = "mps3-an536-freertos"
+features = ["safety"]
 args = { branch = "least_cost", timing = "qemu" }
+locator = "tcp/10.0.2.2:7447"
 
 [image.qemu_r52.knobs.params]
 max_string_value_bytes = 16
 service_inbox_bytes = 1016
+
+[image.qemu_r52.knobs.rmw]
+local_queryable = 1
