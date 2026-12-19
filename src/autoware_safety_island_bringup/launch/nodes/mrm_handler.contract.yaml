@@ -12,7 +12,6 @@
 # emergency; stock Autoware acts only on its update_rate timer.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   mrm_handler:
@@ -39,7 +38,7 @@ nodes:
         # reaction's mechanism is `application`
         # (../safety_floor.system.posix.yaml), so the age limit counts for
         # `on: omission`.
-        max_age: $(param timeout_operation_mode_availability) s
+        max_outage: $(param timeout_operation_mode_availability) s
         fault_reaction:
           on: [omission]
           reaction: call_mrm

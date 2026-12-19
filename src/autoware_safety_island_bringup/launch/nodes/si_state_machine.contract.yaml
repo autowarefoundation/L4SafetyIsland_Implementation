@@ -6,7 +6,6 @@
 # (issue #142). The vehicle status gives the standstill (badge V).
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   si_state_machine:

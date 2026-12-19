@@ -5,7 +5,6 @@
 # HPC_COMMAND_INVALID to N8 (D3).
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   si_hpc_supervisor:
@@ -21,7 +20,7 @@ nodes:
         # Section 9.2: 3 missed 100 Hz heartbeats = 30 ms. The age bound is
         # the node's heartbeat timeout; the node's step function detects it.
         qos: { depth: 1 }
-        max_age: $(param heartbeat_timeout_ms) ms
+        max_outage: $(param heartbeat_timeout_ms) ms
         fault_reaction:
           on: [omission]
           reaction: declare_hpc_lost

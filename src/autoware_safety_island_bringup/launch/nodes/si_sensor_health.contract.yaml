@@ -5,7 +5,6 @@
 # at 5 Hz (section 8.2).
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   si_sensor_health:
@@ -13,7 +12,7 @@ nodes:
       camera:
         # PROVISIONAL: the blackout debounce is open decision 15
         # (WP0-WP3-SafetyFloor.md section 3, N17).
-        max_age: 200ms
+        max_outage: 200ms
         fault_reaction:
           on: [omission]
           reaction: declare_blackout

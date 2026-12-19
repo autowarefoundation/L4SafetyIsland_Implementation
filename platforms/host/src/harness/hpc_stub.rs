@@ -117,7 +117,7 @@ impl HpcTopic {
         self.interface().period.unwrap_or_default()
     }
 
-    /// The age limit: `N1`'s `max_age` for the topic.
+    /// The age limit: `N1`'s `max_latency` for the topic.
     #[must_use]
     pub fn age_limit(self) -> Duration {
         self.interface().age_limit.unwrap_or_default()

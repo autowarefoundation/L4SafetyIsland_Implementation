@@ -5,7 +5,6 @@
 # E2E/B failures on the bus to N8.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   vehicle_interface:

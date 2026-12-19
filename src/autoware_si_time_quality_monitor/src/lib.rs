@@ -132,7 +132,7 @@ impl State {
             fault_code: output.fault.map_or(0, |code| code.as_u32()),
             ..TimeBaseStatus::default()
         };
-        // ROS time: nano-ros measures a subscription's max_age against it.
+        // ROS time: nano-ros times a subscription's max_latency against it.
         let stamp = nros::Clock::ros_time().now();
         msg.stamp.sec = stamp.sec;
         msg.stamp.nanosec = stamp.nanosec;

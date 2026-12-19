@@ -10,7 +10,7 @@ three agree:
 - every row names a profile of the file, and its Data ID fits the profile's
   width and is unique over the file;
 - the section 8.1 rows are exactly the topics si_safety_gateway (N1)
-  subscribes with a `max_age`, so every row has its age limit and every age
+  subscribes with a `max_latency`, so every row has its age limit and every age
   limit has its row;
 - every topic N1 publishes out of the island has a section 8.2 row.
 
@@ -40,13 +40,13 @@ def gateway_topics(root):
     """Return the N1 contract's age-limited inputs and its outputs to the HPC."""
     contract = load_yaml(root / BRINGUP / "launch/nodes" / f"{GATEWAY}.contract.yaml")
     node = contract["nodes"][GATEWAY]
-    aged = {name for name, sub in node.get("sub", {}).items() if (sub or {}).get("max_age")}
+    aged = {name for name, sub in node.get("sub", {}).items() if (sub or {}).get("max_latency")}
     inputs, outputs = {}, set()
     for topic, row in contract.get("topics", {}).items():
         for endpoint in row.get("sub", []):
             name = endpoint.split("/", 1)[1]
             if name in aged:
-                inputs[topic] = node["sub"][name]["max_age"]
+                inputs[topic] = node["sub"][name]["max_latency"]
         if row.get("external") == "sub" and any(
             endpoint.startswith(GATEWAY + "/") for endpoint in row.get("pub", [])
         ):
@@ -89,7 +89,7 @@ def check(root):
     inputs, outputs = gateway_topics(root)
     ingress = set(config["interfaces"]["hpc_to_island"])
     for topic in sorted(ingress - set(inputs)):
-        errors.append(f"{topic}: section 8.1 row without a max_age in the {GATEWAY} contract")
+        errors.append(f"{topic}: section 8.1 row without a max_latency in the {GATEWAY} contract")
     for topic in sorted(set(inputs) - ingress):
         errors.append(f"{topic}: {GATEWAY} age-limits it, but it has no section 8.1 row")
     for topic in sorted(outputs - set(config["interfaces"]["island_to_hpc"])):

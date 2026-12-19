@@ -23,7 +23,6 @@
 # contracts'.
 
 rlm: v0.3.36
-version: 1
 use: { iso26262: ^1 }
 
 hazards:

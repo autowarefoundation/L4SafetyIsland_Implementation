@@ -4,7 +4,6 @@
 # SOC_ERROR line (A12, section 8.5) is a GPIO, not a topic.
 
 rlm: v0.3.36
-version: 1
 
 nodes:
   si_fault_manager:
