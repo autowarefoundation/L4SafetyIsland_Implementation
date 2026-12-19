@@ -66,9 +66,9 @@ not in this workspace), and on the island the fallback tier takes its place.
 Autoware's switcher keeps its current mode, as it does for any mode it does
 not know.
 
-The list of switchers is in the node's code, not in a `plugins` parameter:
-nano-ros cannot declare a string-array parameter yet (the gap is marked in
-`src/command_mode_switcher.cpp`).
+The `plugins` parameter lists the switchers, as in Autoware; a name that is
+not linked into the node is ignored with a warning, as Autoware ignores a
+plugin it cannot load.
 
 ### Transitions
 
@@ -84,10 +84,10 @@ unanswered or while a transition is incomplete.
 
 ### Parameters
 
-| Parameter     | Autoware | Island | Why                                    |
-| :------------ | :------- | :----- | :------------------------------------- |
-| `update_rate` | 10 Hz    | 100 Hz | The P0 cycle (design V1.0 section 9.1) |
-| `plugins`     | 7 names  | none   | Static configuration, above            |
+| Parameter     | Autoware | Island  | Why                                                        |
+| :------------ | :------- | :------ | :--------------------------------------------------------- |
+| `update_rate` | 10 Hz    | 100 Hz  | The P0 cycle (design V1.0 section 9.1)                     |
+| `plugins`     | 7 names  | 6 names | Static configuration, above (no `ComfortableStopSwitcher`) |
 
 ### Not in the deployment images yet
 
@@ -105,9 +105,6 @@ unit tests for this package at 0.53.2; pre-commit runs `clang-format` and
 | `pluginlib` dropped; the switchers moved from `autoware_command_mode_switcher_plugins` to `src/plugins/` and constructed by name from a static table                                                                               | No plugin is loaded at runtime (design V1.0 section 4.1)                                                                                                                |
 | `ComfortableStopSwitcher` not linked                                                                                                                                                                                               | Static configuration, above                                                                                                                                             |
 | `PullOverSwitcher` selects `fallback` (22), not `main`                                                                                                                                                                             | Static configuration, above                                                                                                                                             |
-| The switchers are listed in the code, not in `plugins`                                                                                                                                                                             | nano-ros has no string-array parameter                                                                                                                                  |
-| The gate and vehicle clients are `rclcpp::Owned<rclcpp::PollClient<...>>`; the reply is polled in `is_requesting()` instead of a per-request callback                                                                              | nano-ros takes no per-request callback on an image without `std::promise` (the S32Z2 image), and every package is built for every image                                 |
-| `service_is_ready()` is read as `ok()` and `value()`                                                                                                                                                                               | nano-ros returns a `ResultOf<bool>` whose `bool` is the probe's success, so Autoware's `!service_is_ready()` would send with no server                                  |
 | `CMakeLists.txt`: `ament_cmake_auto` and `nros_components_register_node` with the literal target and the header; `src/` is a public include directory; the executable is `command_mode_switcher`, not `command_mode_switcher_node` | nano-ros builds ament packages; its metadata probe finds a node only through that call and joins it to the launch node by the executable's name (nano-ros #6930, #6931) |
 | `config/default.param.yaml` is `config/command_mode_switcher.param.yaml`, with a schema                                                                                                                                            | The repository checks each parameter file against the schema of the same name                                                                                           |
 | `update_rate` 100                                                                                                                                                                                                                  | Parameters, above                                                                                                                                                       |

@@ -39,9 +39,7 @@ public:
   using Callback = std::function<void()>;
   ControlGateInterface(rclcpp::Node & node, Callback callback);
   bool is_selected(const CommandPlugin & plugin) const;
-  // nano-ros gap (nano-ros #6954): a client takes no per-request callback on an
-  // image without std::promise, so is_requesting() polls the reply.
-  bool is_requesting();
+  bool is_requesting() const { return requesting_; }
   bool is_in_transition() const;
   bool request(const CommandPlugin & plugin, bool transition);
 
@@ -53,8 +51,7 @@ private:
   void on_filter_status(const CommandFilterStatus & msg);
 
   rclcpp::Node & node_;
-  rclcpp::Owned<rclcpp::PollClient<SelectCommandSource>> cli_source_select_;
-  std::optional<rclcpp::PollClient<SelectCommandSource>::FutureAndRequestId> pending_;
+  rclcpp::Client<SelectCommandSource>::SharedPtr cli_source_select_;
   rclcpp::Subscription<CommandSourceStatus>::SharedPtr sub_source_status_;
   rclcpp::Subscription<CommandFilterStatus>::SharedPtr sub_filter_status_;
 
@@ -70,9 +67,7 @@ public:
   using Callback = std::function<void()>;
   VehicleGateInterface(rclcpp::Node & node, Callback callback);
   bool is_selected(const CommandPlugin & plugin) const;
-  // nano-ros gap (nano-ros #6954): a client takes no per-request callback on an
-  // image without std::promise, so is_requesting() polls the reply.
-  bool is_requesting();
+  bool is_requesting() const { return requesting_; }
   bool is_autoware_control() const;
   bool is_manual_control() const;
   bool request_autoware_control();
@@ -85,8 +80,7 @@ private:
   void on_control_mode(const ControlModeReport & msg);
 
   rclcpp::Node & node_;
-  rclcpp::Owned<rclcpp::PollClient<ControlModeCommand>> cli_control_mode_;
-  std::optional<rclcpp::PollClient<ControlModeCommand>::FutureAndRequestId> pending_;
+  rclcpp::Client<ControlModeCommand>::SharedPtr cli_control_mode_;
   rclcpp::Subscription<ControlModeReport>::SharedPtr sub_control_mode_;
 
   bool requesting_ = false;

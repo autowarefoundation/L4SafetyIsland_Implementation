@@ -18,6 +18,7 @@ nodes:
     params:
       update_rate: { type: double }
       multiple_ecu_enabled: { type: bool }
+      plugins: { type: string_array }
     sub:
       command_mode: {}
       source_status: {}
