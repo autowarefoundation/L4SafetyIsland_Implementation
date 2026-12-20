@@ -1,0 +1,146 @@
+# The scripted HPC, N12 and section 8.2 producers of safety_gateway.launch.xml.
+# The endpoints of N1 are in ../nodes/.
+
+rlm: v0.3.36
+
+nodes:
+  safety_gateway_script:
+    params: {}
+    # The section 8.1 rows are sent one frame per tick in the phases that use
+    # them; their rates are the HPC's (../nodes/si_safety_gateway.contract.yaml).
+    pub:
+      heartbeat: {}
+      capability: {}
+      odd_status: {}
+      kinematic_state: {}
+      acceleration: {}
+      gear_cmd: {}
+      turn_indicators_cmd: {}
+      hazard_lights_cmd: {}
+      trajectory: {}
+      corridor: {}
+      operation_mode_state: {}
+      refuge: {}
+      objects: {}
+      time_base: {}
+      island_state: {}
+      sensor_health: {}
+    sub:
+      verified_heartbeat: { sampled: true }
+      verified_capability: { sampled: true }
+      verified_odd_status: { sampled: true }
+      verified_kinematic_state: { sampled: true }
+      verified_acceleration: { sampled: true }
+      verified_gear_cmd: { sampled: true }
+      verified_turn_indicators_cmd: { sampled: true }
+      verified_hazard_lights_cmd: { sampled: true }
+      verified_trajectory: { sampled: true }
+      verified_corridor: { sampled: true }
+      verified_operation_mode_state: { sampled: true }
+      verified_refuge: { sampled: true }
+      verified_objects: { sampled: true }
+      fault_event: { sampled: true }
+      out_state: { sampled: true }
+      out_sensor_health: { sampled: true }
+    paths:
+      tick:
+        trigger: { timer: { rate: 20Hz } }
+        output: [time_base, island_state, sensor_health]
+
+topics:
+  /si/in/heartbeat:
+    type: autoware_safety_island_msgs/msg/HpcHeartbeat
+    pub: [safety_gateway_script/heartbeat]
+  /si/in/capability:
+    type: autoware_safety_island_msgs/msg/HpcCapability
+    pub: [safety_gateway_script/capability]
+  /si/in/odd_status:
+    type: autoware_safety_island_msgs/msg/OddStatus
+    pub: [safety_gateway_script/odd_status]
+  /localization/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    pub: [safety_gateway_script/kinematic_state]
+  /localization/acceleration:
+    type: geometry_msgs/msg/AccelWithCovarianceStamped
+    pub: [safety_gateway_script/acceleration]
+  /control/command/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    pub: [safety_gateway_script/gear_cmd]
+  /control/command/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    pub: [safety_gateway_script/turn_indicators_cmd]
+  /control/command/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    pub: [safety_gateway_script/hazard_lights_cmd]
+  /planning/scenario_planning/trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    pub: [safety_gateway_script/trajectory]
+  /si/in/corridor:
+    type: autoware_safety_island_msgs/msg/SafetyCorridor
+    pub: [safety_gateway_script/corridor]
+  /api/operation_mode/state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    pub: [safety_gateway_script/operation_mode_state]
+  /si/in/refuge:
+    type: autoware_safety_island_msgs/msg/PullOverRefuge
+    pub: [safety_gateway_script/refuge]
+  /perception/object_recognition/objects:
+    type: autoware_perception_msgs/msg/PredictedObjects
+    pub: [safety_gateway_script/objects]
+  /si/internal/time_base:
+    type: autoware_safety_island_msgs/msg/TimeBaseStatus
+    pub: [safety_gateway_script/time_base]
+  /si/internal/island_state:
+    type: autoware_safety_island_msgs/msg/IslandState
+    pub: [safety_gateway_script/island_state]
+  /si/internal/sensor_health:
+    type: autoware_safety_island_msgs/msg/IslandSensorHealth
+    pub: [safety_gateway_script/sensor_health]
+  /si/verified/heartbeat:
+    type: autoware_safety_island_msgs/msg/HpcHeartbeat
+    sub: [safety_gateway_script/verified_heartbeat]
+  /si/verified/capability:
+    type: autoware_safety_island_msgs/msg/HpcCapability
+    sub: [safety_gateway_script/verified_capability]
+  /si/verified/odd_status:
+    type: autoware_safety_island_msgs/msg/OddStatus
+    sub: [safety_gateway_script/verified_odd_status]
+  /si/verified/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    sub: [safety_gateway_script/verified_kinematic_state]
+  /si/verified/acceleration:
+    type: geometry_msgs/msg/AccelWithCovarianceStamped
+    sub: [safety_gateway_script/verified_acceleration]
+  /si/verified/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    sub: [safety_gateway_script/verified_gear_cmd]
+  /si/verified/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    sub: [safety_gateway_script/verified_turn_indicators_cmd]
+  /si/verified/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    sub: [safety_gateway_script/verified_hazard_lights_cmd]
+  /si/verified/trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    sub: [safety_gateway_script/verified_trajectory]
+  /si/verified/corridor:
+    type: autoware_safety_island_msgs/msg/SafetyCorridor
+    sub: [safety_gateway_script/verified_corridor]
+  /si/verified/operation_mode_state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    sub: [safety_gateway_script/verified_operation_mode_state]
+  /si/verified/refuge:
+    type: autoware_safety_island_msgs/msg/PullOverRefuge
+    sub: [safety_gateway_script/verified_refuge]
+  /si/verified/objects:
+    type: autoware_perception_msgs/msg/PredictedObjects
+    sub: [safety_gateway_script/verified_objects]
+  /si/internal/fault_event:
+    type: autoware_safety_island_msgs/msg/FaultEvent
+    sub: [safety_gateway_script/fault_event]
+  /si/out/state:
+    type: autoware_safety_island_msgs/msg/IslandState
+    sub: [safety_gateway_script/out_state]
+  /si/out/sensor_health:
+    type: autoware_safety_island_msgs/msg/IslandSensorHealth
+    sub: [safety_gateway_script/out_sensor_health]

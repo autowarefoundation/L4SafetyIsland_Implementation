@@ -101,6 +101,10 @@ None.
   event. Stock Autoware publishing over its own RMW sends none.
 - **A time-base status that stops arriving is not detected here.** The last
   status holds until the next one.
+- **Not in the deployment images yet.** With `N1` in `system.launch.xml`
+  the census of the cross images stops: its native census image sizes the
+  executor for 8 contract age monitors while the contract has 15 (nano-ros
+  gap). The host image `host_test_safety_gateway` runs this node.
 - **Silence is not detected here.** A row that stops is `N2`'s to detect.
 - **The trajectory and the object list are not decoded.** Their `.msg`
   files state no bound, so the generated types hold a default capacity (64

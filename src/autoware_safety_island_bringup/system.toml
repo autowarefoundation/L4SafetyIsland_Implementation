@@ -33,6 +33,12 @@ name = "si_fault_manager"
 group_tasks = { main = "p0" }
 
 [[component]]
+pkg = "autoware_si_safety_gateway"
+class = "autoware_si_safety_gateway::SafetyGatewayNode"
+name = "si_safety_gateway"
+group_tasks = { main = "p0" }
+
+[[component]]
 pkg = "autoware_si_state_machine"
 class = "autoware_si_state_machine::StateMachineNode"
 name = "si_state_machine"
@@ -167,6 +173,11 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::TimeQualityScript"
 name = "time_quality_script"
 
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::SafetyGatewayScript"
+name = "safety_gateway_script"
+
 # The partitions of design V1.0 section 9.1, one sched task each, in its
 # priority band; a node's callback group is bound to its partition on its
 # [[component]] row. The order is the degradation order of section 9.1: P3
@@ -266,6 +277,10 @@ launch = "test/time_quality.launch.xml"
 out = "time_quality_model.yaml"
 
 [[model]]
+launch = "test/safety_gateway.launch.xml"
+out = "safety_gateway_model.yaml"
+
+[[model]]
 launch = "test/partitions.launch.xml"
 out = "partitions_model.yaml"
 
@@ -352,6 +367,10 @@ service_inbox_bytes = 884
 [image.host_test_time_quality]
 board = "linux"
 launch = "test/time_quality.launch.xml"
+
+[image.host_test_safety_gateway]
+board = "linux"
+launch = "test/safety_gateway.launch.xml"
 
 # The census of host_freertos_test_partitions. Linux runs the levels in
 # parallel on several cores, so only a one-core kernel judges the order.

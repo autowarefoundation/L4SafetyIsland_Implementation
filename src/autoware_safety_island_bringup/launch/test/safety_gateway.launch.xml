@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of N1 (issue #25): the script plays the HPC on every section 8.1
+       row, N12's time-base status (A3) and the section 8.2 producers N3 and N17,
+       and checks what N1 forwards, the events it sends N8 and its egress. -->
+  <include file="$(dirname)/../nodes/si_safety_gateway.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="safety_gateway_script" name="safety_gateway_script"/>
+</launch>
