@@ -13,6 +13,7 @@ rlm: v0.3.36
 
 nodes:
   si_safety_gateway:
+    params: {}
     sub:
       heartbeat: { max_latency: 20ms }
       capability: { max_latency: 300ms }
@@ -28,8 +29,9 @@ nodes:
       refuge: { max_latency: 2s }
       # Optional row (design V1.0 section 3.5).
       objects: { max_latency: 300ms }
-      # A3 from N12: a lost time base invalidates every age check above.
-      time_base: { sampled: true }
+      # A3 from N12: a lost time base invalidates every age check above; its
+      # TIME_BASE_INVALID is relayed to N8.
+      time_base: {}
       island_state: {}
       sensor_health: {}
     pub:
@@ -89,6 +91,9 @@ nodes:
       forward_objects:
         trigger: { input: [objects] }
         output: [verified_objects, fault_event]
+      relay_time_base:
+        trigger: { input: [time_base] }
+        output: [fault_event]
       egress_state:
         trigger: { input: [island_state] }
         output: [out_state]
