@@ -20,7 +20,7 @@ nodes:
         trigger: { input: [fault_event] }
         reads: [sensor_validity]
         output: [fault_verdict]
-        max_latency: 4ms
+        max_latency: 2.5ms
       tick:
         trigger: { timer: { rate: 100Hz } }
         reads: [sensor_validity]

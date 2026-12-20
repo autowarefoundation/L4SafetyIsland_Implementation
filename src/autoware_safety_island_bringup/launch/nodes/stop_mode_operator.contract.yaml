@@ -29,6 +29,8 @@ nodes:
         trigger: { timer: { rate: 100Hz } }
         reads: [steering, velocity, route_state]
         output: [control, gear, turn_indicators, hazard_lights]
+        # Decision stage, on the stop branch (see ../safety_floor.contract.yaml).
+        max_latency: 2.5ms
 
 topics:
   /vehicle/status/steering_status:

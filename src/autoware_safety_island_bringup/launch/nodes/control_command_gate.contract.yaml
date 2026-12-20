@@ -57,50 +57,46 @@ nodes:
       transition_filter.lat_jerk_lim_for_steer_cmd: { type: double_array }
       transition_filter.lat_jerk_lim_for_steer_rate: { type: double }
       transition_filter.steer_cmd_diff_lim_from_current_steer: { type: double_array }
-    # PROVISIONAL route model (design V1.0 section 9.2): Autoware's gate
-    # forwards each input of the selected source on arrival. Stated so, I5's
-    # 100 Hz sampling lands on the hpc_loss route and its reaction exceeds the
-    # 70 ms. As in the gate's stub contract, only I3's selection (D21) and the
-    # emergency_stop control (I6, E8) trigger a path, and the other inputs
-    # are sampled. The checker takes a timer path to read every sampled input
-    # no path lists, so the diagnostics path lists them.
+    # Route model: as Autoware's gate runs, each input of the selected source
+    # is forwarded on arrival, so every source input triggers `select`; the
+    # vehicle-state inputs of the transition filter are read there. On
+    # hpc_loss the stop command reaches the gate from I5's 100 Hz tick, whose
+    # sampling is charged to the decision stage (../safety_floor.contract.yaml).
     sub:
       stop_control:
-        sampled: true
         # The source times out once no control has come for this long; the
         # timeout is evaluated by the diagnostic task and acted on at the tick.
         max_outage: $(param diag_timeout_error_duration) s
-      stop_gear: { sampled: true }
-      stop_turn_indicators: { sampled: true }
-      stop_hazard_lights: { sampled: true }
+      stop_gear: {}
+      stop_turn_indicators: {}
+      stop_hazard_lights: {}
       main_control:
-        sampled: true
         # As stop_control.
         max_outage: $(param diag_timeout_error_duration) s
-      main_gear: { sampled: true }
-      main_turn_indicators: { sampled: true }
-      main_hazard_lights: { sampled: true }
+      main_gear: {}
+      main_turn_indicators: {}
+      main_hazard_lights: {}
       # Reserved: silent by design, so no outage limit.
-      local_control: { sampled: true }
-      local_gear: { sampled: true }
-      local_turn_indicators: { sampled: true }
-      local_hazard_lights: { sampled: true }
+      local_control: {}
+      local_gear: {}
+      local_turn_indicators: {}
+      local_hazard_lights: {}
       # Reserved: silent by design, so no outage limit.
-      remote_control: { sampled: true }
-      remote_gear: { sampled: true }
-      remote_turn_indicators: { sampled: true }
-      remote_hazard_lights: { sampled: true }
+      remote_control: {}
+      remote_gear: {}
+      remote_turn_indicators: {}
+      remote_hazard_lights: {}
       emergency_stop_control:
         # As stop_control.
         max_outage: $(param diag_timeout_error_duration) s
-      emergency_stop_gear: { sampled: true }
-      emergency_stop_turn_indicators: { sampled: true }
-      emergency_stop_hazard_lights: { sampled: true }
+      emergency_stop_gear: {}
+      emergency_stop_turn_indicators: {}
+      emergency_stop_hazard_lights: {}
       # Reserved: silent by design, so no outage limit.
-      fallback_control: { sampled: true }
-      fallback_gear: { sampled: true }
-      fallback_turn_indicators: { sampled: true }
-      fallback_hazard_lights: { sampled: true }
+      fallback_control: {}
+      fallback_gear: {}
+      fallback_turn_indicators: {}
+      fallback_hazard_lights: {}
       # VehicleStatus and its VehicleStopChecker each subscribe it.
       kinematic_state: { sampled: true, count: 2 }
       acceleration: { sampled: true }
@@ -120,11 +116,39 @@ nodes:
       diagnostics: {}
     paths:
       select:
-        # PROVISIONAL (route model above): a switch, or the emergency_stop
-        # control on arrival. Autoware's gate resends the selected source's
-        # gear, turn and hazard on a switch and forwards its control with the
-        # source's next command.
-        trigger: { input: [source_select, source_change, filter_change, emergency_stop_control] }
+        # A switch, or any input of a source on arrival (route model above).
+        trigger:
+          input:
+            [
+              source_select,
+              source_change,
+              filter_change,
+              emergency_stop_control,
+              stop_control,
+              stop_gear,
+              stop_turn_indicators,
+              stop_hazard_lights,
+              main_control,
+              main_gear,
+              main_turn_indicators,
+              main_hazard_lights,
+              local_control,
+              local_gear,
+              local_turn_indicators,
+              local_hazard_lights,
+              remote_control,
+              remote_gear,
+              remote_turn_indicators,
+              remote_hazard_lights,
+              fallback_control,
+              fallback_gear,
+              fallback_turn_indicators,
+              fallback_hazard_lights,
+              emergency_stop_gear,
+              emergency_stop_turn_indicators,
+              emergency_stop_hazard_lights,
+            ]
+        reads: [kinematic_state, acceleration, steering_status, control_mode]
         output:
           [
             control_cmd,
@@ -146,38 +170,8 @@ nodes:
         trigger: { timer: { rate: 10Hz } }
         output: [control_cmd]
       diagnostics:
-        # The source timeouts; for the other inputs see the route model above.
+        # The source timeouts.
         trigger: { timer: { rate: 100Hz } }
-        reads:
-          [
-            stop_control,
-            stop_gear,
-            stop_turn_indicators,
-            stop_hazard_lights,
-            main_control,
-            main_gear,
-            main_turn_indicators,
-            main_hazard_lights,
-            local_control,
-            local_gear,
-            local_turn_indicators,
-            local_hazard_lights,
-            remote_control,
-            remote_gear,
-            remote_turn_indicators,
-            remote_hazard_lights,
-            emergency_stop_gear,
-            emergency_stop_turn_indicators,
-            emergency_stop_hazard_lights,
-            fallback_control,
-            fallback_gear,
-            fallback_turn_indicators,
-            fallback_hazard_lights,
-            kinematic_state,
-            acceleration,
-            steering_status,
-            control_mode,
-          ]
         output: [diagnostics]
 
 topics:
