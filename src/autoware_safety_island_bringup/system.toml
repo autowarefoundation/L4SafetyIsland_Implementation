@@ -387,7 +387,7 @@ launch = "test/control_command_gate.launch.xml"
 [image.host_test_control_command_gate.knobs.params]
 max_string_value_bytes = 32
 max_array_len = 8
-service_inbox_bytes = 4676
+service_inbox_bytes = 4764
 
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]

@@ -102,7 +102,7 @@ nodes:
       fallback_turn_indicators: { sampled: true }
       fallback_hazard_lights: { sampled: true }
       # VehicleStatus and its VehicleStopChecker each subscribe it.
-      kinematic_state: { sampled: true }
+      kinematic_state: { sampled: true, count: 2 }
       acceleration: { sampled: true }
       steering_status: { sampled: true }
       control_mode: { sampled: true }
