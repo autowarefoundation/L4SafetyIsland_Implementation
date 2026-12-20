@@ -9,15 +9,9 @@ ament_auto_add_library(${PROJECT_NAME} SHARED
   "src/continuous_condition.cpp"
 )
 
-# nano-ros gaps (README.md, "Changes from Autoware"): the image entry finds
-# only a component registered with nros_components_register_node and its
-# HEADER, and sizes it from the contract only when the executable is named
-# after the node.
-target_include_directories(${PROJECT_NAME} PUBLIC src)
-nros_components_register_node(${PROJECT_NAME}
+rclcpp_components_register_node(${PROJECT_NAME}
   PLUGIN "autoware::stop_mode_operator::StopModeOperator"
-  EXECUTABLE stop_mode_operator
-  HEADER stop_mode_operator.hpp
+  EXECUTABLE "stop_mode_operator_node"
 )
 
 if(BUILD_TESTING)
