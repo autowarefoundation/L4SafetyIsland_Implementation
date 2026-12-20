@@ -1,8 +1,7 @@
 # The scripted gPTP stack of time_quality.launch.xml. The endpoints of N12 are
 # in ../nodes/.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   time_quality_script:

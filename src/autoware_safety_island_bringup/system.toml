@@ -343,6 +343,12 @@ service_inbox_bytes = 1144
 board = "linux"
 launch = "test/command_mode_switcher.launch.xml"
 
+# I3's plugins (6 names, the longest 54 bytes).
+[image.host_test_command_mode_switcher.knobs.params]
+max_string_value_bytes = 64
+max_string_array_len = 8
+service_inbox_bytes = 884
+
 [image.host_test_time_quality]
 board = "linux"
 launch = "test/time_quality.launch.xml"
@@ -423,3 +429,8 @@ args = { branch = "least_cost", timing = "qemu" }
 [image.qemu_r52.knobs.params]
 max_string_value_bytes = 16
 service_inbox_bytes = 1016
+
+# Wall clock from the PL031 RTC (host UTC), re-read every 2 s: -icount drifts.
+[image.qemu_r52.knobs.clock]
+source = "board"
+board_resync_interval_ms = 2000

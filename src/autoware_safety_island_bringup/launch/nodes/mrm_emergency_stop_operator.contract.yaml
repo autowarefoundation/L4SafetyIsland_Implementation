@@ -10,8 +10,7 @@
 # the port adds that direct path; stock Autoware waits for its update_rate
 # timer.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   mrm_emergency_stop_operator:
@@ -32,10 +31,12 @@ nodes:
     paths:
       on_operate:
         trigger: { input: [operate] }
+        reads: [control_cmd_in]
         output: [control_cmd]
         max_latency: 4ms
       tick:
         trigger: { timer: { rate: 100Hz } }
+        reads: [control_cmd_in]
         output: [control_cmd, status]
 
 topics:

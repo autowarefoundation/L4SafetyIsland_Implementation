@@ -22,8 +22,7 @@
 # /si/command/*, /si/ego/*, /si/sensing/*, /si/can/*) are the node
 # contracts'.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 use: { iso26262: ^1 }
 
 hazards:

@@ -11,8 +11,7 @@
 # call_mrm runs on arrival: the port acts on the input that makes the
 # emergency; stock Autoware acts only on its update_rate timer.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   mrm_handler:
@@ -39,7 +38,7 @@ nodes:
         # reaction's mechanism is `application`
         # (../safety_floor.system.posix.yaml), so the age limit counts for
         # `on: omission`.
-        max_age: $(param timeout_operation_mode_availability) s
+        max_outage: $(param timeout_operation_mode_availability) s
         fault_reaction:
           on: [omission]
           reaction: call_mrm
@@ -66,6 +65,16 @@ nodes:
     paths:
       call_mrm:
         trigger: { input: [availability, island_mode] }
+        reads:
+          [
+            odometry,
+            control_mode,
+            operation_mode_state,
+            gear,
+            emergency_stop_status,
+            comfortable_stop_status,
+            pull_over_status,
+          ]
         output: [operate_emergency_stop, hazard_lights_cmd]
         max_latency: 4ms
       tick:
@@ -74,6 +83,16 @@ nodes:
         # Autoware's update_rate of 10 Hz it would add 100 ms. PROVISIONAL:
         # MrmState is a 10 Hz signal in section 8.2.
         trigger: { timer: { rate: 100Hz } }
+        reads:
+          [
+            odometry,
+            control_mode,
+            operation_mode_state,
+            gear,
+            emergency_stop_status,
+            comfortable_stop_status,
+            pull_over_status,
+          ]
         output:
           [
             operate_emergency_stop,

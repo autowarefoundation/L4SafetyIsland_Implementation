@@ -3,8 +3,7 @@
 # status), the island IMU (A4) and the HPC reference (B9), cross-checked;
 # divergence or loss to N8.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   si_vehicle_state_estimator:
@@ -21,6 +20,8 @@ nodes:
     paths:
       tick:
         trigger: { timer: { rate: 100Hz } }
+        reads:
+          [velocity_status, steering_status, imu, reference_kinematic_state, reference_acceleration]
         output: [kinematic_state, acceleration, fault_event]
 
 topics:

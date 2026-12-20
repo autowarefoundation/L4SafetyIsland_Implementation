@@ -6,7 +6,7 @@
 # 8.1-8.3: its profile and its Data ID. The other facts of a row have their
 # own source and are not restated here:
 #   - rate: the topic's `rate` in the contracts (launch/**/*.contract.yaml);
-#   - age limit (section 8.1): the `max_age` of the si_safety_gateway (N1)
+#   - age limit (section 8.1): the `max_latency` of the si_safety_gateway (N1)
 #     subscription in launch/nodes/si_safety_gateway.contract.yaml;
 #   - counter width, CRC, length and timestamp: the row's profile, below.
 # nano-ros's E2E is switched on for every image by `[system] features` in
@@ -47,7 +47,7 @@ carrier:
   counter_bits: 64
   crc: crc32 # over the CDR payload, not the attachment
   length: payload # the payload length is the frame's; the CRC covers it
-  timestamp_bits: 64 # publication time; checked against the contract max_age
+  timestamp_bits: 64 # publication time; checked against the contract max_latency
   source_id_bits: 128 # the publisher GID; a new one re-baselines the sequence
   data_id: false
 

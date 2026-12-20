@@ -2,8 +2,7 @@
 # command_mode_switcher's own endpoints are in
 # ../nodes/command_mode_switcher.contract.yaml.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   command_mode_switcher_script:

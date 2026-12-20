@@ -3,8 +3,7 @@
 # (the slow end of 20-50 Hz), P3 40 Hz (20-30 ms), P3s 10 Hz, P4 1 Hz. Each
 # reads the branch's whole parameter file and runs the load it names.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   si_load_p1:

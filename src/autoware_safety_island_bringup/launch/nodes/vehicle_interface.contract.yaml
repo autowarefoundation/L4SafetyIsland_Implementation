@@ -4,8 +4,7 @@
 # from the bus (A13); vehicle status (badge V); achieved values to N9 (F5);
 # E2E/B failures on the bus to N8.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   vehicle_interface:
@@ -25,6 +24,7 @@ nodes:
     paths:
       transmit:
         trigger: { input: [control_cmd] }
+        reads: [gear_cmd, turn_indicators_cmd, hazard_lights_cmd]
         output: [actuation_cmd]
         # Command stage, second P0 cycle: I16 -> CAN FD.
         max_latency: 10ms

@@ -23,7 +23,7 @@
 //!
 //! [`E2eCheck`] is the verdict a receiver reaches on one frame: nano-ros's
 //! validated subscription (CRC, sequence and age against the contract
-//! `max_age`, as `nros_rmw::safety` states them), then the Data ID check `N1` adds
+//! `max_latency`, as `nros_rmw::safety` states them), then the Data ID check `N1` adds
 //! (WP0-WP3-SafetyFloor.md section 3, `N1`). It is the harness's model of
 //! that verdict, run against the section 8.4 threat table; `N1` is tested
 //! against the same table.
@@ -79,7 +79,7 @@ pub struct E2eInterface {
     /// The publication period, from the topic's contract rate (section 8.1
     /// rows only).
     pub period: Option<Duration>,
-    /// The age limit, from `N1`'s `max_age` (section 8.1 rows only).
+    /// The age limit, from `N1`'s `max_latency` (section 8.1 rows only).
     pub age_limit: Option<Duration>,
 }
 
@@ -228,10 +228,10 @@ fn gateway_input(topic: &str, contract: &Yaml) -> Result<(Duration, Duration), S
         .filter_map(Yaml::as_str)
         .find_map(|endpoint| endpoint.strip_prefix("si_safety_gateway/"))
         .ok_or_else(|| format!("{topic}: {GATEWAY} does not subscribe it"))?;
-    let max_age = contract["nodes"][GATEWAY]["sub"][endpoint]["max_age"]
+    let max_latency = contract["nodes"][GATEWAY]["sub"][endpoint]["max_latency"]
         .as_str()
-        .ok_or_else(|| format!("{topic}: no max_age on {GATEWAY}/{endpoint}"))?;
-    Ok((period_of(rate)?, duration(max_age)?))
+        .ok_or_else(|| format!("{topic}: no max_latency on {GATEWAY}/{endpoint}"))?;
+    Ok((period_of(rate)?, duration(max_latency)?))
 }
 
 fn period_of(rate: &str) -> Result<Duration, String> {

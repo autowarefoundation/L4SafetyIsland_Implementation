@@ -70,8 +70,8 @@ until those nodes exist.
 | `/system/operation_mode/availability` | `tier4_system_msgs/msg/OperationModeAvailability` | The island-local availability to `I7` (D1), 100 Hz                           |
 | `/si/internal/fault_event`            | `autoware_safety_island_msgs/msg/FaultEvent`      | `HPC_LIVENESS_LOST`, `HPC_COMMAND_INVALID` to `N8` (D3), severity `HPC_LOST` |
 
-The availability is stamped with ROS time, as in Autoware: nano-ros's
-`max_age` monitor of `I7`'s subscription compares the stamp with that clock.
+The availability is stamped with ROS time, as in Autoware: nano-ros times a
+subscription's `max_latency` against that clock.
 `I7` itself does not read the stamp; it ages the message from its arrival, on
 its node clock, which is ROS time too. The fault is stamped with the island's
 monotonic time.

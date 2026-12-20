@@ -16,9 +16,15 @@
           "type": "boolean",
           "description": "Whether the ECU election selects this switcher. The island is a single ECU.",
           "default": false
+        },
+        "plugins": {
+          "type": "array",
+          "description": "The switchers to construct, by class name. On the island each must be one of the switchers linked into the node.",
+          "items": { "type": "string" },
+          "minItems": 1
         }
       },
-      "required": ["update_rate", "multiple_ecu_enabled"],
+      "required": ["update_rate", "multiple_ecu_enabled", "plugins"],
       "additionalProperties": false
     }
   },

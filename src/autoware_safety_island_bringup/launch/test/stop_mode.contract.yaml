@@ -1,8 +1,7 @@
 # The scripted inputs of stop_mode.launch.xml: I16's vehicle status and the
 # HPC's route state. I5 states its own endpoints in ../nodes/.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   stop_mode_script:

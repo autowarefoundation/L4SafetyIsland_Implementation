@@ -1,8 +1,7 @@
 # The scripted inputs and the I6 stub of mrm_handler_service_path.launch.xml.
 # mrm_handler's own endpoints are in ../nodes/mrm_handler.contract.yaml.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   mrm_handler_script:

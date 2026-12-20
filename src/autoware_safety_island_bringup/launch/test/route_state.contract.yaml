@@ -1,8 +1,7 @@
 # The scripted N8 verdict and I16 vehicle status of route_state.launch.xml.
 # The endpoints of N3 and I5 are in ../nodes/.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   route_state_script:

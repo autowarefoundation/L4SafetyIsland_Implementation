@@ -9,26 +9,25 @@
 # mode, refuge and object list have no consumer in the safety floor yet
 # (I9, I8, N5, N7, N10, N18, N20 come with later work packages).
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   si_safety_gateway:
     sub:
-      heartbeat: { max_age: 20ms }
-      capability: { max_age: 300ms }
-      odd_status: { max_age: 300ms }
-      kinematic_state: { max_age: 60ms }
-      acceleration: { max_age: 60ms }
-      gear_cmd: { max_age: 300ms }
-      turn_indicators_cmd: { max_age: 300ms }
-      hazard_lights_cmd: { max_age: 300ms }
-      trajectory: { max_age: 300ms }
-      corridor: { max_age: 300ms }
-      operation_mode_state: { max_age: 300ms }
-      refuge: { max_age: 2s }
+      heartbeat: { max_latency: 20ms }
+      capability: { max_latency: 300ms }
+      odd_status: { max_latency: 300ms }
+      kinematic_state: { max_latency: 60ms }
+      acceleration: { max_latency: 60ms }
+      gear_cmd: { max_latency: 300ms }
+      turn_indicators_cmd: { max_latency: 300ms }
+      hazard_lights_cmd: { max_latency: 300ms }
+      trajectory: { max_latency: 300ms }
+      corridor: { max_latency: 300ms }
+      operation_mode_state: { max_latency: 300ms }
+      refuge: { max_latency: 2s }
       # Optional row (design V1.0 section 3.5).
-      objects: { max_age: 300ms }
+      objects: { max_latency: 300ms }
       # A3 from N12: a lost time base invalidates every age check above.
       time_base: { sampled: true }
       island_state: {}
@@ -53,42 +52,55 @@ nodes:
     paths:
       forward_heartbeat:
         trigger: { input: [heartbeat] }
+        reads: [time_base]
         output: [verified_heartbeat, fault_event]
       forward_capability:
         trigger: { input: [capability] }
+        reads: [time_base]
         output: [verified_capability, fault_event]
       forward_odd_status:
         trigger: { input: [odd_status] }
+        reads: [time_base]
         output: [verified_odd_status, fault_event]
       forward_kinematic_state:
         trigger: { input: [kinematic_state] }
+        reads: [time_base]
         output: [verified_kinematic_state, fault_event]
       forward_acceleration:
         trigger: { input: [acceleration] }
+        reads: [time_base]
         output: [verified_acceleration, fault_event]
       forward_gear_cmd:
         trigger: { input: [gear_cmd] }
+        reads: [time_base]
         output: [verified_gear_cmd, fault_event]
       forward_turn_indicators_cmd:
         trigger: { input: [turn_indicators_cmd] }
+        reads: [time_base]
         output: [verified_turn_indicators_cmd, fault_event]
       forward_hazard_lights_cmd:
         trigger: { input: [hazard_lights_cmd] }
+        reads: [time_base]
         output: [verified_hazard_lights_cmd, fault_event]
       forward_trajectory:
         trigger: { input: [trajectory] }
+        reads: [time_base]
         output: [verified_trajectory, fault_event]
       forward_corridor:
         trigger: { input: [corridor] }
+        reads: [time_base]
         output: [verified_corridor, fault_event]
       forward_operation_mode_state:
         trigger: { input: [operation_mode_state] }
+        reads: [time_base]
         output: [verified_operation_mode_state, fault_event]
       forward_refuge:
         trigger: { input: [refuge] }
+        reads: [time_base]
         output: [verified_refuge, fault_event]
       forward_objects:
         trigger: { input: [objects] }
+        reads: [time_base]
         output: [verified_objects, fault_event]
       egress_state:
         trigger: { input: [island_state] }

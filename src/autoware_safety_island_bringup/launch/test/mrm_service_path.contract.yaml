@@ -2,8 +2,7 @@
 # command I1 last sent, which I6 starts from. The nodes under test state
 # their own endpoints in ../nodes/.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   mrm_service_path_script:
