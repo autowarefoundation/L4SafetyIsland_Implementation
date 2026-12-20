@@ -30,7 +30,6 @@
 #include <tier4_system_msgs/srv/select_command_source.hpp>
 
 #include <memory>
-#include <optional>  // nano-ros gap: rclcpp.hpp does not bring it in
 #include <string>
 
 namespace autoware::control_command_gate
@@ -39,7 +38,7 @@ namespace autoware::control_command_gate
 class ControlCmdGate : public rclcpp::Node
 {
 public:
-  explicit ControlCmdGate(rclcpp::NodeHandle handle);
+  explicit ControlCmdGate(const rclcpp::NodeOptions & options);
 
 private:
   static constexpr uint16_t unknown = autoware::command_mode_types::sources::unknown;

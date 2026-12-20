@@ -3,7 +3,7 @@
   <!-- The package's parameter file (autoware_control_command_gate/config/), as
        Autoware's own launch file takes it. -->
   <arg name="control_command_gate_param_file" default="$(dirname)/../../../autoware_control_command_gate/config/control_command_gate.param.yaml"/>
-  <node pkg="autoware_control_command_gate" exec="control_command_gate" name="control_command_gate">
+  <node pkg="autoware_control_command_gate" exec="control_command_gate_node" name="control_command_gate">
     <param from="$(var control_command_gate_param_file)"/>
     <!-- The selected command to I16 (F3) and N9 (F6); N1 echoes it to the HPC (badge H). -->
     <remap from="~/output/control" to="/si/command/control_cmd"/>

@@ -49,8 +49,8 @@ VehicleCmdFilterParam declare_filter_params(rclcpp::Node & node, const std::stri
   return p;
 }
 
-ControlCmdGate::ControlCmdGate(rclcpp::NodeHandle handle)
-: Node(handle, "control_command_gate"), diag_(this, 0.5)
+ControlCmdGate::ControlCmdGate(const rclcpp::NodeOptions & options)
+: Node("control_command_gate", options), diag_(this, 0.5)
 {
   using std::placeholders::_1;
   using std::placeholders::_2;
@@ -69,8 +69,6 @@ ControlCmdGate::ControlCmdGate(rclcpp::NodeHandle handle)
 
   selector_ = std::make_unique<CommandSelector>(get_logger());
   diag_.setHardwareID("none");
-  // Stop-gap (nano-ros gap): Autoware's Updater takes its period from this parameter.
-  diag_.setPeriod(declare_parameter<double>("diagnostic_updater.period"));
 
   TimeoutDiag::Params params;
   params.warn_duration_ = declare_parameter<double>("diag_timeout_warn_duration");
@@ -213,3 +211,6 @@ void ControlCmdGate::publish_filter_status()
 }
 
 }  // namespace autoware::control_command_gate
+
+#include <rclcpp_components/register_node_macro.hpp>
+RCLCPP_COMPONENTS_REGISTER_NODE(autoware::control_command_gate::ControlCmdGate)

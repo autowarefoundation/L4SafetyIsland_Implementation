@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.8)
 project(autoware_control_command_gate)
 
-find_package(ament_cmake_auto REQUIRED)
-ament_auto_find_build_dependencies()
+find_package(autoware_cmake REQUIRED)
+autoware_package()
 
-ament_auto_add_library(autoware_control_command_gate SHARED
+ament_auto_add_library(${PROJECT_NAME} SHARED
   "src/control_command_gate.cpp"
   "src/command/interface.cpp"
   "src/command/selector.cpp"
@@ -21,16 +21,19 @@ ament_auto_add_library(autoware_control_command_gate SHARED
 )
 # src/stopgap holds the Autoware headers the island does not have yet
 # (README.md, "Deviations from Autoware").
-target_include_directories(autoware_control_command_gate PUBLIC
+target_include_directories(${PROJECT_NAME} PRIVATE
   "src"
   "src/stopgap"
 )
 
-nros_components_register_node(autoware_control_command_gate
+autoware_agnocast_wrapper_register_node(${PROJECT_NAME}
   PLUGIN "autoware::control_command_gate::ControlCmdGate"
-  # nano-ros gap: the metadata probe names the node after the executable.
-  EXECUTABLE control_command_gate
-  HEADER control_command_gate.hpp
+  EXECUTABLE "control_command_gate_node"
+  AGNOCAST_EXECUTOR CallbackIsolatedAgnocastExecutor
+  ROS2_EXECUTOR SingleThreadedExecutor
 )
+
+if(BUILD_TESTING)
+endif()
 
 ament_auto_package(INSTALL_TO_SHARE config)
