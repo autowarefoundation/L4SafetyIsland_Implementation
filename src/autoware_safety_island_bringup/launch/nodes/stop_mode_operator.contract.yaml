@@ -49,12 +49,8 @@ topics:
     type: autoware_vehicle_msgs/msg/GearCommand
     pub: [stop_mode_operator/gear]
   /system/stop_mode/turn_indicators_cmd:
-    # I1's stop source subscribes it once I1 is ported (#9).
     type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
-    external: sub
     pub: [stop_mode_operator/turn_indicators]
   /system/stop_mode/hazard_lights_cmd:
-    # I1's stop source subscribes it once I1 is ported (#9).
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
-    external: sub
     pub: [stop_mode_operator/hazard_lights]
