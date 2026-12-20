@@ -25,7 +25,7 @@ nodes:
         trigger: { input: [fault_verdict] }
         reads: [odd_status, velocity]
         output: [island_mode, route_state]
-        max_latency: 4ms
+        max_latency: 2.5ms
       tick:
         trigger: { timer: { rate: 100Hz } }
         reads: [odd_status, velocity]

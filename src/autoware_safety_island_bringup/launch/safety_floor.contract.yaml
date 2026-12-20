@@ -6,13 +6,18 @@
 # THE BUDGET (design V1.0 section 9.2; the island reaction is <= 70 ms)
 #
 #   detection  N2 heartbeat lease, 3 missed 100 Hz heartbeats         30 ms
-#   decision   N2 -> N8 -> N3 -> I2 -> I3, 4 ms each                  20 ms
+#   decision   N2 -> N8 -> N3, 2.5 ms each, then one of               20 ms
+#                I2 -> I3, 4 ms each (mode switch)               8 ms
+#                I5's 100 Hz sampling + its tick (stop command)  12.5 ms
 #   command    I1 -> I16 -> CAN FD, one P0 cycle (10 ms) each         20 ms
 #
 # The stage totals are the design's. The split of each stage across its
 # nodes is this contract's and PROVISIONAL: the design gives "2 cycles" for
-# the decision and nothing per node. I7 and I6 take the MRM branch
-# (N3 -> I7 -> I6 -> I1) beside I2 and I3, with the same 8 ms.
+# the decision and nothing per node. The stop branch is the longest: I1
+# forwards I5's stop command on arrival, and I5 sees N3's transition only at
+# its next tick, so N2, N8, N3 and I5 share 10 ms beside I5's 10 ms
+# sampling. I7 and I6 take the MRM branch (N3 -> I7 -> I6 -> I1) beside I2
+# and I3, with the same 8 ms.
 #
 # The actuator response is vehicle-specific (section 9.2): I16's safe state
 # has no settle, so the total is the island's reaction alone.

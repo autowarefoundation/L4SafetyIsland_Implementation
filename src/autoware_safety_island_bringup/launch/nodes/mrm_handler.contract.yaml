@@ -143,14 +143,11 @@ topics:
   /system/emergency/hazard_lights_cmd:
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
     pub: [mrm_handler/hazard_lights_cmd]
-  # I1 takes neither yet (E9 names both; WP0-WP3-SafetyFloor.md section 4).
   /system/emergency/turn_indicators_cmd:
     type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
-    external: sub
     pub: [mrm_handler/turn_indicators_cmd]
   /system/emergency/gear_cmd:
     type: autoware_vehicle_msgs/msg/GearCommand
-    external: sub
     pub: [mrm_handler/gear_cmd]
   /system/emergency_holding:
     type: tier4_system_msgs/msg/EmergencyHoldingState

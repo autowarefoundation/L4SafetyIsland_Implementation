@@ -1,4 +1,53 @@
 <?xml version="1.0"?>
 <launch>
-  <node pkg="autoware_control_command_gate" exec="control_command_gate" name="control_command_gate"/>
+  <!-- The package's parameter file (autoware_control_command_gate/config/), as
+       Autoware's own launch file takes it. -->
+  <arg name="control_command_gate_param_file" default="$(dirname)/../../../autoware_control_command_gate/config/control_command_gate.param.yaml"/>
+  <node pkg="autoware_control_command_gate" exec="control_command_gate_node" name="control_command_gate">
+    <param from="$(var control_command_gate_param_file)"/>
+    <!-- The selected command to I16 (F3) and N9 (F6); N1 echoes it to the HPC (badge H). -->
+    <remap from="~/output/control" to="/si/command/control_cmd"/>
+    <remap from="~/output/gear" to="/si/command/gear_cmd"/>
+    <remap from="~/output/turn_indicators" to="/si/command/turn_indicators_cmd"/>
+    <remap from="~/output/hazard_lights" to="/si/command/hazard_lights_cmd"/>
+    <!-- Source selection from I3 (D21). -->
+    <remap from="~/source/select" to="/si/internal/command_source/select"/>
+    <remap from="~/source/change" to="/si/internal/command_source/change"/>
+    <remap from="~/source/status" to="/si/internal/command_source/status"/>
+    <remap from="~/filter/change" to="/si/internal/command_filter/change"/>
+    <remap from="~/filter/status" to="/si/internal/command_filter/status"/>
+    <!-- The vehicle state of the filter: N4 (ego state) and I16 (vehicle status). -->
+    <remap from="/localization/kinematic_state" to="/si/ego/kinematic_state"/>
+    <remap from="/localization/acceleration" to="/si/ego/acceleration"/>
+    <!-- Source stop: I5 stop_mode_operator (E10). -->
+    <remap from="~/inputs/stop/control" to="/system/stop_mode/control_cmd"/>
+    <remap from="~/inputs/stop/gear" to="/system/stop_mode/gear_cmd"/>
+    <remap from="~/inputs/stop/turn_indicators" to="/system/stop_mode/turn_indicators_cmd"/>
+    <remap from="~/inputs/stop/hazard_lights" to="/system/stop_mode/hazard_lights_cmd"/>
+    <!-- Source main: I9 control (E1), the HPC's gear, turn and hazard commands through N1 (E3). -->
+    <remap from="~/inputs/main/control" to="/control/trajectory_follower/control_cmd"/>
+    <remap from="~/inputs/main/gear" to="/si/verified/gear_cmd"/>
+    <remap from="~/inputs/main/turn_indicators" to="/si/verified/turn_indicators_cmd"/>
+    <remap from="~/inputs/main/hazard_lights" to="/si/verified/hazard_lights_cmd"/>
+    <!-- Source local: N23 local control (B6), reserved. -->
+    <remap from="~/inputs/local/control" to="/si/local/control_cmd"/>
+    <remap from="~/inputs/local/gear" to="/si/local/gear_cmd"/>
+    <remap from="~/inputs/local/turn_indicators" to="/si/local/turn_indicators_cmd"/>
+    <remap from="~/inputs/local/hazard_lights" to="/si/local/hazard_lights_cmd"/>
+    <!-- Source remote: remote command through N1 (E2), reserved: no design section 8.1 row yet. -->
+    <remap from="~/inputs/remote/control" to="/si/remote/control_cmd"/>
+    <remap from="~/inputs/remote/gear" to="/si/remote/gear_cmd"/>
+    <remap from="~/inputs/remote/turn_indicators" to="/si/remote/turn_indicators_cmd"/>
+    <remap from="~/inputs/remote/hazard_lights" to="/si/remote/hazard_lights_cmd"/>
+    <!-- Source emergency_stop: I6 control (E8), I7 gear, turn and hazard (E9). -->
+    <remap from="~/inputs/emergency_stop/control" to="/system/emergency/control_cmd"/>
+    <remap from="~/inputs/emergency_stop/gear" to="/system/emergency/gear_cmd"/>
+    <remap from="~/inputs/emergency_stop/turn_indicators" to="/system/emergency/turn_indicators_cmd"/>
+    <remap from="~/inputs/emergency_stop/hazard_lights" to="/system/emergency/hazard_lights_cmd"/>
+    <!-- Source fallback: I13 control (E7), N7 hazard and gear (E6), reserved. -->
+    <remap from="~/inputs/fallback/control" to="/si/fallback/control_cmd"/>
+    <remap from="~/inputs/fallback/gear" to="/si/fallback/gear_cmd"/>
+    <remap from="~/inputs/fallback/turn_indicators" to="/si/fallback/turn_indicators_cmd"/>
+    <remap from="~/inputs/fallback/hazard_lights" to="/si/fallback/hazard_lights_cmd"/>
+  </node>
 </launch>

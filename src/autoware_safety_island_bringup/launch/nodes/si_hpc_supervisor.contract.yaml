@@ -36,7 +36,7 @@ nodes:
         trigger: { input: [heartbeat] }
         output: [fault_event, availability]
         # Decision stage, first share (see ../safety_floor.contract.yaml).
-        max_latency: 4ms
+        max_latency: 2.5ms
       tick:
         trigger: { timer: { rate: 100Hz } }
         reads: [capability]
