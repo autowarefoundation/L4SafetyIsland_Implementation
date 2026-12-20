@@ -102,11 +102,6 @@ The island keeps Autoware's initial request, the stop mode: the HPC
 requests the autonomous mode through the AD API, and the island admits it
 only in `ADS_ACTIVE` and `DEGRADED`.
 
-### Not in the deployment images yet
-
-The host test image `host_test_command_mode_decider` runs this node;
-`system.launch.xml` does not include it yet: the B4 chain to gear P (#145) brings it in.
-
 ### Deviations from Autoware
 
 The bringup launches the node, so `launch/` is not kept. Autoware ships no

@@ -323,10 +323,14 @@ out = "control_command_gate_model.yaml"
 board = "linux"
 args = { branch = "least_cost" }
 
-# The synthetic loads' `load` name (at most "check").
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.host.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # A sample goes on the wire only while a subscriber outside the image (the
 # HPC) matches its topic; same-image subscribers take it in place
@@ -338,10 +342,14 @@ matched_only_wire = true
 board = "linux"
 args = { branch = "maximum_safety" }
 
-# The synthetic loads' `load` name (at most "check").
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.host_maximum_safety.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_maximum_safety.knobs.rmw]
@@ -353,9 +361,14 @@ matched_only_wire = true
 board = "linux"
 args = { branch = "least_cost", timing = "qemu" }
 
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.host_qemu_timing.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Host tests: one launch file of launch/test/ each, run with `nros run`.
 [image.host_test_mrm_handler]
@@ -439,10 +452,14 @@ service_inbox_bytes = 4764
 board = "freertos-posix"
 args = { branch = "least_cost" }
 
-# The synthetic loads' `load` name (at most "check").
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.host_freertos.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_freertos.knobs.rmw]
@@ -465,10 +482,14 @@ service_inbox_bytes = 632
 board = "s32z270-freertos"
 args = { branch = "least_cost" }
 
-# The synthetic loads' `load` name (at most "check").
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.s32z2.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.s32z2.knobs.rmw]
@@ -496,9 +517,14 @@ service_inbox_bytes = 632
 board = "mps3-an536-freertos"
 args = { branch = "least_cost", timing = "qemu" }
 
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.qemu_r52.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Wall clock from the PL031 RTC (host UTC), re-read every 2 s: -icount drifts.
 [image.qemu_r52.knobs.clock]
