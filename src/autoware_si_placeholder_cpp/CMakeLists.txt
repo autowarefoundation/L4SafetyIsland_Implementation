@@ -12,7 +12,8 @@ find_package(autoware_safety_island_msgs REQUIRED)
 nano_ros_add_node(si_placeholder_cpp
   CLASS autoware_si_placeholder_cpp::Placeholder
   HEADER autoware/si_placeholder_cpp/placeholder.hpp
-  SOURCES src/placeholder.cpp)
+  SOURCES src/placeholder.cpp
+  CALLBACK_GROUPS main)
 
 target_include_directories(autoware_si_placeholder_cpp_si_placeholder_cpp_component
   PUBLIC include)

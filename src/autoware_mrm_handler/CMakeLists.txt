@@ -12,6 +12,7 @@ nros_components_register_node(autoware_mrm_handler
   PLUGIN "autoware::mrm_handler::MrmHandler"
   EXECUTABLE mrm_handler
   HEADER autoware/mrm_handler/mrm_handler_core.hpp
+  CALLBACK_GROUPS main
 )
 
 ament_auto_package(INSTALL_TO_SHARE

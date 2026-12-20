@@ -13,6 +13,7 @@ nros_components_register_node(autoware_mrm_emergency_stop_operator_component
   PLUGIN "autoware::mrm_emergency_stop_operator::MrmEmergencyStopOperator"
   EXECUTABLE mrm_emergency_stop_operator
   HEADER mrm_emergency_stop_operator_core.hpp
+  CALLBACK_GROUPS main
 )
 
 ament_auto_package(INSTALL_TO_SHARE
