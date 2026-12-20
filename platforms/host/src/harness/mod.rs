@@ -35,7 +35,9 @@ use core::time::Duration;
 
 use si_hal::Instant;
 
-pub use e2e::{Direction, E2eCheck, E2eConfig, E2eInterface, E2eProfile, Rejection};
+pub use e2e::{
+    Direction, E2eCheck, E2eConfig, E2eInterface, E2eProfile, Rejection, ValidatedSubscription,
+};
 pub use golden::{GoldenMismatch, assert_golden, compare_with_golden};
 pub use hpc_stub::{HpcFrame, HpcStub, HpcTopic};
 pub use inputs::{InputSpec, Rate, SECTION_3_INPUTS, inputs_of};

@@ -31,6 +31,7 @@
 use core::time::Duration;
 use std::sync::OnceLock;
 
+use si_nodes::safety_gateway::Integrity;
 use yaml_rust2::{Yaml, YamlLoader};
 
 use super::Delivery;
@@ -81,6 +82,9 @@ pub struct E2eInterface {
     pub period: Option<Duration>,
     /// The age limit, from `N1`'s `max_latency` (section 8.1 rows only).
     pub age_limit: Option<Duration>,
+    /// The name of `N1`'s subscription in its contract (section 8.1 rows
+    /// only).
+    pub gateway_endpoint: Option<String>,
 }
 
 /// The bringup's E2E configuration.
@@ -198,11 +202,11 @@ fn interface(
         .as_str()
         .ok_or_else(|| format!("{topic}: no edge"))?
         .to_owned();
-    let (period, age_limit) = if direction == Direction::HpcToIsland {
-        let (period, age_limit) = gateway_input(topic, contract)?;
-        (Some(period), Some(age_limit))
+    let (period, age_limit, gateway_endpoint) = if direction == Direction::HpcToIsland {
+        let (endpoint, period, age_limit) = gateway_input(topic, contract)?;
+        (Some(period), Some(age_limit), Some(endpoint))
     } else {
-        (None, None)
+        (None, None, None)
     };
     Ok(E2eInterface {
         topic: topic.to_owned(),
@@ -212,11 +216,13 @@ fn interface(
         data_id,
         period,
         age_limit,
+        gateway_endpoint,
     })
 }
 
-/// The period and age limit of a section 8.1 topic in the `N1` contract.
-fn gateway_input(topic: &str, contract: &Yaml) -> Result<(Duration, Duration), String> {
+/// The subscription, period and age limit of a section 8.1 topic in the `N1`
+/// contract.
+fn gateway_input(topic: &str, contract: &Yaml) -> Result<(String, Duration, Duration), String> {
     let row = &contract["topics"][topic];
     let rate = row["rate"]
         .as_str()
@@ -231,7 +237,11 @@ fn gateway_input(topic: &str, contract: &Yaml) -> Result<(Duration, Duration), S
     let max_latency = contract["nodes"][GATEWAY]["sub"][endpoint]["max_latency"]
         .as_str()
         .ok_or_else(|| format!("{topic}: no max_latency on {GATEWAY}/{endpoint}"))?;
-    Ok((period_of(rate)?, duration(max_latency)?))
+    Ok((
+        endpoint.to_owned(),
+        period_of(rate)?,
+        duration(max_latency)?,
+    ))
 }
 
 fn period_of(rate: &str) -> Result<Duration, String> {
@@ -341,6 +351,60 @@ impl E2eCheck {
         match counter - expected {
             0 => Ok(()),
             missing => Err(Rejection::Lost { missing }),
+        }
+    }
+}
+
+/// nano-ros's validated subscription on one section 8.1 interface: the
+/// sequence rule of `SafetyValidator` (RFC-0028 section 6), the CRC result,
+/// and the age in whole milliseconds judged against the row's `max_latency`
+/// (`IntegrityStatus::judged_against`: late when over it). The verdict is
+/// the one `N1` reads (`si_nodes::safety_gateway::Integrity`); the Data ID
+/// is not part of it, since the carrier has none (gap G1).
+#[derive(Clone, Debug)]
+pub struct ValidatedSubscription {
+    max_latency_ms: Option<u32>,
+    expected: Option<u32>,
+}
+
+impl ValidatedSubscription {
+    /// A subscription of `interface` that has seen no frame.
+    #[must_use]
+    pub fn new(interface: &E2eInterface) -> Self {
+        Self {
+            max_latency_ms: interface
+                .age_limit
+                .map(|limit| u32::try_from(limit.as_millis()).unwrap_or(u32::MAX)),
+            expected: None,
+        }
+    }
+
+    /// nano-ros's verdict on one delivered frame.
+    pub fn receive<T>(&mut self, delivery: &Delivery<T>) -> Integrity {
+        let frame = &delivery.frame;
+        let (gap, duplicate) = match self.expected {
+            None => {
+                self.expected = Some(frame.counter.wrapping_add(1));
+                (0, false)
+            }
+            Some(expected) if frame.counter < expected => (0, true),
+            Some(expected) => {
+                self.expected = Some(frame.counter.wrapping_add(1));
+                (i64::from(frame.counter - expected), false)
+            }
+        };
+        let age_ms = delivery
+            .at
+            .checked_nanos_since(frame.stamp)
+            .map_or(0, |nanos| nanos / 1_000_000);
+        let age_ms = u32::try_from(age_ms).unwrap_or(u32::MAX);
+        Integrity {
+            gap,
+            duplicate,
+            crc_valid: Some(frame.intact),
+            publisher_changed: false,
+            age_ms: Some(age_ms),
+            late: self.max_latency_ms.is_some_and(|max| age_ms > max),
         }
     }
 }
