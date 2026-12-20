@@ -76,11 +76,6 @@ validation, before the gate.
 
 The filter tables and `builtin_emergency_acceleration` are Autoware's.
 
-### Not in the deployment images yet
-
-The host test image `host_test_control_command_gate` runs this node;
-`system.launch.xml` does not include it yet.
-
 ### Deviations from Autoware
 
 Each change and why. `src/stopgap/` holds the Autoware code the

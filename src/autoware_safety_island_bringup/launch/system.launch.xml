@@ -24,6 +24,10 @@
     <arg name="timing" value="$(var timing)"/>
   </include>
   <include file="$(dirname)/nodes/mrm_emergency_stop_operator.launch.xml"/>
+  <include file="$(dirname)/nodes/command_mode_decider.launch.xml"/>
+  <include file="$(dirname)/nodes/command_mode_switcher.launch.xml"/>
+  <include file="$(dirname)/nodes/stop_mode_operator.launch.xml"/>
+  <include file="$(dirname)/nodes/control_command_gate.launch.xml"/>
   <node pkg="autoware_si_placeholder_rust" exec="si_placeholder_rust" name="si_placeholder_rust">
     <param from="$(dirname)/../config/$(var branch)/si_placeholder_rust.param.yaml"/>
   </node>
