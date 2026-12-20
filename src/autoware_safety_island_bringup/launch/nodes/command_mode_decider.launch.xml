@@ -4,7 +4,7 @@
        own launch file takes it. The island's mode and fault verdict take the place of the
        command mode availability (autoware_command_mode_decider README.md). -->
   <arg name="command_mode_decider_param_file" default="$(dirname)/../../../autoware_command_mode_decider/config/command_mode_decider.param.yaml"/>
-  <node pkg="autoware_command_mode_decider" exec="command_mode_decider" name="command_mode_decider">
+  <node pkg="autoware_command_mode_decider" exec="command_mode_decider_node" name="command_mode_decider">
     <param from="$(var command_mode_decider_param_file)"/>
     <remap from="~/island/mode" to="/si/internal/island_mode"/>
     <remap from="~/island/fault_verdict" to="/si/internal/fault_verdict"/>

@@ -60,13 +60,11 @@ The host test image `host_test_stop_mode` runs this node;
 
 ### Changes from Autoware
 
-| Change                                                                                                                                | Why                                                                                                          |
-| :------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- |
-| `CMakeLists.txt`: `nros_components_register_node` with a `HEADER`; `src/` a public include directory                                  | The image entry finds no component registered with `rclcpp_components_register_node` (nano-ros gap)          |
-| `CMakeLists.txt`: the executable is `stop_mode_operator`, not `stop_mode_operator_node`                                               | nano-ros sizes a component from its contract only when the executable is named after the node (nano-ros gap) |
-| `package.xml`: no `autoware_motion_utils`, `autoware_vehicle_cmd_gate`                                                                | Not in the island workspace; the sources use neither                                                         |
-| `config/default.param.yaml` is `config/stop_mode_operator.param.yaml`, with `schema/stop_mode_operator.schema.json`; `rate` is 100 Hz | The island's parameter convention, a schema per parameter file; E10's rate                                   |
-| No `launch/` and no `design/`                                                                                                         | The bringup launches the node and its contract states the interface                                          |
+| Change                                                                                                                                | Why                                                                        |
+| :------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------- |
+| `package.xml`: no `autoware_motion_utils`, `autoware_vehicle_cmd_gate`                                                                | Not in the island workspace; the sources use neither                       |
+| `config/default.param.yaml` is `config/stop_mode_operator.param.yaml`, with `schema/stop_mode_operator.schema.json`; `rate` is 100 Hz | The island's parameter convention, a schema per parameter file; E10's rate |
+| No `launch/` and no `design/`                                                                                                         | The bringup launches the node and its contract states the interface        |
 
 Autoware ships no unit tests for this package at 0.53.2; pre-commit runs
 `clang-format` and `cpplint` on it here. The stop command, gear P only at

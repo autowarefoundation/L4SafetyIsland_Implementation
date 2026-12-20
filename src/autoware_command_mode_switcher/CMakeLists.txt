@@ -16,19 +16,15 @@ ament_auto_add_library(${PROJECT_NAME} SHARED
   "src/plugins/pull_over.cpp"
   "src/command_mode_switcher.cpp"
 )
-# nano-ros gap (nano-ros #6930): the generated entry includes the registered
-# header, so src/ is a public include directory.
-target_include_directories(${PROJECT_NAME} PUBLIC
+target_include_directories(${PROJECT_NAME} PRIVATE
   "src"
 )
 
-# nano-ros gap (nano-ros #6930, #6931): its metadata probe finds a node only
-# through nros_components_register_node, with the literal target and the
-# header, and joins it to the launch node by the executable's name.
-nros_components_register_node(autoware_command_mode_switcher
+autoware_agnocast_wrapper_register_node(${PROJECT_NAME}
   PLUGIN "autoware::command_mode_switcher::CommandModeSwitcher"
-  EXECUTABLE command_mode_switcher
-  HEADER command_mode_switcher.hpp
+  EXECUTABLE "command_mode_switcher_node"
+  AGNOCAST_EXECUTOR CallbackIsolatedAgnocastExecutor
+  ROS2_EXECUTOR MultiThreadedExecutor
 )
 
 if(BUILD_TESTING)
