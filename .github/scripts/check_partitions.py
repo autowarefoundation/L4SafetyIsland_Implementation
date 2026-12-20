@@ -20,7 +20,9 @@ The check, per image:
 - the sched tasks run as RTOS tasks of their own, so a partition preempts a
   less urgent one: the plan's `executor_shape` is "sched_tasks" where nano-ros
   records it, otherwise the generated entry calls `run_levels` or `run_sched_tasks`,
-  not `run_components` (one executor, the partitions as priority contexts in it).
+  not `run_components` (one executor, the partitions as priority contexts in it);
+- every node of an image of the system launch file is a member of a partition:
+  a node bound to none runs on the boot task, below every partition.
 
 Usage: check_partitions.py IMAGE [--system SYSTEM_TOML] [--build-dir DIR]
 """
@@ -132,6 +134,24 @@ def executor_shape(plan: dict, entries: list[str]) -> tuple[list[str], list[str]
     return lines, ["no generated entry found to tell how the sched tasks run"]
 
 
+def unbound(plan: dict, nodes: list[str]) -> list[str]:
+    """Return the nodes that are a member of no sched task of the plan."""
+    bound = {
+        member[0] for task in plan.get("sched_tasks", []) for member in task.get("members", [])
+    }
+    return [node for node in nodes if node not in bound]
+
+
+def image_nodes(plan_file: Path) -> list[str]:
+    """Return the nodes the image launches, from the entity inventory beside its plan."""
+    inventory = json.loads((plan_file.parent / "nros" / "entity_inventory.json").read_text())
+    return [
+        component["component"]
+        for component in inventory.get("components", [])
+        if component.get("declaration") != "not-launched"
+    ]
+
+
 def entry_texts(plan_file: Path) -> list[str]:
     """Return the texts of the generated entry files beside a priority plan."""
     return [
@@ -185,9 +205,13 @@ def main(argv: list[str]) -> int:
     bringup = Path(args.system).parent.name
     path = plan_path(Path(args.build_dir), bringup, args.image)
     plan = json.loads(path.read_text())
-    lines, failures = check(
-        plan, require_bands=not any(line.startswith("launch") for line in table)
-    )
+    deployment = not any(line.startswith("launch") for line in table)
+    lines, failures = check(plan, require_bands=deployment)
+    loose = unbound(plan, image_nodes(path))
+    if loose:
+        lines.append(f"in no partition: {', '.join(loose)}")
+        if deployment:
+            failures.extend(f"{node}: bound to no partition" for node in loose)
     shape_lines, shape_failures = executor_shape(plan, entry_texts(path))
     lines += shape_lines
     failures += shape_failures
