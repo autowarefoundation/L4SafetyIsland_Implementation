@@ -16,6 +16,8 @@ uint32 CODE_TIME_BASE_INVALID = 4
 uint32 CODE_ACTUATOR_NOT_TRACKING = 5
 uint32 CODE_SENSING_BLACKOUT = 6
 uint32 CODE_FSI_SOC_ERROR = 7
+# N4: the HPC's odometry diverges from the island's dead reckoning.
+uint32 CODE_ODOMETRY_DIVERGED = 8
 
 builtin_interfaces/Time stamp
 

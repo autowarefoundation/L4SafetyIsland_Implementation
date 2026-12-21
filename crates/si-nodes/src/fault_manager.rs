@@ -16,7 +16,7 @@
 //! 6.1 and 8.5, WP0-WP3-SafetyFloor.md section 4).
 //!
 //! The node is a hub built interface-first (PLAN-S32Z2.md section 2.3): all
-//! eleven source ports are declared in [`PORTS`], and a port whose producer
+//! twelve source ports are declared in [`PORTS`], and a port whose producer
 //! does not exist yet is a row with `connected: false`. A report from such a
 //! port is refused, so it never sets a verdict.
 //!
@@ -57,6 +57,9 @@ pub enum Port {
     N9,
     /// `N17` `si_sensor_health` (C20).
     N17,
+    /// `N4` `si_vehicle_state_estimator`, the odometry cross-check (no
+    /// catalogue edge: its note 7 names no odometry arbiter).
+    N4,
     /// `N16` `si_safety_world_model` (C19).
     N16,
     /// `I19` autonomous emergency braking, `/diagnostics` ERROR (C21).
@@ -89,7 +92,7 @@ pub struct PortRow {
 }
 
 /// Every source port, highest priority first.
-pub const PORTS: [PortRow; 11] = [
+pub const PORTS: [PortRow; 12] = [
     PortRow {
         port: Port::Fsi,
         producer: "FSI",
@@ -123,6 +126,13 @@ pub const PORTS: [PortRow; 11] = [
         producer: "N17",
         sources: &[17],
         edge: "C20",
+        connected: true,
+    },
+    PortRow {
+        port: Port::N4,
+        producer: "N4",
+        sources: &[4],
+        edge: "",
         connected: true,
     },
     PortRow {
@@ -235,7 +245,7 @@ pub struct ReactionRow {
 
 /// The fault tree and reaction table of WP3. PROVISIONAL reactions are
 /// marked; the rest follow design V1.0 sections 3.1 and 3.2 directly.
-pub const REACTION_TABLE: [ReactionRow; 8] = [
+pub const REACTION_TABLE: [ReactionRow; 9] = [
     // Section 8.5: an HPC hardware fault or watchdog expiry, the
     // sub-millisecond path to the same reaction as a lost heartbeat.
     // PROVISIONAL.
@@ -281,6 +291,13 @@ pub const REACTION_TABLE: [ReactionRow; 8] = [
         code: FaultCode::SensingBlackout,
         port: Port::N17,
         reaction: Reaction::EmergencyStop,
+    },
+    // Section 8.1: the island uses N4 alone; the HPC plans on a pose the
+    // island does not confirm. PROVISIONAL (the design names no reaction).
+    ReactionRow {
+        code: FaultCode::OdometryDiverged,
+        port: Port::N4,
+        reaction: Reaction::Degrade,
     },
     // Section 10.3 Exit C draws the same declaration from N16 (catalogue
     // note 6); declared, no producer yet.
@@ -595,7 +612,7 @@ mod tests {
     /// The reaction table as WP0-WP3-SafetyFloor.md section 4 and design
     /// V1.0 sections 3.1, 3.2 and 8.5 give it, written out independently of
     /// `REACTION_TABLE`: code, port, verdict severity, port connected.
-    const EXPECTED: [(FaultCode, Port, Severity, bool); 8] = [
+    const EXPECTED: [(FaultCode, Port, Severity, bool); 9] = [
         (FaultCode::FsiSocError, Port::Fsi, Severity::HpcLost, true),
         (FaultCode::E2eVerifyFail, Port::N1, Severity::None, true),
         (
@@ -626,6 +643,12 @@ mod tests {
             FaultCode::SensingBlackout,
             Port::N17,
             Severity::Blackout,
+            true,
+        ),
+        (
+            FaultCode::OdometryDiverged,
+            Port::N4,
+            Severity::Degrade,
             true,
         ),
         (
@@ -707,14 +730,14 @@ mod tests {
     }
 
     #[test]
-    fn all_eleven_ports_are_declared_five_connected() {
-        assert_eq!(PORTS.len(), 11);
+    fn all_twelve_ports_are_declared_six_connected() {
+        assert_eq!(PORTS.len(), 12);
         let connected: Vec<_> = PORTS
             .iter()
             .filter(|p| p.connected)
             .map(|p| p.producer)
             .collect();
-        assert_eq!(connected, ["FSI", "N1", "N2", "N9", "N17"]);
+        assert_eq!(connected, ["FSI", "N1", "N2", "N9", "N17", "N4"]);
         let mut sources: Vec<u16> = PORTS
             .iter()
             .flat_map(|p| p.sources.iter().copied())

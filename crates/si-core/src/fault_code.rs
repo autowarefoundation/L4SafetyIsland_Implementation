@@ -43,10 +43,12 @@ pub enum FaultCode {
     SensingBlackout = 6,
     /// The fault signalling line of the system on chip reports an error.
     FsiSocError = 7,
+    /// The HPC's odometry diverges from the island's own dead reckoning.
+    OdometryDiverged = 8,
 }
 
 /// Every fault code except [`FaultCode::None`], in code order.
-pub const WP3_FAULT_CODES: [FaultCode; 7] = [
+pub const WP3_FAULT_CODES: [FaultCode; 8] = [
     FaultCode::HpcLivenessLost,
     FaultCode::HpcCommandInvalid,
     FaultCode::E2eVerifyFail,
@@ -54,6 +56,7 @@ pub const WP3_FAULT_CODES: [FaultCode; 7] = [
     FaultCode::ActuatorNotTracking,
     FaultCode::SensingBlackout,
     FaultCode::FsiSocError,
+    FaultCode::OdometryDiverged,
 ];
 
 impl FaultCode {
@@ -75,6 +78,7 @@ impl FaultCode {
             5 => Some(Self::ActuatorNotTracking),
             6 => Some(Self::SensingBlackout),
             7 => Some(Self::FsiSocError),
+            8 => Some(Self::OdometryDiverged),
             _ => None,
         }
     }
@@ -92,6 +96,7 @@ impl FaultCode {
             Self::ActuatorNotTracking => "ACTUATOR_NOT_TRACKING",
             Self::SensingBlackout => "SENSING_BLACKOUT",
             Self::FsiSocError => "FSI_SOC_ERROR",
+            Self::OdometryDiverged => "ODOMETRY_DIVERGED",
         }
     }
 
@@ -106,16 +111,19 @@ impl FaultCode {
             Self::ActuatorNotTracking => "N9",
             Self::SensingBlackout => "N17",
             Self::FsiSocError => "FSI",
+            Self::OdometryDiverged => "N4",
         }
     }
 
     /// The edge of the message-flow catalogue the report travels on.
     /// `TIME_BASE_INVALID` has no edge of its own: `N12` tells `N1` (A3), and
-    /// `N1` reports it on its only edge to `N8`, B15.
+    /// `N1` reports it on its only edge to `N8`, B15. `ODOMETRY_DIVERGED` has
+    /// none: the catalogue draws no `N4` -> `N8` edge (its note 7 leaves the
+    /// odometry arbiter unnamed).
     #[must_use]
     pub const fn edge(self) -> &'static str {
         match self {
-            Self::None => "",
+            Self::None | Self::OdometryDiverged => "",
             Self::HpcLivenessLost | Self::HpcCommandInvalid => "D3",
             Self::E2eVerifyFail | Self::TimeBaseInvalid => "B15",
             Self::ActuatorNotTracking => "D22",
@@ -135,7 +143,7 @@ mod tests {
             assert_eq!(FaultCode::from_u32(code.as_u32()), Some(code));
         }
         assert_eq!(FaultCode::from_u32(0), Some(FaultCode::None));
-        assert_eq!(FaultCode::from_u32(8), None);
+        assert_eq!(FaultCode::from_u32(9), None);
     }
 
     #[test]
@@ -153,7 +161,9 @@ mod tests {
                 "{} has no reporter",
                 code.name()
             );
-            assert!(!code.edge().is_empty(), "{} has no edge", code.name());
+            if code != FaultCode::OdometryDiverged {
+                assert!(!code.edge().is_empty(), "{} has no edge", code.name());
+            }
         }
     }
 }
