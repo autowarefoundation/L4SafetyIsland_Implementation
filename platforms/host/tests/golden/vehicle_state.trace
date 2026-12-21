@@ -1,0 +1,11 @@
+# N4 si_vehicle_state_estimator against a scripted vehicle (issue #28) at
+# 10 m/s on a curve, stepped at 100 Hz with the chassis status and the IMU
+# every step and the HPC reference every 20 ms. From 3 s the reference
+# position walks sideways at 1.5 m/s, its speed right: the check window that
+# ends at 4 s finds it beyond the 1 m bound, N4 goes island-only and raises
+# ODOMETRY_DIVERGED, and N8 degrades.
+# Format: <time ms> <source> <event>. Regenerate: SI_BLESS_GOLDEN=1 cargo test.
+    0.000 N4 pose=reference motion=imu
+ 4000.000 N4 pose=island diverged motion=imu
+ 4000.000 N4 raised ODOMETRY_DIVERGED
+ 4000.000 N8 verdict DEGRADE ODOMETRY_DIVERGED
