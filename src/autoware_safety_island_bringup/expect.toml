@@ -96,6 +96,9 @@ expect = ["command_mode_switcher_script: PASS"]
 [image.host_test_time_quality]
 expect = ["time_quality_script: PASS"]
 
+[image.host_test_vehicle_state]
+expect = ["vehicle_state_script: PASS"]
+
 # The loads run and the check reads their trace. Linux runs the partitions'
 # levels in parallel on several cores, so its verdict is not the test's: the
 # FreeRTOS image below is.

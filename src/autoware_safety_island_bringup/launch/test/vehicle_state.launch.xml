@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of N4 (issue #28): the script plays the vehicle (A4) and the
+       HPC reference (B9) and checks N4's ego state and its fault to N8. It
+       reads N4's parameter file for the noise figures it checks against. -->
+  <include file="$(dirname)/../nodes/si_vehicle_state_estimator.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="vehicle_state_script" name="vehicle_state_script">
+    <param from="$(dirname)/../../config/least_cost/si_vehicle_state_estimator.param.yaml"/>
+  </node>
+</launch>

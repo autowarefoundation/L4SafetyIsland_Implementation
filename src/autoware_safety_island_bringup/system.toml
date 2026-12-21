@@ -168,6 +168,16 @@ class = "autoware::safety_island_test_harness::TimeQualityScript"
 name = "time_quality_script"
 
 [[component]]
+pkg = "autoware_si_vehicle_state_estimator"
+class = "autoware_si_vehicle_state_estimator::VehicleStateEstimatorNode"
+name = "si_vehicle_state_estimator"
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::VehicleStateScript"
+name = "vehicle_state_script"
+
+[[component]]
 pkg = "autoware_control_command_gate"
 class = "autoware::control_command_gate::ControlCmdGate"
 name = "control_command_gate"
@@ -276,6 +286,10 @@ launch = "test/time_quality.launch.xml"
 out = "time_quality_model.yaml"
 
 [[model]]
+launch = "test/vehicle_state.launch.xml"
+out = "vehicle_state_model.yaml"
+
+[[model]]
 launch = "test/partitions.launch.xml"
 out = "partitions_model.yaml"
 
@@ -366,6 +380,11 @@ service_inbox_bytes = 884
 [image.host_test_time_quality]
 board = "linux"
 launch = "test/time_quality.launch.xml"
+
+# N4 against a scripted vehicle and HPC reference (#28).
+[image.host_test_vehicle_state]
+board = "linux"
+launch = "test/vehicle_state.launch.xml"
 
 # The census of host_freertos_test_partitions. Linux runs the levels in
 # parallel on several cores, so only a one-core kernel judges the order.
