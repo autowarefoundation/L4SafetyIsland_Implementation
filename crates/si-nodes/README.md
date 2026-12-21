@@ -18,6 +18,9 @@ Node logic of the new island nodes (`N*`) as pure step functions.
 - `time_quality_monitor`: `N12` `si_time_quality_monitor`, time-base
   validity from the gPTP sync state
   ([src/autoware_si_time_quality_monitor](../../src/autoware_si_time_quality_monitor/README.md)).
+- `vehicle_state_estimator`: `N4` `si_vehicle_state_estimator`, the island's
+  own ego state and the odometry cross-check
+  ([src/autoware_si_vehicle_state_estimator](../../src/autoware_si_vehicle_state_estimator/README.md)).
 
 ## Design notes
 

@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 si-core = { workspace = true }
 si-hal = { workspace = true }
+libm = { workspace = true }
 
 [dev-dependencies]
 proptest = { version = "1.9", default-features = false, features = ["std"] }

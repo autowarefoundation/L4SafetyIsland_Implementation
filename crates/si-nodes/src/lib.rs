@@ -26,6 +26,7 @@ pub mod hpc_supervisor;
 pub mod state_machine;
 pub mod synthetic_load;
 pub mod time_quality_monitor;
+pub mod vehicle_state_estimator;
 
 use si_hal::Instant;
 
