@@ -1,18 +1,32 @@
 # N4 si_vehicle_state_estimator: partition P0, 100 Hz (design V1.0 sections
 # 6.1, 9.1). Island odometry (badge E) from the chassis (A4, through I16's
-# status), the island IMU (A4) and the HPC reference (B9), cross-checked;
-# divergence or loss to N8.
+# velocity status) and the island IMU (A4), cross-checked against the HPC
+# reference (B9); a divergence to N8 (no catalogue edge, its note 7).
 
-rlm: v0.3.51
+rlm: v0.3.36
 
 nodes:
   si_vehicle_state_estimator:
+    # The node package's schema states them; config/<branch>/ sets them.
+    params:
+      chassis_timeout_ms: { type: integer }
+      imu_timeout_ms: { type: integer }
+      reference_timeout_ms: { type: integer }
+      check_window_ms: { type: integer }
+      max_position_error_mm: { type: integer }
+      max_yaw_error_mrad: { type: integer }
+      max_speed_error_mmps: { type: integer }
+      speed_mismatch_count: { type: integer }
+      speed_sd_mmps: { type: integer }
+      imu_yaw_rate_sd_mradps: { type: integer }
+      chassis_yaw_rate_sd_mradps: { type: integer }
+      imu_acceleration_sd_mmps2: { type: integer }
+      chassis_acceleration_sd_mmps2: { type: integer }
     sub:
+      # Read by the tick: the newest of each since the previous tick.
       velocity_status: { sampled: true }
-      steering_status: { sampled: true }
       imu: { sampled: true }
       reference_kinematic_state: { sampled: true }
-      reference_acceleration: { sampled: true }
     pub:
       kinematic_state: {}
       acceleration: {}
@@ -20,26 +34,19 @@ nodes:
     paths:
       tick:
         trigger: { timer: { rate: 100Hz } }
-        reads:
-          [velocity_status, steering_status, imu, reference_kinematic_state, reference_acceleration]
+        reads: [velocity_status, imu, reference_kinematic_state]
         output: [kinematic_state, acceleration, fault_event]
 
 topics:
   /si/verified/kinematic_state:
     type: nav_msgs/msg/Odometry
     sub: [si_vehicle_state_estimator/reference_kinematic_state]
-  /si/verified/acceleration:
-    type: geometry_msgs/msg/AccelWithCovarianceStamped
-    sub: [si_vehicle_state_estimator/reference_acceleration]
   /si/internal/fault_event:
     type: autoware_safety_island_msgs/msg/FaultEvent
     pub: [si_vehicle_state_estimator/fault_event]
   /vehicle/status/velocity_status:
     type: autoware_vehicle_msgs/msg/VelocityReport
     sub: [si_vehicle_state_estimator/velocity_status]
-  /vehicle/status/steering_status:
-    type: autoware_vehicle_msgs/msg/SteeringReport
-    sub: [si_vehicle_state_estimator/steering_status]
   # Badge E: the consumers (I9, N5, N7, ...) come in later work packages.
   /si/ego/kinematic_state:
     type: nav_msgs/msg/Odometry

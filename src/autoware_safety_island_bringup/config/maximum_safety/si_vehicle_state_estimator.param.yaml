@@ -1,0 +1,15 @@
+/**:
+  ros__parameters:
+    chassis_timeout_ms: 50
+    imu_timeout_ms: 50
+    reference_timeout_ms: 100
+    check_window_ms: 1000
+    max_position_error_mm: 1000
+    max_yaw_error_mrad: 100
+    max_speed_error_mmps: 1000
+    speed_mismatch_count: 5
+    speed_sd_mmps: 100
+    imu_yaw_rate_sd_mradps: 5
+    chassis_yaw_rate_sd_mradps: 20
+    imu_acceleration_sd_mmps2: 100
+    chassis_acceleration_sd_mmps2: 500

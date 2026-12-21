@@ -1,4 +1,8 @@
 <?xml version="1.0"?>
 <launch>
-  <node pkg="autoware_si_vehicle_state_estimator" exec="si_vehicle_state_estimator" name="si_vehicle_state_estimator"/>
+  <!-- Design branch: least_cost or maximum_safety (ARCHITECTURE.md section 2). -->
+  <arg name="branch" default="least_cost"/>
+  <node pkg="autoware_si_vehicle_state_estimator" exec="si_vehicle_state_estimator" name="si_vehicle_state_estimator">
+    <param from="$(dirname)/../../config/$(var branch)/si_vehicle_state_estimator.param.yaml"/>
+  </node>
 </launch>

@@ -1,0 +1,120 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parameters for si_vehicle_state_estimator",
+  "type": "object",
+  "definitions": {
+    "si_vehicle_state_estimator": {
+      "type": "object",
+      "properties": {
+        "chassis_timeout_ms": {
+          "type": "integer",
+          "description": "Silence of the chassis status after which there is no ego state. PROVISIONAL: five periods of the 100 Hz chassis signals (design V1.0 section 6.2).",
+          "default": 50,
+          "minimum": 1
+        },
+        "imu_timeout_ms": {
+          "type": "integer",
+          "description": "Silence of the island IMU after which the chassis alone is used. PROVISIONAL: five periods of the 100 Hz IMU (section 6.2, rank 4).",
+          "default": 50,
+          "minimum": 1
+        },
+        "reference_timeout_ms": {
+          "type": "integer",
+          "description": "Silence of the HPC reference odometry after which it counts as lost. PROVISIONAL: five periods of B9's 50 Hz.",
+          "default": 100,
+          "minimum": 1
+        },
+        "check_window_ms": {
+          "type": "integer",
+          "description": "The length of one pose cross-check against the reference. With max_position_error_mm it sets the detection floor: a reference walking slower than the bound per window passes. PROVISIONAL: design V1.0 states no window.",
+          "default": 1000,
+          "minimum": 1
+        },
+        "max_position_error_mm": {
+          "type": "integer",
+          "description": "The largest distance between the reference and the island's track at the end of a check window. PROVISIONAL: design V1.0 states no bound.",
+          "default": 1000,
+          "minimum": 1
+        },
+        "max_yaw_error_mrad": {
+          "type": "integer",
+          "description": "The largest yaw difference between the reference and the island's track at the end of a check window. PROVISIONAL.",
+          "default": 100,
+          "minimum": 1
+        },
+        "max_speed_error_mmps": {
+          "type": "integer",
+          "description": "The largest difference between the reference speed and the chassis speed. PROVISIONAL.",
+          "default": 1000,
+          "minimum": 1
+        },
+        "speed_mismatch_count": {
+          "type": "integer",
+          "description": "Consecutive references beyond the speed bound that make a divergence: 100 ms of B9. PROVISIONAL.",
+          "default": 5,
+          "minimum": 1
+        },
+        "speed_sd_mmps": {
+          "type": "integer",
+          "description": "Standard deviation of the chassis longitudinal velocity, for the covariance. PROVISIONAL: a wheel-speed figure until I16 states its sensor.",
+          "default": 100,
+          "minimum": 0
+        },
+        "imu_yaw_rate_sd_mradps": {
+          "type": "integer",
+          "description": "Standard deviation of the IMU yaw rate. PROVISIONAL: an automotive MEMS gyro.",
+          "default": 5,
+          "minimum": 0
+        },
+        "chassis_yaw_rate_sd_mradps": {
+          "type": "integer",
+          "description": "Standard deviation of the chassis (ESC) yaw rate. PROVISIONAL: four times the IMU's.",
+          "default": 20,
+          "minimum": 0
+        },
+        "imu_acceleration_sd_mmps2": {
+          "type": "integer",
+          "description": "Standard deviation of the IMU longitudinal acceleration. PROVISIONAL.",
+          "default": 100,
+          "minimum": 0
+        },
+        "chassis_acceleration_sd_mmps2": {
+          "type": "integer",
+          "description": "Standard deviation of the derivative of the chassis speed. PROVISIONAL.",
+          "default": 500,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "chassis_timeout_ms",
+        "imu_timeout_ms",
+        "reference_timeout_ms",
+        "check_window_ms",
+        "max_position_error_mm",
+        "max_yaw_error_mrad",
+        "max_speed_error_mmps",
+        "speed_mismatch_count",
+        "speed_sd_mmps",
+        "imu_yaw_rate_sd_mradps",
+        "chassis_yaw_rate_sd_mradps",
+        "imu_acceleration_sd_mmps2",
+        "chassis_acceleration_sd_mmps2"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/si_vehicle_state_estimator"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}
