@@ -5,6 +5,9 @@
   <!-- Timing profile: board (the design's budgets) or qemu (the emulated Cortex-R52 only,
        config/timing/qemu/). The image's args in system.toml choose it. -->
   <arg name="timing" default="board"/>
+  <!-- The command chain (I2, I3, I5, I1). Off where an image cannot run it yet
+       (system.toml): s32z2, whose RAM is sized in WP1, and qemu_r52 (#165). -->
+  <arg name="command_chain" default="true"/>
 
   <!-- The safety-floor nodes in the images. The README of each node package
        says what keeps a node out; safety_floor.launch.xml is the planned set. -->
@@ -24,10 +27,12 @@
     <arg name="timing" value="$(var timing)"/>
   </include>
   <include file="$(dirname)/nodes/mrm_emergency_stop_operator.launch.xml"/>
-  <include file="$(dirname)/nodes/command_mode_decider.launch.xml"/>
-  <include file="$(dirname)/nodes/command_mode_switcher.launch.xml"/>
-  <include file="$(dirname)/nodes/stop_mode_operator.launch.xml"/>
-  <include file="$(dirname)/nodes/control_command_gate.launch.xml"/>
+  <group if="$(var command_chain)">
+    <include file="$(dirname)/nodes/command_mode_decider.launch.xml"/>
+    <include file="$(dirname)/nodes/command_mode_switcher.launch.xml"/>
+    <include file="$(dirname)/nodes/stop_mode_operator.launch.xml"/>
+    <include file="$(dirname)/nodes/control_command_gate.launch.xml"/>
+  </group>
   <node pkg="autoware_si_placeholder_rust" exec="si_placeholder_rust" name="si_placeholder_rust">
     <param from="$(dirname)/../config/$(var branch)/si_placeholder_rust.param.yaml"/>
   </node>
