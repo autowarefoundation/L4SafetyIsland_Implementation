@@ -16,15 +16,18 @@ default_launch = "system.launch.xml"
 # RMW. The per-interface Data ID and profile are in config/e2e.yaml.
 features = ["safety"]
 
+# The placeholders, no node of the design, run in P4, the partition shed first.
 [[component]]
 pkg = "autoware_si_placeholder_rust"
 class = "autoware_si_placeholder_rust::Placeholder"
 name = "si_placeholder_rust"
+group_tasks = { main = "p4" }
 
 [[component]]
 pkg = "autoware_si_placeholder_cpp"
 class = "autoware_si_placeholder_cpp::Placeholder"
 name = "si_placeholder_cpp"
+group_tasks = { main = "p4" }
 
 [[component]]
 pkg = "autoware_si_fault_manager"
@@ -96,6 +99,7 @@ group_tasks = { load = "p0" }
 pkg = "autoware_mrm_handler"
 class = "autoware::mrm_handler::MrmHandler"
 name = "mrm_handler"
+group_tasks = { main = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
@@ -106,6 +110,7 @@ name = "mrm_handler_script"
 pkg = "autoware_si_hpc_supervisor"
 class = "autoware_si_hpc_supervisor::HpcSupervisorNode"
 name = "si_hpc_supervisor"
+group_tasks = { main = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
@@ -116,6 +121,7 @@ name = "hpc_loss_script"
 pkg = "autoware_mrm_emergency_stop_operator"
 class = "autoware::mrm_emergency_stop_operator::MrmEmergencyStopOperator"
 name = "mrm_emergency_stop_operator"
+group_tasks = { main = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"

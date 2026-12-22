@@ -1,6 +1,11 @@
 """Tests of check_partitions.py: python3 -m unittest test_check_partitions."""
 
+import contextlib
 import copy
+import io
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
 import check_partitions
@@ -111,6 +116,70 @@ class ExecutorShapeTest(unittest.TestCase):
     def test_one_sched_task_needs_no_tasks(self):
         plan = dict(FREERTOS, sched_tasks=FREERTOS["sched_tasks"][:1])
         self.assertEqual(check_partitions.executor_shape(plan, []), ([], []))
+
+
+class UnboundTest(unittest.TestCase):
+    def test_every_node_bound_passes(self):
+        self.assertEqual(
+            check_partitions.unbound(FREERTOS, ["si_fault_manager", "si_synthetic_load"]), []
+        )
+
+    def test_an_unbound_node_is_named(self):
+        self.assertEqual(
+            check_partitions.unbound(FREERTOS, ["si_fault_manager", "mrm_handler"]), ["mrm_handler"]
+        )
+
+
+class MainTest(unittest.TestCase):
+    SYSTEM = """
+[image.host_freertos]
+board = "freertos-posix"
+
+[image.host_test_x]
+board = "freertos-posix"
+launch = "test/x.launch.xml"
+"""
+
+    def run_main(self, image, nodes):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            bringup = root / "src" / "bringup"
+            bringup.mkdir(parents=True)
+            (bringup / "system.toml").write_text(self.SYSTEM)
+            plan_dir = root / "build" / f"freertos-bringup-{image}" / "cmake"
+            (plan_dir / "nros").mkdir(parents=True)
+            plan = dict(FREERTOS, executor_shape="sched_tasks")
+            (plan_dir / "nros_priority_plan.json").write_text(json.dumps(plan))
+            components = [{"component": node, "declaration": "stated"} for node in nodes]
+            components.append({"component": "not_in_the_image", "declaration": "not-launched"})
+            inventory = {"components": components}
+            (plan_dir / "nros" / "entity_inventory.json").write_text(json.dumps(inventory))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = check_partitions.main(
+                    [
+                        image,
+                        "--system",
+                        str(bringup / "system.toml"),
+                        "--build-dir",
+                        str(root / "build"),
+                    ]
+                )
+            return code, out.getvalue()
+
+    def test_a_deployment_image_with_every_node_bound_passes(self):
+        code, out = self.run_main("host_freertos", ["si_fault_manager", "si_synthetic_load"])
+        self.assertEqual(code, 0, out)
+
+    def test_a_deployment_image_with_an_unbound_node_fails(self):
+        code, out = self.run_main("host_freertos", ["si_fault_manager", "mrm_handler"])
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL mrm_handler: bound to no partition", out)
+
+    def test_a_test_image_may_leave_a_node_unbound(self):
+        code, out = self.run_main("host_test_x", ["si_fault_manager", "mrm_handler_script"])
+        self.assertEqual(code, 0, out)
+        self.assertIn("in no partition: mrm_handler_script", out)
 
 
 class ImageTableTest(unittest.TestCase):

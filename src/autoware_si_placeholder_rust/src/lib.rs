@@ -65,6 +65,7 @@ impl Component for Placeholder {
             .and_then(|v| v.parse().ok())
             .unwrap_or(100);
         let mut node = ctx.create_node(NodeOptions::new("si_placeholder_rust"))?;
+        node.callback_group("main")?;
         let publisher = node.create_publisher_for_topic::<HpcHeartbeat>(TOPIC)?;
         let _timer =
             node.create_timer_for_callback_name("on_tick", TimerDuration::from_millis(period_ms))?;

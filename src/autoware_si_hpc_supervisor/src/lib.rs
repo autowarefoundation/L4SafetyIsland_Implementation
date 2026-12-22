@@ -219,6 +219,7 @@ impl Component for HpcSupervisorNode {
         .iter()
         .all(|ok| *ok);
         let mut node = ctx.create_node(NodeOptions::new("si_hpc_supervisor"))?;
+        node.callback_group("main")?;
         let _heartbeat = node
             .create_subscription_for_callback_name::<HpcHeartbeat>("heartbeat", HEARTBEAT_TOPIC)?;
         let _capability = node.create_subscription_for_callback_name::<HpcCapability>(
