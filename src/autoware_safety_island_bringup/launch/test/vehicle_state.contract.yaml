@@ -1,0 +1,49 @@
+# The scripted vehicle and HPC reference of vehicle_state.launch.xml. The
+# endpoints of N4 are in ../nodes/.
+
+rlm: v0.3.51
+
+nodes:
+  vehicle_state_script:
+    params:
+      chassis_timeout_ms: { type: integer }
+      imu_timeout_ms: { type: integer }
+      reference_timeout_ms: { type: integer }
+      check_window_ms: { type: integer }
+      max_position_error_mm: { type: integer }
+      max_yaw_error_mrad: { type: integer }
+      max_speed_error_mmps: { type: integer }
+      speed_mismatch_count: { type: integer }
+      speed_sd_mmps: { type: integer }
+      imu_yaw_rate_sd_mradps: { type: integer }
+      chassis_yaw_rate_sd_mradps: { type: integer }
+      imu_acceleration_sd_mmps2: { type: integer }
+      chassis_acceleration_sd_mmps2: { type: integer }
+    pub:
+      velocity_status: {}
+      imu: {}
+      reference: {}
+    sub:
+      kinematic_state: { sampled: true }
+      fault_event: { sampled: true }
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output: [velocity_status, imu, reference]
+
+topics:
+  /vehicle/status/velocity_status:
+    type: autoware_vehicle_msgs/msg/VelocityReport
+    pub: [vehicle_state_script/velocity_status]
+  /si/sensing/imu:
+    type: sensor_msgs/msg/Imu
+    pub: [vehicle_state_script/imu]
+  /si/verified/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    pub: [vehicle_state_script/reference]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    sub: [vehicle_state_script/kinematic_state]
+  /si/internal/fault_event:
+    type: autoware_safety_island_msgs/msg/FaultEvent
+    sub: [vehicle_state_script/fault_event]

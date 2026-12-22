@@ -49,7 +49,9 @@
   `FaultEvent.msg`; `tests/fault_manager.rs` scripts every source port of
   `N8` and persists its DTCs across restarts; `tests/state_machine.rs` runs
   `N8` into `N3` on the D1 scenarios; `tests/time_quality.rs` runs `N12`
-  against a scripted gPTP stack, its fault relayed to `N8`.
+  against a scripted gPTP stack, its fault relayed to `N8`;
+  `tests/vehicle_state.rs` runs `N4` against a scripted vehicle and HPC
+  reference, its divergence into `N8`.
 
 ## Writing a node test with the harness
 

@@ -14,6 +14,7 @@ ament_auto_add_library(autoware_safety_island_test_harness STATIC
   src/route_state_script.cpp
   src/stop_mode_script.cpp
   src/time_quality_script.cpp
+  src/vehicle_state_script.cpp
 )
 
 nros_components_register_node(autoware_safety_island_test_harness
@@ -68,6 +69,12 @@ nros_components_register_node(autoware_safety_island_test_harness
   PLUGIN "autoware::safety_island_test_harness::TimeQualityScript"
   EXECUTABLE time_quality_script
   HEADER autoware/safety_island_test_harness/time_quality_script.hpp
+)
+
+nros_components_register_node(autoware_safety_island_test_harness
+  PLUGIN "autoware::safety_island_test_harness::VehicleStateScript"
+  EXECUTABLE vehicle_state_script
+  HEADER autoware/safety_island_test_harness/vehicle_state_script.hpp
 )
 
 ament_auto_package()

@@ -25,6 +25,7 @@ si-core = { path = "crates/si-core" }
 si-hal = { path = "crates/si-hal" }
 si-nodes = { path = "crates/si-nodes" }
 si-sensors = { path = "crates/si-sensors" }
+libm = { version = "0.2", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

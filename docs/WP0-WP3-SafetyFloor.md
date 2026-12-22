@@ -52,7 +52,7 @@ Autoware types reused unchanged: `Trajectory` (≤ 250 points), `Odometry`, `Acc
 | E2E configuration | nano-ros built-in E2E (decision Q1): a Data ID per interface row of §8.1–§8.3, profile A or B per row, and the age limits above |
 | Contracts | One `*.contract.yaml` per WP2–WP3 node: endpoints, rates, age limits, partition (P0/P1), and the hazard `hpc_loss` with FTTI 70 ms. The checker must pass on the §9.2 budget: detection 30 ms + decision 20 ms + command 20 ms |
 | Test harness | Host-build node runner, scripted publishers for every input in §3 below, trace recorder, golden-trace comparison; an HPC stub that publishes H1/H2/H5/H7 traffic and can stop, freeze or corrupt it |
-| Fault-code table | The `N8` codes used in WP3: `HPC_LIVENESS_LOST`, `HPC_COMMAND_INVALID`, `E2E_VERIFY_FAIL`, `TIME_BASE_INVALID`, `ACTUATOR_NOT_TRACKING`, `SENSING_BLACKOUT` (kept distinct from the later in-lane-stop code), `FSI_SOC_ERROR` |
+| Fault-code table | The `N8` codes used in WP3: `HPC_LIVENESS_LOST`, `HPC_COMMAND_INVALID`, `E2E_VERIFY_FAIL`, `TIME_BASE_INVALID`, `ACTUATOR_NOT_TRACKING`, `SENSING_BLACKOUT` (kept distinct from the later in-lane-stop code), `FSI_SOC_ERROR`, and from `N4` `ODOMETRY_DIVERGED` (#28) |
 
 ---
 
@@ -209,7 +209,7 @@ and every fault above reaches a stub `N8` as a `FaultEvent`.
 
 | | |
 | :-- | :-- |
-| In | **All 11 source ports declared now** (§2.3 of the plan): connected in WP3 are `N1`, `N2`, `N9`, `N17` and the FSI line (A12); `I8`, `I19`, `I20`, `N5`, `N16`, `N21`/`N23` are declared but have no producer yet |
+| In | **All 12 source ports declared now** (§2.3 of the plan): connected in WP3 are `N1`, `N2`, `N9`, `N17`, `N4` (WP2's odometry cross-check, #28) and the FSI line (A12); `I8`, `I19`, `I20`, `N5`, `N16`, `N21`/`N23` are declared but have no producer yet |
 | Out | `FaultVerdict` to `N3` (D13) and `I2` (D14), 100 Hz; DTC store |
 | Build | Static fault tree and reaction table as data, not code; blackout and the later "no refuge, in-lane stop" kept as distinct codes; a blackout record names which lower-ranked sensors were still alive |
 | Tests | Table-driven: every row of the reaction table; FSI line is highest priority (≤ 1 ms path); an unconnected port never produces a verdict; DTCs persist |
