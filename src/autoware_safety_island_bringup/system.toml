@@ -132,6 +132,7 @@ name = "mrm_service_path_script"
 pkg = "autoware_stop_mode_operator"
 class = "autoware::stop_mode_operator::StopModeOperator"
 name = "stop_mode_operator"
+group_tasks = { default = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
@@ -147,6 +148,7 @@ name = "route_state_script"
 pkg = "autoware_command_mode_decider"
 class = "autoware::command_mode_decider::CommandModeDeciderBase"
 name = "command_mode_decider"
+group_tasks = { default = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
@@ -157,6 +159,7 @@ name = "command_mode_decider_script"
 pkg = "autoware_command_mode_switcher"
 class = "autoware::command_mode_switcher::CommandModeSwitcher"
 name = "command_mode_switcher"
+group_tasks = { default = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
@@ -198,6 +201,7 @@ name = "vehicle_state_script"
 pkg = "autoware_control_command_gate"
 class = "autoware::control_command_gate::ControlCmdGate"
 name = "control_command_gate"
+group_tasks = { default = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
