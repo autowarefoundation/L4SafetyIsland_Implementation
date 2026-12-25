@@ -64,10 +64,17 @@ MrmHandler::MrmHandler(rclcpp::NodeHandle handle) : rclcpp::Node(handle, "mrm_ha
   using std::placeholders::_1;
 
   // Subscribers with callback
+  // Island: the image keeps the availability's requested deadline from the
+  // contract (timeout_operation_mode_availability) and reports a silent one.
+  rclcpp::SubscriptionOptions availability_options;
+  availability_options.event_callbacks.deadline_callback =
+    [this](rclcpp::QOSDeadlineRequestedInfo & info) {
+      onOperationModeAvailabilityDeadlineMissed(info);
+    };
   sub_operation_mode_availability_ =
     create_subscription<tier4_system_msgs::msg::OperationModeAvailability>(
       "~/input/operation_mode_availability", rclcpp::QoS{1},
-      std::bind(&MrmHandler::onOperationModeAvailability, this, _1));
+      std::bind(&MrmHandler::onOperationModeAvailability, this, _1), availability_options);
   sub_island_mode_ = create_subscription<autoware_safety_island_msgs::msg::IslandMode>(
     "~/input/island_mode", rclcpp::QoS{1}, std::bind(&MrmHandler::onIslandMode, this, _1));
 
@@ -125,6 +132,7 @@ void MrmHandler::onOperationModeAvailability(
 {
   stamp_operation_mode_availability_ = this->now();
   operation_mode_availability_ = msg;
+  availability_deadline_missed_ = false;
   const bool skip_emergency_holding_check = !param_.use_emergency_holding || is_emergency_holding_;
 
   if (skip_emergency_holding_check) {
@@ -149,6 +157,16 @@ void MrmHandler::onOperationModeAvailability(
   const auto emergency_duration =
     (this->now() - stamp_current_operation_mode_become_unavailable_.value()).seconds();
   is_emergency_holding_ = (emergency_duration > param_.timeout_emergency_recovery);
+  callMrmOnArrival();
+}
+
+// Island: the availability stayed silent for its requested deadline. Act now,
+// as on an arrival, not at the next tick (design V1.0 section 9.2).
+void MrmHandler::onOperationModeAvailabilityDeadlineMissed(
+  rclcpp::QOSDeadlineRequestedInfo & /*info*/)
+{
+  availability_deadline_missed_ = true;
+  checkOperationModeAvailabilityTimeout();
   callMrmOnArrival();
 }
 
@@ -460,8 +478,9 @@ bool MrmHandler::isDataReady()
 void MrmHandler::checkOperationModeAvailabilityTimeout()
 {
   if (
+    availability_deadline_missed_ ||
     (this->now() - stamp_operation_mode_availability_).seconds() >
-    param_.timeout_operation_mode_availability) {
+      param_.timeout_operation_mode_availability) {
     is_operation_mode_availability_timeout = true;
     RCLC_LOG_WARN_THROTTLE(this->get_logger(), 1000, "operation_mode_availability is timeout");
   } else {

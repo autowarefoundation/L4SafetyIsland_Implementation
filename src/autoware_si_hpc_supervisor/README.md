@@ -22,8 +22,16 @@ its outputs.
   backwards sequence is not fresh. Once the loss is declared, any sequence but
   the last one is fresh again, so a restarted HPC can return.
 - The HPC is **alive** while the last fresh heartbeat arrived less than
-  `heartbeat_timeout_ms` ago. With a 100 Hz heartbeat and the P0 tick, three
-  missed heartbeats are detected within 30 ms of the first miss.
+  `heartbeat_timeout_ms` ago. A silent heartbeat is acted on when the
+  subscription's requested deadline, the same timeout, passes: the image keeps
+  it and runs the step then (`declare_hpc_lost`, mechanism `qos`), not at the
+  next P0 tick. A heartbeat that keeps arriving but is not fresh (a stuck
+  sequence, too late) does not end the deadline; the tick finds it.
+- **Detection is shorter than design V1.0 section 9.2's three missed 100 Hz
+  heartbeats (30 ms).** The deadline is counted from the last heartbeat, and
+  the hop, the take of the message and one kernel tick add to it, so a 30 ms
+  deadline alone overruns the 70 ms budget of `hpc_loss`. The timeout is set
+  so that the whole detection fits (#167).
 - A supervised **stream** (the capability vector) is in contract while its
   last frame within its latency budget arrived less than its gap budget ago.
 - **Availability.** After boot and after every loss, the HPC must stay alive

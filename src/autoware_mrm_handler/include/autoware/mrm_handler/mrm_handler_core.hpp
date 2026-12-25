@@ -162,6 +162,9 @@ private:
   std::optional<rclcpp::Time> stamp_current_operation_mode_become_unavailable_ = std::nullopt;
   bool is_operation_mode_availability_timeout;
   void checkOperationModeAvailabilityTimeout();
+  // Island: set by the availability's deadline event, cleared on an arrival.
+  bool availability_deadline_missed_{false};
+  void onOperationModeAvailabilityDeadlineMissed(rclcpp::QOSDeadlineRequestedInfo & info);
 
   // Algorithm
   bool is_emergency_holding_ = false;

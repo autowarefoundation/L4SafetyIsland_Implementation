@@ -302,6 +302,9 @@ impl Component for SensorHealthNode {
         node.callback_for_name("tick")
             .publishes_entity(&sensor_validity)?
             .publishes_entity(&fault_event)?;
+        node.callback_for_name("declare_blackout")
+            .publishes_entity(&sensor_validity)?
+            .publishes_entity(&fault_event)?;
         node.callback_for_name("report")
             .publishes_entity(&sensor_health)?;
         if configured {
@@ -343,7 +346,7 @@ impl ExecutableNode for SensorHealthNode {
                 let check = state.frame(image.as_ref());
                 state.step(ctx, Some(CameraFrames::new(now(), check)));
             }
-            "tick" => state.step(ctx, None),
+            "tick" | "declare_blackout" => state.step(ctx, None),
             "report" => state.report(ctx),
             _ => {}
         }
