@@ -2,4 +2,4 @@
 # command run in this tree to this release, installing it on first use.
 # Move it with `nros pin <version>` in its own pull request.
 [toolchain]
-version = "nightly-2026-12-23.4"
+version = "nightly-2026-12-24"
