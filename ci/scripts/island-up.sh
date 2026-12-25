@@ -13,7 +13,9 @@
 #                       board           `nros flash --monitor` on the S32Z2 EVB (not wired:
 #                                       refused, exit 3); hil is the same
 #                       external        an island another repository builds: it brings its
-#                                       own L4SI_ISLAND_CMD (and L4SI_ISLAND_BUILD, if any)
+#                                       own L4SI_ISLAND_CMD (and L4SI_ISLAND_BUILD, if any),
+#                                       its own middleware and HPC side, so the zenoh graph
+#                                       listing and the HPC link stand-in are skipped
 #   L4SI_ISLAND_IMAGE   the image of system.toml (default: host; qemu_r52 for qemu)
 #   L4SI_ISLAND_BUILD   the build command (default: `nros build <image>`, for qemu after
 #                       nros setup and census; `true` runs the image as built, `nros run`
@@ -106,6 +108,13 @@ until [ -f "$ready_file" ] || { [ "$target" = external ] && grep -qF -- "$ready"
     t=$((t + 1))
 done
 log "the island is up ($ready)"
+
+# An external island brings its own middleware and its own HPC side: the graph listing
+# and the HPC link stand-in below are this repository's island's (rmw_zenoh, its messages).
+if [ "$target" = external ]; then
+    : >"$L4SI_ISLAND_NODES"
+    exit 0
+fi
 
 # The island's nodes, as the ego's graph shows them before the stack starts: the side
 # of every node in the run's graph preflight (ci/testbench/island/graph.py). Two equal
