@@ -1,4 +1,8 @@
 <?xml version="1.0"?>
 <launch>
-  <node pkg="autoware_si_sensor_health" exec="si_sensor_health" name="si_sensor_health"/>
+  <!-- Design branch: least_cost or maximum_safety (ARCHITECTURE.md section 2). -->
+  <arg name="branch" default="least_cost"/>
+  <node pkg="autoware_si_sensor_health" exec="si_sensor_health" name="si_sensor_health">
+    <param from="$(dirname)/../../config/$(var branch)/si_sensor_health.param.yaml"/>
+  </node>
 </launch>

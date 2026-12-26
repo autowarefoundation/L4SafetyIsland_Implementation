@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parameters for si_sensor_health",
+  "type": "object",
+  "definitions": {
+    "si_sensor_health": {
+      "type": "object",
+      "properties": {
+        "sample_stride": {
+          "type": "integer",
+          "description": "Every sample_stride-th pixel of a camera frame, in row order, is read by the frame checks. PROVISIONAL: the design states no sampling; 7 reads about one pixel in seven, cheap on a P2 budget and dense enough for the WP3 checks.",
+          "default": 7,
+          "minimum": 1
+        },
+        "black_max_mean": {
+          "type": "integer",
+          "description": "A frame whose sampled bytes average this or less (0-255) is black. PROVISIONAL: the design states no threshold.",
+          "default": 16,
+          "minimum": 0,
+          "maximum": 255
+        },
+        "saturated_min_mean": {
+          "type": "integer",
+          "description": "A frame whose sampled bytes average this or more (0-255) is saturated. PROVISIONAL: the design states no threshold.",
+          "default": 240,
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "required": ["sample_stride", "black_max_mean", "saturated_min_mean"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/si_sensor_health"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}

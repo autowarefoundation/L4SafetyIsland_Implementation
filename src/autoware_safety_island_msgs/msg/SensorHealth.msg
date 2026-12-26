@@ -14,6 +14,11 @@ uint8 CAUSE_LOW_SUN = 4
 uint8 CAUSE_INTERFERENCE = 5
 uint8 CAUSE_FRAME_RATE = 6
 uint8 CAUSE_SILENT = 7
+# N17's camera frame checks (WP3): frames identical to the previous one,
+# black, or saturated.
+uint8 CAUSE_FROZEN = 8
+uint8 CAUSE_BLACK = 9
+uint8 CAUSE_SATURATED = 10
 
 uint8 sensor
 bool fitted

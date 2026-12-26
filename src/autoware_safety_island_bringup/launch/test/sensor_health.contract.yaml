@@ -1,0 +1,32 @@
+# The scripted camera of sensor_health.launch.xml. The endpoints of N17 are
+# in ../nodes/.
+
+rlm: v0.3.51
+
+nodes:
+  sensor_health_script:
+    params: {}
+    pub:
+      image: {}
+    sub:
+      sensor_validity: { sampled: true }
+      fault_event: { sampled: true }
+      sensor_health: { sampled: true }
+    paths:
+      tick:
+        trigger: { timer: { rate: 10Hz } }
+        output: [image]
+
+topics:
+  /si/sensing/camera/image:
+    type: sensor_msgs/msg/Image
+    pub: [sensor_health_script/image]
+  /si/internal/sensor_validity:
+    type: autoware_safety_island_msgs/msg/SensorValidity
+    sub: [sensor_health_script/sensor_validity]
+  /si/internal/fault_event:
+    type: autoware_safety_island_msgs/msg/FaultEvent
+    sub: [sensor_health_script/fault_event]
+  /si/internal/sensor_health:
+    type: autoware_safety_island_msgs/msg/IslandSensorHealth
+    sub: [sensor_health_script/sensor_health]

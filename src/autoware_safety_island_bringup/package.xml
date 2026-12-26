@@ -15,6 +15,7 @@
   <exec_depend>autoware_si_hpc_supervisor</exec_depend>
   <exec_depend>autoware_si_placeholder_cpp</exec_depend>
   <exec_depend>autoware_si_placeholder_rust</exec_depend>
+  <exec_depend>autoware_si_sensor_health</exec_depend>
   <exec_depend>autoware_si_state_machine</exec_depend>
   <exec_depend>autoware_si_time_quality_monitor</exec_depend>
   <exec_depend>autoware_si_vehicle_state_estimator</exec_depend>
