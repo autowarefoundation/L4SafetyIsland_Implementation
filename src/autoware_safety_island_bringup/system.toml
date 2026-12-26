@@ -144,6 +144,11 @@ class = "autoware::safety_island_test_harness::RouteStateScript"
 name = "route_state_script"
 
 [[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::SafeStopParkScript"
+name = "safe_stop_park_script"
+
+[[component]]
 pkg = "autoware_command_mode_decider"
 class = "autoware::command_mode_decider::CommandModeDeciderBase"
 name = "command_mode_decider"
@@ -377,6 +382,17 @@ launch = "test/stop_mode.launch.xml"
 [image.host_test_route_state]
 board = "linux"
 launch = "test/route_state.launch.xml"
+
+[image.host_test_safe_stop_park]
+board = "linux"
+launch = "test/safe_stop_park.launch.xml"
+
+# I2's and I3's parameters, as in their own test images.
+[image.host_test_safe_stop_park.knobs.params]
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
+service_inbox_bytes = 1144
 
 [image.host_test_command_mode_decider]
 board = "linux"
