@@ -61,4 +61,6 @@ topics:
 services:
   /system/operation_mode/change_operation_mode:
     type: autoware_system_msgs/srv/ChangeOperationMode
+    # I2 serves it; it is outside the images that run N3 without I2.
+    external: server
     client: [si_state_machine/change_operation_mode]
