@@ -14,8 +14,7 @@
 # Every endpoint and parameter the node creates is declared: nano-ros sizes
 # the image's pools and parameter store from this file.
 
-rlm: v0.3.36
-version: 1
+rlm: v0.3.51
 
 nodes:
   controller_node_exe:
@@ -168,11 +167,13 @@ nodes:
       diagnostic_updater.period: { type: double }
       diagnostic_updater.use_fqn: { type: bool }
     sub:
+      # The longest silence of an input the control tick tolerates: the
+      # node's timeout_thr_sec. No hop latency is budgeted here.
       reference_trajectory:
-        { sampled: true, qos: { depth: 1 }, max_age: $(param timeout_thr_sec) s }
-      odometry: { sampled: true, qos: { depth: 1 }, max_age: $(param timeout_thr_sec) s }
-      steering: { sampled: true, qos: { depth: 1 }, max_age: $(param timeout_thr_sec) s }
-      acceleration: { sampled: true, qos: { depth: 1 }, max_age: $(param timeout_thr_sec) s }
+        { sampled: true, qos: { depth: 1 }, max_outage: $(param timeout_thr_sec) s }
+      odometry: { sampled: true, qos: { depth: 1 }, max_outage: $(param timeout_thr_sec) s }
+      steering: { sampled: true, qos: { depth: 1 }, max_outage: $(param timeout_thr_sec) s }
+      acceleration: { sampled: true, qos: { depth: 1 }, max_outage: $(param timeout_thr_sec) s }
       operation_mode: { sampled: true, qos: { depth: 1 } }
       steering_offset_update: { sampled: true, qos: { depth: 1 } }
     srv:
