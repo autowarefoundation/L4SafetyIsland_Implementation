@@ -21,8 +21,9 @@
 //! camera, and the per-sensor content of `IslandSensorHealth` (badge H).
 //!
 //! - **Good frame.** A frame that is neither frozen (identical to the
-//!   previous one), black nor saturated. The package computes these checks;
-//!   the node only times them.
+//!   previous one), black nor saturated. [`FrameSampler`] computes these
+//!   checks from a strided sample of the frame's bytes; the package calls it
+//!   on each frame, and the node only times the results.
 //! - **Camera valid** while the last good frame arrived less than the
 //!   debounce ago. A camera that stops (unplugged) and one that delivers only
 //!   frozen, black or saturated frames lose validity alike, once the debounce
@@ -100,6 +101,138 @@ impl FrameCheck {
         }
     }
 }
+
+/// The pixel layouts the frame checks read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PixelFormat {
+    /// One byte per pixel (`mono8`).
+    Mono8,
+    /// Three bytes per pixel (`rgb8`).
+    Rgb8,
+    /// Three bytes per pixel (`bgr8`).
+    Bgr8,
+}
+
+impl PixelFormat {
+    /// The format of a `sensor_msgs/Image` encoding, if the checks read it.
+    #[must_use]
+    pub fn from_encoding(encoding: &str) -> Option<Self> {
+        match encoding {
+            "mono8" => Some(Self::Mono8),
+            "rgb8" => Some(Self::Rgb8),
+            "bgr8" => Some(Self::Bgr8),
+            _ => None,
+        }
+    }
+
+    const fn bytes_per_pixel(self) -> usize {
+        match self {
+            Self::Mono8 => 1,
+            Self::Rgb8 | Self::Bgr8 => 3,
+        }
+    }
+}
+
+/// One camera frame as the checks read it: the fields of a
+/// `sensor_msgs/Image`, the encoding already resolved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ImageView<'a> {
+    /// The layout, `None` for an encoding the checks do not read.
+    pub format: Option<PixelFormat>,
+    /// Pixels per row.
+    pub width: u32,
+    /// Rows.
+    pub height: u32,
+    /// Bytes per row.
+    pub step: u32,
+    /// The pixels, row by row.
+    pub data: &'a [u8],
+}
+
+/// The parameters of the frame checks. Every value is PROVISIONAL: the
+/// design states none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FrameSampling {
+    /// Every `stride`-th pixel, in row order, is sampled. Zero samples none:
+    /// every frame is then black.
+    pub stride: u32,
+    /// A frame whose sampled bytes average this or less is black.
+    pub black_max_mean: u8,
+    /// A frame whose sampled bytes average this or more is saturated.
+    pub saturated_min_mean: u8,
+}
+
+/// The cheap checks of a camera frame: the mean of a strided sample of its
+/// bytes for black and saturated, and a checksum of the sample against the
+/// previous frame's for frozen.
+///
+/// A frame the checks cannot read (an encoding they do not know, no pixels,
+/// or fewer bytes than its size states) is black: it carries no usable
+/// signal. Such a frame resets the frozen comparison.
+#[derive(Clone, Debug)]
+pub struct FrameSampler {
+    sampling: FrameSampling,
+    previous: Option<u32>,
+}
+
+impl FrameSampler {
+    /// The checks before the first frame.
+    #[must_use]
+    pub const fn new(sampling: FrameSampling) -> Self {
+        Self {
+            sampling,
+            previous: None,
+        }
+    }
+
+    /// The checks of `image`, the frame after the previous call's.
+    pub fn check(&mut self, image: &ImageView<'_>) -> FrameCheck {
+        let Some((mean, checksum)) = self.sample(image) else {
+            self.previous = None;
+            return FrameCheck {
+                black: true,
+                ..FrameCheck::GOOD
+            };
+        };
+        let frozen = self.previous == Some(checksum);
+        self.previous = Some(checksum);
+        FrameCheck {
+            frozen,
+            black: mean <= self.sampling.black_max_mean,
+            saturated: mean >= self.sampling.saturated_min_mean,
+        }
+    }
+
+    fn sample(&self, image: &ImageView<'_>) -> Option<(u8, u32)> {
+        let bytes = image.format?.bytes_per_pixel();
+        let width = usize::try_from(image.width).ok()?;
+        let height = usize::try_from(image.height).ok()?;
+        let step = usize::try_from(image.step).ok()?;
+        let stride = usize::try_from(self.sampling.stride).ok()?;
+        if width == 0 || height == 0 || stride == 0 || step < width.checked_mul(bytes)? {
+            return None;
+        }
+        if image.data.len() < step.checked_mul(height)? {
+            return None;
+        }
+        let mut sum = 0_u64;
+        let mut count = 0_u64;
+        let mut checksum = FNV_OFFSET;
+        for pixel in (0..width.checked_mul(height)?).step_by(stride) {
+            let start = (pixel / width) * step + (pixel % width) * bytes;
+            for byte in image.data.get(start..start + bytes)? {
+                sum += u64::from(*byte);
+                count += 1;
+                checksum = (checksum ^ u32::from(*byte)).wrapping_mul(FNV_PRIME);
+            }
+        }
+        let mean = u8::try_from(sum / count).ok()?;
+        Some((mean, checksum))
+    }
+}
+
+const FNV_OFFSET: u32 = 0x811c_9dc5;
+const FNV_PRIME: u32 = 0x0100_0193;
 
 /// The camera frames that arrived between two steps, folded so that the
 /// package keeps a fixed size however many arrive.
@@ -654,5 +787,169 @@ mod tests {
             assert!(!status.fitted && !status.available, "{:?}", status.sensor);
         }
         assert!(!report.blackout);
+    }
+}
+
+#[cfg(test)]
+mod sampler_tests {
+    extern crate alloc;
+
+    use alloc::vec;
+    use alloc::vec::Vec;
+
+    use super::{FrameCheck, FrameSampler, FrameSampling, ImageView, PixelFormat};
+
+    /// PROVISIONAL test values, as the package's defaults.
+    const SAMPLING: FrameSampling = FrameSampling {
+        stride: 7,
+        black_max_mean: 16,
+        saturated_min_mean: 240,
+    };
+
+    const BLACK: FrameCheck = FrameCheck {
+        frozen: false,
+        black: true,
+        saturated: false,
+    };
+
+    fn rgb(width: u32, height: u32, fill: impl Fn(u32, u32) -> u8) -> Vec<u8> {
+        let mut data = Vec::new();
+        for y in 0..height {
+            for x in 0..width {
+                let v = fill(x, y);
+                data.extend_from_slice(&[v, v, v]);
+            }
+        }
+        data
+    }
+
+    fn view(format: Option<PixelFormat>, width: u32, height: u32, data: &[u8]) -> ImageView<'_> {
+        let bytes = if format == Some(PixelFormat::Mono8) {
+            1
+        } else {
+            3
+        };
+        ImageView {
+            format,
+            width,
+            height,
+            step: width * bytes,
+            data,
+        }
+    }
+
+    fn pattern(frame: u32) -> impl Fn(u32, u32) -> u8 {
+        move |x, y| u8::try_from((x * 7 + y * 13 + frame * 5) % 200 + 28).unwrap_or(0)
+    }
+
+    #[test]
+    fn changing_frames_are_good() {
+        let mut sampler = FrameSampler::new(SAMPLING);
+        for frame in 0..10 {
+            let data = rgb(16, 16, pattern(frame));
+            let check = sampler.check(&view(Some(PixelFormat::Rgb8), 16, 16, &data));
+            assert_eq!(check, FrameCheck::GOOD, "frame {frame}");
+        }
+    }
+
+    #[test]
+    fn a_repeated_frame_is_frozen() {
+        let mut sampler = FrameSampler::new(SAMPLING);
+        let data = rgb(16, 16, pattern(3));
+        let image = view(Some(PixelFormat::Bgr8), 16, 16, &data);
+        assert!(!sampler.check(&image).frozen);
+        assert!(sampler.check(&image).frozen);
+        assert!(sampler.check(&image).frozen);
+        let next = rgb(16, 16, pattern(4));
+        assert!(
+            !sampler
+                .check(&view(Some(PixelFormat::Bgr8), 16, 16, &next))
+                .frozen
+        );
+    }
+
+    #[test]
+    fn dark_and_bright_frames_at_their_thresholds() {
+        let mut sampler = FrameSampler::new(SAMPLING);
+        let at = |v: u8| rgb(16, 16, move |_, _| v);
+        let check = |sampler: &mut FrameSampler, v| {
+            sampler.check(&view(Some(PixelFormat::Rgb8), 16, 16, &at(v)))
+        };
+        assert!(check(&mut sampler, 16).black);
+        assert!(!check(&mut sampler, 17).black);
+        assert!(!check(&mut sampler, 239).saturated);
+        assert!(check(&mut sampler, 240).saturated);
+    }
+
+    #[test]
+    fn a_mono_frame_is_read_one_byte_per_pixel() {
+        let mut sampler = FrameSampler::new(SAMPLING);
+        let data: Vec<u8> = (0..64_u32)
+            .map(|i| u8::try_from(i + 100).unwrap_or(0))
+            .collect();
+        let check = sampler.check(&view(Some(PixelFormat::Mono8), 8, 8, &data));
+        assert_eq!(check, FrameCheck::GOOD);
+    }
+
+    #[test]
+    fn row_padding_is_skipped() {
+        let mut sampler = FrameSampler::new(FrameSampling {
+            stride: 1,
+            ..SAMPLING
+        });
+        let mut data = vec![255_u8; 2 * 8];
+        for row in 0..2 {
+            data[row * 8..row * 8 + 6].fill(100);
+        }
+        let image = ImageView {
+            format: Some(PixelFormat::Rgb8),
+            width: 2,
+            height: 2,
+            step: 8,
+            data: &data,
+        };
+        assert_eq!(sampler.check(&image), FrameCheck::GOOD);
+    }
+
+    #[test]
+    fn an_unreadable_frame_is_black_and_resets_frozen() {
+        let mut sampler = FrameSampler::new(SAMPLING);
+        let data = rgb(16, 16, pattern(1));
+        let good = view(Some(PixelFormat::Rgb8), 16, 16, &data);
+        sampler.check(&good);
+        assert_eq!(sampler.check(&view(None, 16, 16, &data)), BLACK, "encoding");
+        assert!(
+            !sampler.check(&good).frozen,
+            "reset by the unreadable frame"
+        );
+        assert_eq!(
+            sampler.check(&view(Some(PixelFormat::Rgb8), 0, 0, &[])),
+            BLACK,
+            "empty"
+        );
+        assert_eq!(
+            sampler.check(&view(Some(PixelFormat::Rgb8), 16, 16, &data[..100])),
+            BLACK,
+            "short"
+        );
+        let narrow = ImageView { step: 16, ..good };
+        assert_eq!(sampler.check(&narrow), BLACK, "step below the width");
+        let mut none = FrameSampler::new(FrameSampling {
+            stride: 0,
+            ..SAMPLING
+        });
+        assert_eq!(none.check(&good), BLACK, "zero stride");
+    }
+
+    #[test]
+    fn the_encodings_read() {
+        assert_eq!(
+            PixelFormat::from_encoding("mono8"),
+            Some(PixelFormat::Mono8)
+        );
+        assert_eq!(PixelFormat::from_encoding("rgb8"), Some(PixelFormat::Rgb8));
+        assert_eq!(PixelFormat::from_encoding("bgr8"), Some(PixelFormat::Bgr8));
+        assert_eq!(PixelFormat::from_encoding("yuv422"), None);
+        assert_eq!(PixelFormat::from_encoding(""), None);
     }
 }
