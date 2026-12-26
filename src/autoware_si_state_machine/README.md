@@ -61,6 +61,26 @@ the 100 Hz tick), stamped as the step's `IslandMode`. A move out of
 transition. In the idle modes `I5` holds the vehicle on the brakes without
 parking (issue #140).
 
+### Stop request
+
+`I2` keeps the requested operation mode, autonomous after a drive, and tries
+it first, so in `SAFE_STOP` it picks the emergency stop and `I6` keeps the
+vehicle. `N3` owns the island mode, so it requests operation mode `STOP`
+from `I2` (`change_operation_mode`, issue #145): once on each entry into
+`SAFE_STOP`, never in another mode. A refused or unanswered request is sent
+again; each is waited for 100 ms and an entry sends at most 3, then `N3`
+gives up until the next entry (`StopRequestConfig::WP3`). A request is not
+withdrawn on leaving `SAFE_STOP`: `I2` admits only the emergency stop in
+`EMERGENCY_STOP`.
+
+The step function produces the request (`StateMachineOutput::request_stop`)
+and takes `I2`'s answer as an input. The package sends it through a service
+client that never blocks the node: the reply, a refusal, a timeout (the
+contract's `cli.change_operation_mode.timeout`, 100 ms) or a failed send
+runs the `stop_reply` callback, which hands the answer to the next step. A
+retry the step asks for while the previous request is still in flight is
+sent when that request's answer arrives.
+
 ## Inputs / Outputs
 
 ### Input
@@ -71,8 +91,8 @@ parking (issue #140).
 | `/si/verified/odd_status`         | `autoware_safety_island_msgs/msg/OddStatus`    | The HPC's declared domain, through `N1`: road class     |
 | `/vehicle/status/velocity_status` | `autoware_vehicle_msgs/msg/VelocityReport`     | From `I16` (badge V): the standstill, `I5`'s stop check |
 
-The step function also takes the inputs of later milestones, which this
-package does not bind yet: `N16`'s corridor (C16, stubbed invalid), `N18`'s
+The step function also takes `I2`'s answer to the stop request and the
+inputs of later milestones, which this package does not bind yet: `N16`'s corridor (C16, stubbed invalid), `N18`'s
 refuge (D9), `N2`'s recovery verdict (D2) and `N19`'s ODD verdict (C24).
 
 ### Output
@@ -82,6 +102,12 @@ refuge (D9), `N2`'s recovery verdict (D2) and `N19`'s ODD verdict (C24).
 | `/si/internal/island_mode`  | `autoware_safety_island_msgs/msg/IslandMode`  | The mode, to `I2` (D15) and `I7` (D16), on every verdict and at 100 Hz          |
 | `/si/internal/island_state` | `autoware_safety_island_msgs/msg/IslandState` | Mode, fault code, authority, blackout, `T_hold` left, latched road class; 50 Hz |
 | `/planning/route_state`     | `autoware_planning_msgs/msg/RouteState`       | To `I5`: `UNSET` in `SAFE_STOP`, else `UNKNOWN`; with every `IslandMode`        |
+
+### Service client
+
+| Name                                           | Type                                           | Description                                         |
+| :--------------------------------------------- | :--------------------------------------------- | :-------------------------------------------------- |
+| `/system/operation_mode/change_operation_mode` | `autoware_system_msgs/srv/ChangeOperationMode` | `I2`: operation mode `STOP` on entering `SAFE_STOP` |
 
 Rates and path budgets are in the node's contract,
 [si_state_machine.contract.yaml](../autoware_safety_island_bringup/launch/nodes/si_state_machine.contract.yaml).
