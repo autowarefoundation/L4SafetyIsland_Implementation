@@ -47,11 +47,12 @@ Follow the [ROS 2 Humble installation](https://docs.ros.org/en/humble/Installati
 ```bash
 sudo apt-get install -y python3-colcon-common-extensions ninja-build zstd \
   python3-catkin-pkg python3-empy python3-lark python3-yaml ros-humble-rmw-zenoh-cpp \
-  ros-humble-geographic-msgs
+  ros-humble-geographic-msgs ros-humble-logging-demo
 ```
 
 ROS 2 must be installed: nano-ros generates the standard message packages
-(`std_msgs`, `geographic_msgs`, ...) from this install and Autoware's from
+(`std_msgs`, `geographic_msgs`, `logging_demo`'s `ConfigLogger`, ...) from this
+install and Autoware's from
 `external/`; `nros run` starts the zenoh router of `ros-humble-rmw-zenoh-cpp`.
 
 ### Switching the ROS 2 edition or the RMW
