@@ -391,12 +391,12 @@ launch = "test/route_state.launch.xml"
 board = "linux"
 launch = "test/safe_stop_park.launch.xml"
 
-# I2's and I3's parameters, as in their own test images.
+# I2's, I3's and I1's string and array parameters; the parameter service's
+# inbox is derived from the contracts.
 [image.host_test_safe_stop_park.knobs.params]
 max_string_value_bytes = 64
 max_array_len = 16
 max_string_array_len = 8
-service_inbox_bytes = 1144
 
 [image.host_test_command_mode_decider]
 board = "linux"
