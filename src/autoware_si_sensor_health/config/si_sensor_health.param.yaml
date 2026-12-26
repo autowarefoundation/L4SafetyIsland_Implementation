@@ -1,0 +1,5 @@
+/**:
+  ros__parameters:
+    sample_stride: 7
+    black_max_mean: 16
+    saturated_min_mean: 240

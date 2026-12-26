@@ -1,0 +1,26 @@
+[package]
+name = "autoware_si_sensor_health"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Island node N17 si_sensor_health, reduced: camera validity and the sensing blackout."
+
+# A nano-ros node package: a library; the image entry `nros build` generates
+# owns the executor. `nros build` writes the message crate rows below from
+# package.xml.
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.nros.node]
+class = "autoware_si_sensor_health::SensorHealthNode"
+name = "si_sensor_health"
+
+[dependencies]
+nros = { version = "*", default-features = false, features = ["alloc", "rmw-cffi", "macros"] }
+nros-log = { version = "*", default-features = false }
+si-core = { path = "../../crates/si-core" }
+si-hal = { path = "../../crates/si-hal" }
+si-nodes = { path = "../../crates/si-nodes" }
+autoware_safety_island_msgs = { path = "../../generated/autoware_safety_island_msgs", default-features = false }  # nros-managed
+sensor_msgs = { path = "../../generated/sensor_msgs", default-features = false }  # nros-managed

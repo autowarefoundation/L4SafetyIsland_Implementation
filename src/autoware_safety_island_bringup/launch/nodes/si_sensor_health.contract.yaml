@@ -8,10 +8,17 @@ rlm: v0.3.51
 
 nodes:
   si_sensor_health:
+    # The frame checks. The node package's schema states them;
+    # config/<branch>/ sets them.
+    params:
+      sample_stride: { type: integer }
+      black_max_mean: { type: integer }
+      saturated_min_mean: { type: integer }
     sub:
       camera:
         # PROVISIONAL: the blackout debounce is open decision 15
-        # (WP0-WP3-SafetyFloor.md section 3, N17).
+        # (WP0-WP3-SafetyFloor.md section 3, N17). The step function's WP3
+        # configuration (si_nodes::sensor_health) holds the same value.
         max_outage: 200ms
         fault_reaction:
           on: [omission]
@@ -23,6 +30,11 @@ nodes:
     paths:
       declare_blackout:
         trigger: { input: [camera] }
+        output: [sensor_validity, fault_event]
+      # Steps the logic without a frame, so a silent camera is noticed: a
+      # quarter of the debounce.
+      tick:
+        trigger: { timer: { rate: 20Hz } }
         output: [sensor_validity, fault_event]
       report:
         trigger: { timer: { rate: 5Hz } }

@@ -174,6 +174,12 @@ class = "autoware::safety_island_test_harness::TimeQualityScript"
 name = "time_quality_script"
 
 [[component]]
+pkg = "autoware_si_sensor_health"
+class = "autoware_si_sensor_health::SensorHealthNode"
+name = "si_sensor_health"
+group_tasks = { main = "p2" }
+
+[[component]]
 pkg = "autoware_si_vehicle_state_estimator"
 class = "autoware_si_vehicle_state_estimator::VehicleStateEstimatorNode"
 name = "si_vehicle_state_estimator"
