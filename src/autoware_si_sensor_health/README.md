@@ -107,7 +107,7 @@ PROVISIONAL: open decision 15.
 - **Frozen needs sensor noise.** A real camera's noise makes two frames
   differ; a perfectly static synthetic image reads as frozen. A change only
   in unsampled pixels reads as frozen too.
-- **Frame size.** `sensor_msgs/Image.data` is capped at 1024 bytes in
+- **Frame size.** `sensor_msgs/Image.data` is capped at 768 bytes in
   `nros-codegen.toml` (PROVISIONAL), enough for the host test's 16 x 16 frames.
   The board's camera ingest (WP1) sets the real size.
 - **No stamp check.** A frame's age is its arrival, not its stamp.

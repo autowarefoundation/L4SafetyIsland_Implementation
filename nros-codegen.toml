@@ -20,8 +20,9 @@
 "tier4_system_msgs/CommandModeRequest.items" = { cap = 16, mode = "inline" }
 "tier4_system_msgs/CommandModeStatus.items" = { cap = 16, mode = "inline" }
 # The camera frame N17 checks (sensor_msgs/Image, issue #29). PROVISIONAL:
-# 1024 bytes hold the host test's 16 x 16 rgb8 frames; the board's camera
+# 768 bytes hold the host test's 16 x 16 rgb8 frames and keep the whole
+# Image within the images' 1024-byte receive buffer; the board's camera
 # ingest (WP1) sets the real frame size. The longest encoding N17 reads is
 # `mono8`; 16 holds the other common names.
 "sensor_msgs/Image.encoding" = { cap = 16, mode = "inline" }
-"sensor_msgs/Image.data" = { cap = 1024, mode = "inline" }
+"sensor_msgs/Image.data" = { cap = 768, mode = "inline" }
