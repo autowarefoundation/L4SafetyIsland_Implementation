@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of N17 (issue #29): the script plays the camera (A10) and
+       checks the camera validity, SENSING_BLACKOUT to N8 and the sensor
+       health report through good, frozen and good frames again. -->
+  <include file="$(dirname)/../nodes/si_sensor_health.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="sensor_health_script" name="sensor_health_script"/>
+</launch>

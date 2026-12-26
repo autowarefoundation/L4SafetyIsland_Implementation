@@ -180,6 +180,11 @@ name = "si_sensor_health"
 group_tasks = { main = "p2" }
 
 [[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::SensorHealthScript"
+name = "sensor_health_script"
+
+[[component]]
 pkg = "autoware_si_vehicle_state_estimator"
 class = "autoware_si_vehicle_state_estimator::VehicleStateEstimatorNode"
 name = "si_vehicle_state_estimator"
@@ -298,6 +303,10 @@ launch = "test/time_quality.launch.xml"
 out = "time_quality_model.yaml"
 
 [[model]]
+launch = "test/sensor_health.launch.xml"
+out = "sensor_health_model.yaml"
+
+[[model]]
 launch = "test/vehicle_state.launch.xml"
 out = "vehicle_state_model.yaml"
 
@@ -392,6 +401,11 @@ service_inbox_bytes = 884
 [image.host_test_time_quality]
 board = "linux"
 launch = "test/time_quality.launch.xml"
+
+# N17 against a scripted camera (#29).
+[image.host_test_sensor_health]
+board = "linux"
+launch = "test/sensor_health.launch.xml"
 
 # N4 against a scripted vehicle and HPC reference (#28).
 [image.host_test_vehicle_state]
