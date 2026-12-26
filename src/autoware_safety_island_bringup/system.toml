@@ -132,6 +132,7 @@ name = "mrm_service_path_script"
 pkg = "autoware_stop_mode_operator"
 class = "autoware::stop_mode_operator::StopModeOperator"
 name = "stop_mode_operator"
+group_tasks = { default = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
@@ -147,6 +148,7 @@ name = "route_state_script"
 pkg = "autoware_command_mode_decider"
 class = "autoware::command_mode_decider::CommandModeDeciderBase"
 name = "command_mode_decider"
+group_tasks = { default = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
@@ -157,6 +159,7 @@ name = "command_mode_decider_script"
 pkg = "autoware_command_mode_switcher"
 class = "autoware::command_mode_switcher::CommandModeSwitcher"
 name = "command_mode_switcher"
+group_tasks = { default = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
@@ -198,6 +201,7 @@ name = "vehicle_state_script"
 pkg = "autoware_control_command_gate"
 class = "autoware::control_command_gate::ControlCmdGate"
 name = "control_command_gate"
+group_tasks = { default = "p0" }
 
 [[component]]
 pkg = "autoware_safety_island_test_harness"
@@ -268,7 +272,13 @@ args = { branch = "maximum_safety" }
 [[model]]
 launch = "system.launch.xml"
 out = "least_cost_qemu_model.yaml"
-args = { branch = "least_cost", timing = "qemu" }
+args = { branch = "least_cost", timing = "qemu", command_chain = "false" }
+
+# s32z2's profile: least_cost without the command chain (its image args).
+[[model]]
+launch = "system.launch.xml"
+out = "least_cost_no_command_chain_model.yaml"
+args = { branch = "least_cost", command_chain = "false" }
 
 [[model]]
 launch = "test/mrm_handler_service_path.launch.xml"
@@ -323,10 +333,14 @@ out = "control_command_gate_model.yaml"
 board = "linux"
 args = { branch = "least_cost" }
 
-# The synthetic loads' `load` name (at most "check").
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.host.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # A sample goes on the wire only while a subscriber outside the image (the
 # HPC) matches its topic; same-image subscribers take it in place
@@ -334,14 +348,30 @@ service_inbox_bytes = 1016
 [image.host.knobs.rmw]
 matched_only_wire = true
 
+# s32z2's census host: the deployment launch without the command chain, as
+# s32z2 builds it (its image args).
+[image.host_without_command_chain]
+board = "linux"
+args = { branch = "least_cost", command_chain = "false" }
+
+[image.host_without_command_chain.knobs.params]
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
+
 [image.host_maximum_safety]
 board = "linux"
 args = { branch = "maximum_safety" }
 
-# The synthetic loads' `load` name (at most "check").
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.host_maximum_safety.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_maximum_safety.knobs.rmw]
@@ -351,11 +381,18 @@ matched_only_wire = true
 # emulated image's contract is checked against a census of its own profile.
 [image.host_qemu_timing]
 board = "linux"
-args = { branch = "least_cost", timing = "qemu" }
+# Without the command chain while qemu_r52 is (#165): it is that image's census
+# host, so the two take the same arguments.
+args = { branch = "least_cost", timing = "qemu", command_chain = "false" }
 
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.host_qemu_timing.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Host tests: one launch file of launch/test/ each, run with `nros run`.
 [image.host_test_mrm_handler]
@@ -439,10 +476,14 @@ service_inbox_bytes = 4764
 board = "freertos-posix"
 args = { branch = "least_cost" }
 
-# The synthetic loads' `load` name (at most "check").
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.host_freertos.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.host_freertos.knobs.rmw]
@@ -463,12 +504,19 @@ service_inbox_bytes = 632
 # GIC port, NETC driver and RTD configuration are WP1 inputs.
 [image.s32z2]
 board = "s32z270-freertos"
-args = { branch = "least_cost" }
+# Without the command chain: with it the image overflows RTU0's 4 MiB RAM by
+# about 1.3 MB (task stacks, heap and executor tables at their defaults).
+# The chain joins when WP1 sizes this board's stacks and heap on it.
+args = { branch = "least_cost", command_chain = "false" }
 
-# The synthetic loads' `load` name (at most "check").
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.s32z2.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Intra-image topics off the wire, as [image.host.knobs.rmw].
 [image.s32z2.knobs.rmw]
@@ -494,11 +542,17 @@ service_inbox_bytes = 632
 # guest's CPU per virtual millisecond falls with the host's load.
 [image.qemu_r52]
 board = "mps3-an536-freertos"
-args = { branch = "least_cost", timing = "qemu" }
+# Without the command chain: with it the image stops after boot (#165).
+args = { branch = "least_cost", timing = "qemu", command_chain = "false" }
 
+# The command chain's parameters: I2's plugin_name (51 bytes) and command
+# modes, I3's plugins (8 names), I1's source and filter tables; and the
+# synthetic loads' `load` name. The inbox is the value the build names.
 [image.qemu_r52.knobs.params]
-max_string_value_bytes = 16
-service_inbox_bytes = 1016
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
 
 # Wall clock from the PL031 RTC (host UTC), re-read every 2 s: -icount drifts.
 [image.qemu_r52.knobs.clock]

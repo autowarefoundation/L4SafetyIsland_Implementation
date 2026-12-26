@@ -53,11 +53,6 @@ ships them as `config/default.param.yaml`, without a schema.
 | `stop_hold_acceleration` | -1.5 m/s^2 | -1.5 m/s^2 | Autoware's value                                                |
 | `enable_auto_parking`    | true       | true       | Gear P at standstill (issue #4)                                 |
 
-### Not in the deployment images yet
-
-The host test image `host_test_stop_mode` runs this node;
-`system.launch.xml` does not include it yet: the B4 chain to gear P (#145) brings it in.
-
 ### Changes from Autoware
 
 | Change                                                                                                                                | Why                                                                        |
