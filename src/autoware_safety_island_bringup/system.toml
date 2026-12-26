@@ -296,6 +296,10 @@ launch = "test/route_state.launch.xml"
 out = "route_state_model.yaml"
 
 [[model]]
+launch = "test/safe_stop_park.launch.xml"
+out = "safe_stop_park_model.yaml"
+
+[[model]]
 launch = "test/command_mode_decider.launch.xml"
 out = "command_mode_decider_model.yaml"
 
