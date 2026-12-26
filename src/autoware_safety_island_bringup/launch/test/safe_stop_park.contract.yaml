@@ -1,0 +1,101 @@
+# The scripted N8 verdict, HPC and vehicle of safe_stop_park.launch.xml. The
+# endpoints of N3, I2, I3, I5, I6, I7 and I1 are in ../nodes/.
+
+rlm: v0.3.51
+
+nodes:
+  safe_stop_park_script:
+    params: {}
+    pub:
+      fault_verdict: {}
+      odd_status: {}
+      velocity_status: {}
+      steering_status: {}
+      control_mode: {}
+      kinematic_state: {}
+      acceleration: {}
+      availability: {}
+      operation_mode_state: {}
+      transition_available: {}
+      transition_completed: {}
+    sub:
+      island_mode: { sampled: true }
+      command_mode: { sampled: true }
+      gear_cmd: { sampled: true }
+      mrm_state: { sampled: true }
+    srv:
+      control_mode_request: {}
+    cli:
+      change_operation_mode: { timeout: 1s }
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output:
+          [
+            fault_verdict,
+            odd_status,
+            velocity_status,
+            steering_status,
+            control_mode,
+            kinematic_state,
+            acceleration,
+            availability,
+            operation_mode_state,
+            transition_available,
+            transition_completed,
+          ]
+
+topics:
+  /si/internal/fault_verdict:
+    type: autoware_safety_island_msgs/msg/FaultVerdict
+    pub: [safe_stop_park_script/fault_verdict]
+  /si/verified/odd_status:
+    type: autoware_safety_island_msgs/msg/OddStatus
+    pub: [safe_stop_park_script/odd_status]
+  /vehicle/status/velocity_status:
+    type: autoware_vehicle_msgs/msg/VelocityReport
+    pub: [safe_stop_park_script/velocity_status]
+  /vehicle/status/steering_status:
+    type: autoware_vehicle_msgs/msg/SteeringReport
+    pub: [safe_stop_park_script/steering_status]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    pub: [safe_stop_park_script/control_mode]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    pub: [safe_stop_park_script/kinematic_state]
+  /si/ego/acceleration:
+    type: geometry_msgs/msg/AccelWithCovarianceStamped
+    pub: [safe_stop_park_script/acceleration]
+  /system/operation_mode/availability:
+    type: tier4_system_msgs/msg/OperationModeAvailability
+    pub: [safe_stop_park_script/availability]
+  /api/operation_mode/state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    pub: [safe_stop_park_script/operation_mode_state]
+  /system/command_mode/transition/available:
+    type: tier4_system_msgs/msg/ModeChangeAvailable
+    pub: [safe_stop_park_script/transition_available]
+  /system/command_mode/transition/completed:
+    type: tier4_system_msgs/msg/ModeChangeAvailable
+    pub: [safe_stop_park_script/transition_completed]
+  /si/internal/island_mode:
+    type: autoware_safety_island_msgs/msg/IslandMode
+    sub: [safe_stop_park_script/island_mode]
+  /si/internal/command_mode:
+    type: tier4_system_msgs/msg/CommandModeRequest
+    sub: [safe_stop_park_script/command_mode]
+  /si/command/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    sub: [safe_stop_park_script/gear_cmd]
+  /system/fail_safe/mrm_state:
+    type: autoware_adapi_v1_msgs/msg/MrmState
+    sub: [safe_stop_park_script/mrm_state]
+
+services:
+  /control/control_mode_request:
+    type: autoware_vehicle_msgs/srv/ControlModeCommand
+    server: [safe_stop_park_script/control_mode_request]
+  /system/operation_mode/change_operation_mode:
+    type: autoware_system_msgs/srv/ChangeOperationMode
+    client: [safe_stop_park_script/change_operation_mode]
