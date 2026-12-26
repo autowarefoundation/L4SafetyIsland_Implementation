@@ -59,7 +59,9 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   CLI and started before the stack on the ego's middleware (`rmw_zenoh_cpp`, the
   bringup's domain, the job's router), so it sees Autoware's topics as a separate ECU
   would. `L4SI_ISLAND_TARGET` picks the tier: `host` (`nros run host --ready-expect`),
-  `board` (`nros flash --monitor`, not wired: refused) or `external`.
+  `board` (`nros flash --monitor`, not wired: refused) or `external` (another
+  repository's island, `L4SI_ISLAND_CMD`: it brings its own middleware and HPC side, so
+  `island-up.sh` lists no island nodes and starts no HPC link stand-in for it).
   With `L4SI_ISLAND_TARGET=qemu` the island is the Cortex-R52 image `L4SI_ISLAND_IMAGE`
   (default `qemu_r52`) in QEMU, built with `nros build` and started with
   `nros run --router none`: the guest reaches the job's router through QEMU's user
