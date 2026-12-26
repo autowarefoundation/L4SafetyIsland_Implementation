@@ -82,8 +82,8 @@ topics:
   /si/internal/island_mode:
     type: autoware_safety_island_msgs/msg/IslandMode
     sub: [safe_stop_park_script/island_mode]
-  /si/internal/command_mode:
-    type: tier4_system_msgs/msg/CommandModeRequest
+  /si/internal/command_mode_status:
+    type: tier4_system_msgs/msg/CommandModeStatus
     sub: [safe_stop_park_script/command_mode]
   /si/command/gear_cmd:
     type: autoware_vehicle_msgs/msg/GearCommand
