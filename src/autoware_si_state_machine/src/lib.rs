@@ -18,7 +18,9 @@
 //! A fault verdict steps the machine at once and publishes the mode and the
 //! route state (the contract's `transition` path); the 100 Hz tick steps and
 //! publishes them again (`tick`), and the 50 Hz timer publishes `IslandState`
-//! (`report`).
+//! (`report`). On each entry into `SAFE_STOP` the step asks `I2` for the stop
+//! mode through its `change_operation_mode` service; the call never blocks
+//! the node, and its reply, refusal or timeout arrives in `stop_reply`.
 
 #![no_std]
 
@@ -27,10 +29,13 @@ use core::time::Duration;
 
 use autoware_planning_msgs::msg::RouteState as RouteStateMsg;
 use autoware_safety_island_msgs::msg::{FaultVerdict, IslandMode, IslandState, OddStatus};
+use autoware_system_msgs::srv::{
+    ChangeOperationMode, ChangeOperationModeRequest, ChangeOperationModeResponse,
+};
 use autoware_vehicle_msgs::msg::VelocityReport;
 use nros::{
-    Callback, CallbackCtx, Component, DeclarativeNode, ExecutableNode, NodeContext, NodeOptions,
-    NodeResult, TimerDuration,
+    Callback, CallbackCtx, Component, DeclarativeNode, ExecutableNode, NodeContext, NodeDeclError,
+    NodeOptions, NodeResult, TimerDuration,
 };
 use nros_log::{Logger, log_error, log_info, log_warn};
 use si_core::FaultCode;
@@ -39,7 +44,7 @@ use si_nodes::StepNode;
 use si_nodes::fault_manager::{Severity, Verdict};
 use si_nodes::state_machine::{
     IslandStatus, RouteState, StateMachine, StateMachineConfig, StateMachineInput,
-    StateMachineOutput,
+    StateMachineOutput, StopReply,
 };
 
 static LOGGER: Logger = Logger::new("si_state_machine");
@@ -50,6 +55,8 @@ const ISLAND_MODE_TOPIC: &str = "/si/internal/island_mode";
 const ISLAND_STATE_TOPIC: &str = "/si/internal/island_state";
 const VELOCITY_STATUS_TOPIC: &str = "/vehicle/status/velocity_status";
 const ROUTE_STATE_TOPIC: &str = "/planning/route_state";
+/// `I2`'s operation mode request (Autoware's `change_operation_mode`).
+const CHANGE_OPERATION_MODE_SERVICE: &str = "/system/operation_mode/change_operation_mode";
 
 /// Below this speed the vehicle is at standstill [m/s], and a standstill
 /// report older than the timeout is none: Autoware's stop check, the one
@@ -114,6 +121,9 @@ pub struct State {
     status: Option<IslandStatus>,
     /// When the last velocity report said standstill.
     standstill_at: Option<Instant>,
+    /// The step asked for a request while the previous one was still in
+    /// flight: send it when that one's reply or timeout arrives.
+    resend: bool,
 }
 
 impl State {
@@ -129,7 +139,11 @@ impl State {
         let output = machine.step(&self.input, at);
         self.input.verdict = None;
         self.input.road_class = None;
+        self.input.stop_reply = None;
         log_transition(&output);
+        if output.request_stop {
+            self.send_stop_request(ctx);
+        }
         self.status = Some(output.status);
         let mut msg = IslandMode {
             mode: output.mode.as_u8(),
@@ -156,6 +170,44 @@ impl State {
         {
             log_warn!(&LOGGER, "could not publish the route state");
         }
+    }
+
+    fn send_stop_request(&mut self, ctx: &mut CallbackCtx<'_>) {
+        let request = ChangeOperationModeRequest {
+            mode: ChangeOperationModeRequest::STOP,
+        };
+        match ctx.send_request_for_name::<ChangeOperationModeRequest, 64>(
+            CHANGE_OPERATION_MODE_SERVICE,
+            &request,
+        ) {
+            Ok(()) => log_info!(&LOGGER, "stop mode requested"),
+            // The previous request's own timeout has not run yet.
+            Err(NodeDeclError::Busy) => self.resend = true,
+            Err(_) => log_warn!(&LOGGER, "could not send the stop request"),
+        }
+    }
+
+    /// A reply to the stop request, its refusal, or no reply (timeout or a
+    /// failed send).
+    fn stop_reply(&mut self, ctx: &mut CallbackCtx<'_>) {
+        if self.resend {
+            self.resend = false;
+            self.send_stop_request(ctx);
+            return;
+        }
+        let reply = if ctx.reply_timed_out() || ctx.send_failed() {
+            StopReply::Unanswered
+        } else {
+            match ctx.message::<ChangeOperationModeResponse>() {
+                Ok(r) if r.status.success => StopReply::Accepted,
+                Ok(_) => StopReply::Refused,
+                Err(_) => StopReply::Unanswered,
+            }
+        };
+        if reply != StopReply::Accepted {
+            log_warn!(&LOGGER, "stop request {:?}", reply);
+        }
+        self.input.stop_reply = Some(reply);
     }
 
     fn report(&self, ctx: &mut CallbackCtx<'_>) {
@@ -211,7 +263,7 @@ pub struct StateMachineNode;
 
 impl Component for StateMachineNode {
     const NAME: &'static str = "si_state_machine";
-    const ENTITY_BOUNDS: nros::EntityBounds = nros::EntityBounds::exact(3, 0, 0, 0, 0);
+    const ENTITY_BOUNDS: nros::EntityBounds = nros::EntityBounds::exact(3, 0, 1, 0, 0);
 
     fn register(ctx: &mut NodeContext<'_>) -> NodeResult<()> {
         nros_log::register_logger(&LOGGER);
@@ -237,6 +289,11 @@ impl Component for StateMachineNode {
         let island_mode = node.create_publisher_for_topic::<IslandMode>(ISLAND_MODE_TOPIC)?;
         let island_state = node.create_publisher_for_topic::<IslandState>(ISLAND_STATE_TOPIC)?;
         let route_state = node.create_publisher_for_topic::<RouteStateMsg>(ROUTE_STATE_TOPIC)?;
+        let _change_operation_mode = node
+            .create_service_client_with_callback_for_name::<ChangeOperationMode>(
+                CHANGE_OPERATION_MODE_SERVICE,
+                "stop_reply",
+            )?;
         let _tick = node
             .create_timer_for_callback_name("tick", TimerDuration::from_millis(TICK_PERIOD_MS))?;
         let _report = node.create_timer_for_callback_name(
@@ -274,6 +331,7 @@ impl ExecutableNode for StateMachineNode {
             },
             status: None,
             standstill_at: None,
+            resend: false,
         }
     }
 
@@ -302,6 +360,7 @@ impl ExecutableNode for StateMachineNode {
             }
             "tick" => state.step(ctx),
             "report" => state.report(ctx),
+            "stop_reply" => state.stop_reply(ctx),
             _ => {}
         }
     }
