@@ -74,12 +74,12 @@ withdrawn on leaving `SAFE_STOP`: `I2` admits only the emergency stop in
 `EMERGENCY_STOP`.
 
 The step function produces the request (`StateMachineOutput::request_stop`)
-and takes `I2`'s answer as an input. **This package does not send it yet**:
-a nano-ros Rust component has no service call that returns before the reply
-(nano-ros gap). The only call, `TickCtx::call`, blocks the component's tick
-for up to a fixed 2 s, drops the component's own callbacks while it waits,
-and, in an image with several priority levels, is refused when the server
-is on the caller's level; `I2` and `N3` are both P0.
+and takes `I2`'s answer as an input. The package sends it through a service
+client that never blocks the node: the reply, a refusal, a timeout (the
+contract's `cli.change_operation_mode.timeout`, 100 ms) or a failed send
+runs the `stop_reply` callback, which hands the answer to the next step. A
+retry the step asks for while the previous request is still in flight is
+sent when that request's answer arrives.
 
 ## Inputs / Outputs
 
@@ -102,6 +102,12 @@ refuge (D9), `N2`'s recovery verdict (D2) and `N19`'s ODD verdict (C24).
 | `/si/internal/island_mode`  | `autoware_safety_island_msgs/msg/IslandMode`  | The mode, to `I2` (D15) and `I7` (D16), on every verdict and at 100 Hz          |
 | `/si/internal/island_state` | `autoware_safety_island_msgs/msg/IslandState` | Mode, fault code, authority, blackout, `T_hold` left, latched road class; 50 Hz |
 | `/planning/route_state`     | `autoware_planning_msgs/msg/RouteState`       | To `I5`: `UNSET` in `SAFE_STOP`, else `UNKNOWN`; with every `IslandMode`        |
+
+### Service client
+
+| Name                                           | Type                                           | Description                                         |
+| :--------------------------------------------- | :--------------------------------------------- | :-------------------------------------------------- |
+| `/system/operation_mode/change_operation_mode` | `autoware_system_msgs/srv/ChangeOperationMode` | `I2`: operation mode `STOP` on entering `SAFE_STOP` |
 
 Rates and path budgets are in the node's contract,
 [si_state_machine.contract.yaml](../autoware_safety_island_bringup/launch/nodes/si_state_machine.contract.yaml).
