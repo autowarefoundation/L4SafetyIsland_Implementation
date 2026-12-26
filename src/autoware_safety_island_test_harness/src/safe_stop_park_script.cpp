@@ -140,6 +140,12 @@ void SafeStopParkScript::onCommandModeStatus(const CommandModeStatus & msg)
   if (finished_) {
     return;
   }
+  ++statuses_;
+  last_status_.clear();
+  for (const auto & item : msg.items) {
+    last_status_ += std::to_string(item.mode) + (item.request ? ":R" : ":-") +
+                    (item.command_selected ? "S " : "- ");
+  }
   for (const auto & item : msg.items) {
     if (!item.request) {
       continue;
@@ -280,9 +286,11 @@ void SafeStopParkScript::enter(const Step step, const rclcpp::Time & now)
 void SafeStopParkScript::fail(const char * what)
 {
   std::printf(
-    "safe_stop_park_script: FAIL at step %s: %s (island mode %u, decided %u, MRM state %u)\n",
+    "safe_stop_park_script: FAIL at step %s: %s (island mode %u, decided %u, MRM state %u, "
+    "%u gears, %u I3 statuses, last [%s])\n",
     name(static_cast<std::uint8_t>(step_)), what, static_cast<unsigned>(mode_),
-    static_cast<unsigned>(decided_.value_or(0)), static_cast<unsigned>(mrm_state_));
+    static_cast<unsigned>(decided_.value_or(0)), static_cast<unsigned>(mrm_state_), gears_,
+    statuses_, last_status_.c_str());
   finished_ = true;
 }
 

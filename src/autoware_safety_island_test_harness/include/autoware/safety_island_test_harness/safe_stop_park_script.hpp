@@ -36,6 +36,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 namespace autoware::safety_island_test_harness
 {
@@ -105,6 +106,9 @@ private:
 
   std::uint8_t mode_{autoware_safety_island_msgs::msg::IslandMode::MODE_BOOT};
   std::optional<std::uint16_t> decided_;
+  // I3's statuses and its last one (mode:requested/selected), for a FAIL line.
+  std::uint32_t statuses_{0};
+  std::string last_status_;
   std::uint32_t gears_{0};
   std::uint8_t mrm_state_{autoware_adapi_v1_msgs::msg::MrmState::UNKNOWN};
   // The decided mode has held since this tick.
