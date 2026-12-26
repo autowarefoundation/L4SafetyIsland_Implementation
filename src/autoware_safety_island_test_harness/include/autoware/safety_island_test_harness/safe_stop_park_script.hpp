@@ -30,7 +30,7 @@
 #include <autoware_vehicle_msgs/srv/control_mode_command.hpp>
 #include <geometry_msgs/msg/accel_with_covariance_stamped.hpp>
 #include <nav_msgs/msg/odometry.hpp>
-#include <tier4_system_msgs/msg/command_mode_request.hpp>
+#include <tier4_system_msgs/msg/command_mode_status.hpp>
 #include <tier4_system_msgs/msg/mode_change_available.hpp>
 #include <tier4_system_msgs/msg/operation_mode_availability.hpp>
 
@@ -57,7 +57,7 @@ private:
 
   void onTick();
   void onIslandMode(const autoware_safety_island_msgs::msg::IslandMode & msg);
-  void onCommandMode(const tier4_system_msgs::msg::CommandModeRequest & msg);
+  void onCommandModeStatus(const tier4_system_msgs::msg::CommandModeStatus & msg);
   void onGear(const autoware_vehicle_msgs::msg::GearCommand & msg);
   void onMrmState(const autoware_adapi_v1_msgs::msg::MrmState & msg);
   void onControlModeRequest(
@@ -83,7 +83,7 @@ private:
   rclcpp::Publisher<tier4_system_msgs::msg::ModeChangeAvailable>::SharedPtr
     pub_transition_completed_;
   rclcpp::Subscription<autoware_safety_island_msgs::msg::IslandMode>::SharedPtr sub_island_mode_;
-  rclcpp::Subscription<tier4_system_msgs::msg::CommandModeRequest>::SharedPtr sub_command_mode_;
+  rclcpp::Subscription<tier4_system_msgs::msg::CommandModeStatus>::SharedPtr sub_command_mode_;
   rclcpp::Subscription<autoware_vehicle_msgs::msg::GearCommand>::SharedPtr sub_gear_;
   rclcpp::Subscription<autoware_adapi_v1_msgs::msg::MrmState>::SharedPtr sub_mrm_state_;
   rclcpp::Service<autoware_vehicle_msgs::srv::ControlModeCommand>::SharedPtr srv_control_mode_;

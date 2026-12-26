@@ -56,7 +56,7 @@ using autoware_vehicle_msgs::msg::GearCommand;
 using autoware_vehicle_msgs::msg::SteeringReport;
 using autoware_vehicle_msgs::msg::VelocityReport;
 using autoware_vehicle_msgs::srv::ControlModeCommand;
-using tier4_system_msgs::msg::CommandModeRequest;
+using tier4_system_msgs::msg::CommandModeStatus;
 using tier4_system_msgs::msg::ModeChangeAvailable;
 using tier4_system_msgs::msg::OperationModeAvailability;
 
@@ -103,8 +103,11 @@ SafeStopParkScript::SafeStopParkScript(rclcpp::NodeHandle handle)
     create_publisher<ModeChangeAvailable>("/system/command_mode/transition/completed", 1);
   sub_island_mode_ = create_subscription<IslandMode>(
     "/si/internal/island_mode", 10, std::bind(&SafeStopParkScript::onIslandMode, this, _1));
-  sub_command_mode_ = create_subscription<CommandModeRequest>(
-    "/si/internal/command_mode", 10, std::bind(&SafeStopParkScript::onCommandMode, this, _1));
+  // I2's decision as I3 reports it: the requested mode in I3's periodic
+  // status (I2 sends a request only when the decision changes).
+  sub_command_mode_ = create_subscription<CommandModeStatus>(
+    "/si/internal/command_mode_status", 10,
+    std::bind(&SafeStopParkScript::onCommandModeStatus, this, _1));
   sub_gear_ = create_subscription<GearCommand>(
     "/si/command/gear_cmd", 10, std::bind(&SafeStopParkScript::onGear, this, _1));
   sub_mrm_state_ = create_subscription<MrmState>(
@@ -132,15 +135,20 @@ void SafeStopParkScript::onIslandMode(const IslandMode & msg)
   }
 }
 
-void SafeStopParkScript::onCommandMode(const CommandModeRequest & msg)
+void SafeStopParkScript::onCommandModeStatus(const CommandModeStatus & msg)
 {
-  if (finished_ || msg.items.begin() == msg.items.end()) {
+  if (finished_) {
     return;
   }
-  const std::uint16_t mode = msg.items.begin()->mode;
-  if (!decided_ || *decided_ != mode) {
-    decided_ = mode;
-    decided_since_ = step_ticks_;
+  for (const auto & item : msg.items) {
+    if (!item.request) {
+      continue;
+    }
+    if (!decided_ || *decided_ != item.mode) {
+      decided_ = item.mode;
+      decided_since_ = step_ticks_;
+    }
+    return;
   }
 }
 
