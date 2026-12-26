@@ -23,6 +23,7 @@
 
 pub mod fault_manager;
 pub mod hpc_supervisor;
+pub mod sensor_health;
 pub mod state_machine;
 pub mod synthetic_load;
 pub mod time_quality_monitor;
