@@ -24,6 +24,15 @@ a submodule:
 git submodule update --init
 ```
 
+The libraries the ported packages link are submodules under `third_party/`;
+of the Boost superproject only the libraries the island uses are checked out,
+which a recursive clone does not do
+([third_party/README.md](../third_party/README.md)):
+
+```bash
+scripts/init_third_party.sh
+```
+
 `design/RFC_L4_SafetyIslandDesign` is the design baseline (tag `v1.0`).
 `external/` holds Autoware's message repositories at the versions Autoware
 2.1.0 pins; the images build without them only until a node uses an Autoware
@@ -38,11 +47,12 @@ Follow the [ROS 2 Humble installation](https://docs.ros.org/en/humble/Installati
 ```bash
 sudo apt-get install -y python3-colcon-common-extensions ninja-build zstd \
   python3-catkin-pkg python3-empy python3-lark python3-yaml ros-humble-rmw-zenoh-cpp \
-  ros-humble-geographic-msgs
+  ros-humble-geographic-msgs ros-humble-logging-demo
 ```
 
 ROS 2 must be installed: nano-ros generates the standard message packages
-(`std_msgs`, `geographic_msgs`, ...) from this install and Autoware's from
+(`std_msgs`, `geographic_msgs`, `logging_demo`'s `ConfigLogger`, ...) from this
+install and Autoware's from
 `external/`; `nros run` starts the zenoh router of `ros-humble-rmw-zenoh-cpp`.
 
 ### Switching the ROS 2 edition or the RMW

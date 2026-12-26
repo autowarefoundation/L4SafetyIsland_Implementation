@@ -112,3 +112,7 @@ expect = ["priority order: PASS"]
 
 [image.host_test_control_command_gate]
 expect = ["control_command_gate_script: PASS"]
+
+# No script yet: with no input the follower ticks and says it skips control.
+[image.host_test_trajectory_follower]
+expect = ["Control is skipped since input data is not ready."]

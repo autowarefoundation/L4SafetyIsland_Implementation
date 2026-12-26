@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- I9-I12, the nominal controller (design V1.0 sections 4.1 and 4.2): the
+       package's parameter files as Autoware's control launch takes them, MPC
+       lateral and PID longitudinal. -->
+  <arg name="trajectory_follower_param_file" default="$(dirname)/../../../autoware_trajectory_follower_node/param/trajectory_follower_node.param.yaml"/>
+  <arg name="lateral_controller_param_file" default="$(dirname)/../../../autoware_trajectory_follower_node/param/lateral/mpc.param.yaml"/>
+  <arg name="longitudinal_controller_param_file" default="$(dirname)/../../../autoware_trajectory_follower_node/param/longitudinal/pid.param.yaml"/>
+  <arg name="vehicle_info_param_file" default="$(dirname)/../../../autoware_vehicle_info_utils/config/vehicle_info.param.yaml"/>
+  <node pkg="autoware_trajectory_follower_node" exec="controller_node_exe" name="controller_node_exe">
+    <param name="lateral_controller_mode" value="mpc"/>
+    <param name="longitudinal_controller_mode" value="pid"/>
+    <param name="ego_nearest_dist_threshold" value="3.0"/>
+    <param name="ego_nearest_yaw_threshold" value="1.046"/>
+    <param from="$(var trajectory_follower_param_file)"/>
+    <param from="$(var lateral_controller_param_file)"/>
+    <param from="$(var longitudinal_controller_param_file)"/>
+    <param from="$(var vehicle_info_param_file)"/>
+    <!-- Inputs: the HPC's trajectory and operation mode through N1 (B1, B2),
+         the island's ego state from N4 (badge E), the steering report from
+         I16 (badge V). -->
+    <remap from="~/input/reference_trajectory" to="/si/verified/trajectory"/>
+    <remap from="~/input/current_operation_mode" to="/si/verified/operation_mode_state"/>
+    <remap from="~/input/current_odometry" to="/si/ego/kinematic_state"/>
+    <remap from="~/input/current_accel" to="/si/ego/acceleration"/>
+    <remap from="~/input/current_steering" to="/vehicle/status/steering_status"/>
+    <!-- Output: the nominal command to I1's main source (E1). -->
+    <remap from="~/output/control_cmd" to="/control/trajectory_follower/control_cmd"/>
+  </node>
+</launch>
