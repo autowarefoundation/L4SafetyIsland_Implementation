@@ -131,11 +131,14 @@ impl State {
         self.input.road_class = None;
         log_transition(&output);
         self.status = Some(output.status);
+        // One ROS-time stamp for the cycle: the mode and the route state of a
+        // step carry the same one.
+        let cycle = ros_stamp();
         let mut msg = IslandMode {
             mode: output.mode.as_u8(),
             ..IslandMode::default()
         };
-        (msg.stamp.sec, msg.stamp.nanosec) = stamp(at);
+        (msg.stamp.sec, msg.stamp.nanosec) = cycle;
         if ctx
             .publish_to_topic::<IslandMode, 64>(ISLAND_MODE_TOPIC, &msg)
             .is_err()
@@ -149,7 +152,7 @@ impl State {
             },
             ..RouteStateMsg::default()
         };
-        (route.stamp.sec, route.stamp.nanosec) = stamp(at);
+        (route.stamp.sec, route.stamp.nanosec) = cycle;
         if ctx
             .publish_to_topic::<RouteStateMsg, 64>(ROUTE_STATE_TOPIC, &route)
             .is_err()
@@ -176,7 +179,7 @@ impl State {
             latched_road_class: status.latched_road_class,
             ..IslandState::default()
         };
-        (msg.stamp.sec, msg.stamp.nanosec) = stamp(now());
+        (msg.stamp.sec, msg.stamp.nanosec) = ros_stamp();
         if ctx
             .publish_to_topic::<IslandState, 128>(ISLAND_STATE_TOPIC, &msg)
             .is_err()
@@ -198,12 +201,11 @@ fn log_transition(output: &StateMachineOutput) {
     }
 }
 
-fn stamp(at: Instant) -> (i32, u32) {
-    let nanos = at.as_nanos();
-    (
-        i32::try_from(nanos / 1_000_000_000).unwrap_or(i32::MAX),
-        u32::try_from(nanos % 1_000_000_000).unwrap_or(0),
-    )
+/// ROS time, as the ported C++ nodes compare it (`nros::time` is monotonic
+/// since boot, for the machine's own timing only).
+fn ros_stamp() -> (i32, u32) {
+    let stamp = nros::Clock::ros_time().now();
+    (stamp.sec, stamp.nanosec)
 }
 
 /// The nano-ros component.

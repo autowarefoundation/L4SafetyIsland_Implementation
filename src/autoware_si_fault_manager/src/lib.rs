@@ -102,19 +102,20 @@ impl State {
                 output.verdict.code.name()
             );
         }
-        publish(ctx, output.verdict, at);
+        publish(ctx, output.verdict);
     }
 }
 
-fn publish(ctx: &mut CallbackCtx<'_>, verdict: Verdict, at: Instant) {
+fn publish(ctx: &mut CallbackCtx<'_>, verdict: Verdict) {
     let mut msg = FaultVerdict {
         severity: verdict.severity.as_u8(),
         fault_code: verdict.code.as_u32(),
         ..FaultVerdict::default()
     };
-    let nanos = at.as_nanos();
-    msg.stamp.sec = i32::try_from(nanos / 1_000_000_000).unwrap_or(i32::MAX);
-    msg.stamp.nanosec = u32::try_from(nanos % 1_000_000_000).unwrap_or(0);
+    // ROS time, as the ported C++ nodes compare it.
+    let stamp = nros::Clock::ros_time().now();
+    msg.stamp.sec = stamp.sec;
+    msg.stamp.nanosec = stamp.nanosec;
     if ctx
         .publish_to_topic::<FaultVerdict, 64>(FAULT_VERDICT_TOPIC, &msg)
         .is_err()

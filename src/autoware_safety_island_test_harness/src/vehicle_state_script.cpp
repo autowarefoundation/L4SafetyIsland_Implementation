@@ -29,6 +29,9 @@ using sensor_msgs::msg::Imu;
 
 namespace
 {
+// A stamp further than this from the script's clock is not ROS time
+// (a monotonic clock since boot reads years off).
+constexpr double kStampSlack = 1.0;
 constexpr double kSpeed = 5.0;
 constexpr double kTick = 0.01;
 // The reference position walks sideways at this rate in the last phase, so
@@ -130,6 +133,10 @@ void VehicleStateScript::onTick()
 void VehicleStateScript::onFault(const FaultEvent & msg)
 {
   if (finished_ || msg.source != 4) {
+    return;
+  }
+  if (std::abs((now() - rclcpp::Time(msg.stamp)).seconds()) > kStampSlack) {
+    fail("N4's FaultEvent's stamp is not ROS time");
     return;
   }
   if (phase_ != kWalking) {

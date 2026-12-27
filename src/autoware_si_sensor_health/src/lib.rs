@@ -237,9 +237,9 @@ impl State {
                 severity: FaultEvent::SEVERITY_BLACKOUT,
                 ..FaultEvent::default()
             };
-            let nanos = at.as_nanos();
-            event.stamp.sec = i32::try_from(nanos / 1_000_000_000).unwrap_or(i32::MAX);
-            event.stamp.nanosec = u32::try_from(nanos % 1_000_000_000).unwrap_or(0);
+            let stamp = nros::Clock::ros_time().now();
+            event.stamp.sec = stamp.sec;
+            event.stamp.nanosec = stamp.nanosec;
             if ctx
                 .publish_to_topic::<FaultEvent, 64>(FAULT_EVENT_TOPIC, &event)
                 .is_err()
