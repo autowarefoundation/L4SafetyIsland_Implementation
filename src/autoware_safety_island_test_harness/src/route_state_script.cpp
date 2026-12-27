@@ -14,6 +14,7 @@
 
 #include "autoware/safety_island_test_harness/route_state_script.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <functional>
 
@@ -22,6 +23,9 @@ namespace autoware::safety_island_test_harness
 
 namespace
 {
+// A stamp further than this from the script's clock is not ROS time
+// (a monotonic clock since boot reads years off).
+constexpr double kStampSlack = 1.0;
 // Generous: a host run measures no timing (docs/testing.md); the bounds only
 // turn a missing reaction into a FAIL instead of a hang.
 constexpr double kStartupTimeout = 10.0;
@@ -106,6 +110,10 @@ void RouteStateScript::onIslandMode(const IslandMode & msg)
   if (finished_) {
     return;
   }
+  if (std::abs((now() - rclcpp::Time(msg.stamp)).seconds()) > kStampSlack) {
+    fail("N3's IslandMode's stamp is not ROS time");
+    return;
+  }
   mode_ = msg.mode;
   switch (step_) {
     case Step::Standby:
@@ -145,6 +153,10 @@ void RouteStateScript::onIslandMode(const IslandMode & msg)
 void RouteStateScript::onRouteState(const RouteState & msg)
 {
   if (finished_) {
+    return;
+  }
+  if (std::abs((now() - rclcpp::Time(msg.stamp)).seconds()) > kStampSlack) {
+    fail("N3's RouteState's stamp is not ROS time");
     return;
   }
   ++route_states_;

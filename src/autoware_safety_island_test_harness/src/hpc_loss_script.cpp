@@ -24,6 +24,9 @@ namespace autoware::safety_island_test_harness
 
 namespace
 {
+// A stamp further than this from the script's clock is not ROS time
+// (a monotonic clock since boot reads years off).
+constexpr double kStampSlack = 1.0;
 // Generous: a host run measures no timing (docs/testing.md); the bounds only
 // turn a missing reaction into a FAIL instead of a hang.
 constexpr double kStartupTimeout = 10.0;
@@ -122,6 +125,13 @@ void HpcLossScript::onAvailability(const OperationModeAvailability & msg)
 
 void HpcLossScript::onFault(const FaultEvent & msg)
 {
+  if (finished_) {
+    return;
+  }
+  if (std::abs((now() - rclcpp::Time(msg.stamp)).seconds()) > kStampSlack) {
+    fail("N2's FaultEvent's stamp is not ROS time");
+    return;
+  }
   fault_code_ = msg.code;
   fault_cycle_ = cycles_;
   have_fault_ = true;

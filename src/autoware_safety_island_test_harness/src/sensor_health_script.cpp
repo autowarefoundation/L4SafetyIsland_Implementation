@@ -15,6 +15,7 @@
 #include "autoware/safety_island_test_harness/sensor_health_script.hpp"
 
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <functional>
 
@@ -29,6 +30,9 @@ using sensor_msgs::msg::Image;
 
 namespace
 {
+// A stamp further than this from the script's clock is not ROS time
+// (a monotonic clock since boot reads years off).
+constexpr double kStampSlack = 1.0;
 constexpr std::uint32_t kBlackout = FaultEvent::CODE_SENSING_BLACKOUT;
 constexpr std::uint16_t kSource = 17;
 // PROVISIONAL (open decision 15): N17's debounce, SensorHealthConfig::WP3 in
@@ -203,6 +207,10 @@ void SensorHealthScript::onValidity(const SensorValidity & msg)
 void SensorHealthScript::onFault(const FaultEvent & msg)
 {
   if (finished_) {
+    return;
+  }
+  if (std::abs((now() - rclcpp::Time(msg.stamp)).seconds()) > kStampSlack) {
+    fail("N17's FaultEvent's stamp is not ROS time");
     return;
   }
   if (msg.code != kBlackout || msg.source != kSource) {
