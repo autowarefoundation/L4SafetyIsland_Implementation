@@ -34,7 +34,9 @@ namespace autoware::safety_island_test_harness
 
 // Scripts the inputs of I7 mrm_handler and stubs I6's OperateMrm server and
 // status (a feedback edge, docs/PLAN-S32Z2.md section 2.1), then checks that
-// each fault reaches I6 as an OperateMrm call. Prints one PASS or FAIL line.
+// each fault reaches I6 as an OperateMrm call, that SAFE_STOP ends the MRM
+// without one and that a new EMERGENCY_STOP operates I6 again. Prints one
+// PASS or FAIL line.
 class MrmHandlerScript : public rclcpp::Node
 {
 public:
@@ -48,6 +50,8 @@ private:
     Silent,
     Resumed,
     IslandEmergencyStop,
+    SafeStop,
+    NewEmergencyStop,
     Done,
   };
 
@@ -86,6 +90,8 @@ private:
   bool have_operate_{false};
   bool last_operate_{false};
   std::uint32_t operate_calls_{0};
+  std::uint32_t operate_calls_before_{0};
+  bool stopped_{false};
   bool have_mrm_state_{false};
   autoware_adapi_v1_msgs::msg::MrmState mrm_state_{};
   std::uint8_t hazard_{autoware_vehicle_msgs::msg::HazardLightsCommand::NO_COMMAND};

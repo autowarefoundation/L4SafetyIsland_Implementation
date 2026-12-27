@@ -3,7 +3,9 @@
 # IslandState toward the HPC through N1 (section 8.2, 50 Hz). The ODD
 # status is latched for v_odd (section 6.1). The route state to I5: UNSET in
 # SAFE_STOP, where I5 secures the standstill, UNKNOWN in every other mode
-# (issue #142). The vehicle status gives the standstill (badge V).
+# (issue #142). The vehicle status gives the standstill (badge V). On each
+# entry into SAFE_STOP N3 requests operation mode STOP from I2 (issue #145):
+# at most 3 requests of 100 ms each (si_nodes StopRequestConfig::WP3).
 
 rlm: v0.3.51
 
@@ -33,6 +35,8 @@ nodes:
       report:
         trigger: { timer: { rate: 50Hz } }
         output: [island_state]
+    cli:
+      change_operation_mode: { call: async, timeout: 100ms }
 
 topics:
   /si/verified/odd_status:
@@ -53,3 +57,10 @@ topics:
   /planning/route_state:
     type: autoware_planning_msgs/msg/RouteState
     pub: [si_state_machine/route_state]
+
+services:
+  /system/operation_mode/change_operation_mode:
+    type: autoware_system_msgs/srv/ChangeOperationMode
+    # I2 serves it; it is outside the images that run N3 without I2.
+    external: server
+    client: [si_state_machine/change_operation_mode]

@@ -87,6 +87,9 @@ expect = ["stop_mode_script: PASS"]
 [image.host_test_route_state]
 expect = ["route_state_script: PASS"]
 
+[image.host_test_safe_stop_park]
+expect = ["safe_stop_park_script: PASS"]
+
 [image.host_test_command_mode_decider]
 expect = ["command_mode_decider_script: PASS"]
 

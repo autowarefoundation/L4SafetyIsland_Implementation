@@ -122,7 +122,7 @@ void MrmHandlerScript::publishInputs(const rclcpp::Time & now)
 
   nav_msgs::msg::Odometry odometry;
   odometry.header.stamp = now;
-  odometry.twist.twist.linear.x = 5.0;
+  odometry.twist.twist.linear.x = stopped_ ? 0.0 : 5.0;
   pub_odometry_->publish(odometry);
 
   ControlModeReport control_mode;
@@ -232,9 +232,37 @@ void MrmHandlerScript::onTick()
 
     case Step::IslandEmergencyStop:
       if (expectOperated(true, MrmState::MRM_OPERATING, MrmState::EMERGENCY_STOP)) {
-        advance(Step::Done, now);
+        stopped_ = true;
+        island_mode_ = IslandMode::MODE_SAFE_STOP;
+        operate_calls_before_ = operate_calls_;
+        advance(Step::SafeStop, now);
       } else if (elapsed > kReactionTimeout) {
         fail("no emergency stop on the island's EMERGENCY_STOP mode");
+      }
+      return;
+
+    case Step::SafeStop:
+      if (operate_calls_ != operate_calls_before_) {
+        fail("OperateMrm called in SAFE_STOP");
+        return;
+      }
+      if (
+        expectOperated(true, MrmState::MRM_SUCCEEDED, MrmState::EMERGENCY_STOP) &&
+        hazard_ == HazardLightsCommand::ENABLE && elapsed > kSettle) {
+        island_mode_ = IslandMode::MODE_EMERGENCY_STOP;
+        advance(Step::NewEmergencyStop, now);
+      } else if (elapsed > kReactionTimeout) {
+        fail("MRM state not SUCCEEDED in SAFE_STOP");
+      }
+      return;
+
+    case Step::NewEmergencyStop:
+      if (
+        operate_calls_ > operate_calls_before_ && last_operate_ && have_mrm_state_ &&
+        mrm_state_.behavior == MrmState::EMERGENCY_STOP) {
+        advance(Step::Done, now);
+      } else if (elapsed > kReactionTimeout) {
+        fail("no emergency stop on a new EMERGENCY_STOP after SAFE_STOP");
       }
       return;
 

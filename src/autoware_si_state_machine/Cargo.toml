@@ -25,3 +25,4 @@ si-nodes = { path = "../../crates/si-nodes" }
 autoware_safety_island_msgs = { path = "../../generated/autoware_safety_island_msgs", default-features = false }  # nros-managed
 autoware_planning_msgs = { path = "../../generated/autoware_planning_msgs", default-features = false }  # nros-managed
 autoware_vehicle_msgs = { path = "../../generated/autoware_vehicle_msgs", default-features = false }  # nros-managed
+autoware_system_msgs = { path = "../../generated/autoware_system_msgs", default-features = false }  # nros-managed

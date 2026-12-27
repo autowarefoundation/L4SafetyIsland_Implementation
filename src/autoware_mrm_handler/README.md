@@ -63,8 +63,13 @@ age limits.
 
 `N3`'s mode is the MRM request (D16): `MRM_EXECUTE` and `MRM_COMPLETE`
 request an MRM and leave the behaviour to the availability, as Autoware
-selects it; `EMERGENCY_STOP` (B4) and its successor `SAFE_STOP` force the
-emergency stop. An input that turns the handler's state into an emergency
+selects it; `EMERGENCY_STOP` (B4) forces the emergency stop. `SAFE_STOP`
+requests none: the vehicle is at standstill and `I5` secures it (design V1.0
+sections 3.1 and 6.3), so the MRM state is `MRM_SUCCEEDED` there, whatever
+the availability says. The handler sends no OperateMrm call in `SAFE_STOP`:
+`I6` keeps its last order until `I3` selects the stop mode over it, and the
+hazard lamps stay on. A mode after `SAFE_STOP` that requests an MRM (a new
+`BLACKOUT`) starts a new one: `MRM_OPERATING` and a new OperateMrm call. An input that turns the handler's state into an emergency
 runs the handler's step at once, so the OperateMrm call does not wait for
 the next tick (the `call_mrm` path of the contract); the availability's
 timeout is still checked on the tick.
@@ -112,6 +117,7 @@ here lasts until the gap is closed.
 | `RCLCPP_*_THROTTLE(logger, clock, ms, ...)` is `RCLC_LOG_*_THROTTLE(logger, ms, ...)`                                                                                | nano-ros refuses the clock argument of the throttle macros; it throttles on its own steady clock, which the island's node clock is                                                                                                                                    |
 | `CMakeLists.txt`: `ament_cmake_auto` and `nros_components_register_node` with the literal target name, instead of `autoware_package()` and the agnocast registration | nano-ros builds ament packages; its metadata probe takes the target argument literally, so `${PROJECT_NAME}` does not work (nano-ros gap)                                                                                                                             |
 | The `IslandMode` input, `isMrmRequested`, `isEmergencyStopRequested` and `callMrmOnArrival`                                                                          | The island's MRM request (D16) and the on-arrival path, above                                                                                                                                                                                                         |
+| `isMrmEnded`: in `SAFE_STOP`, `updateMrmState` holds `MRM_SUCCEEDED` and `isEmergency` stays true; leaving it for a requested MRM goes to `MRM_OPERATING`            | `SAFE_STOP` ends the MRM (design V1.0 sections 3.1 and 6.3, issue #145): `I5` secures the standstill, so no emergency stop is requested there, and a new `BLACKOUT` operates `I6` again                                                                               |
 | `config/` and the schema's default: `update_rate` 100                                                                                                                | Parameters, above                                                                                                                                                                                                                                                     |
 | No `launch/` and no `design/`                                                                                                                                        | The bringup launches the node (`launch/nodes/mrm_handler.launch.xml`) and its contract states the interface                                                                                                                                                           |
 | One `RCLCPP_INFO` at the end of the constructor (`MRM handler up: ...`)                                                                                              | The deployment images' `expect.toml` sees the node up                                                                                                                                                                                                                 |

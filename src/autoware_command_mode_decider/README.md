@@ -94,9 +94,10 @@ Each row admits:
 
 ### Parameters
 
-| Parameter     | Autoware | Island | Why                                    |
-| :------------ | :------- | :----- | :------------------------------------- |
-| `update_rate` | 10 Hz    | 100 Hz | The P0 cycle (design V1.0 section 9.1) |
+| Parameter       | Autoware | Island                              | Why                                                                                                                         |
+| :-------------- | :------- | :---------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `update_rate`   | 10 Hz    | 100 Hz                              | The P0 cycle (design V1.0 section 9.1)                                                                                      |
+| `command_modes` | 8 modes  | 7 modes: no comfortable stop (2002) | The decider decides nothing until every listed mode has a status, and `I3` links no comfortable-stop switcher on the island |
 
 The island keeps Autoware's initial request, the stop mode: the HPC
 requests the autonomous mode through the AD API, and the island admits it

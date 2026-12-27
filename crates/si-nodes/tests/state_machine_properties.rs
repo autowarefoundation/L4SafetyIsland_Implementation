@@ -24,7 +24,9 @@ use si_core::island_mode::{Guards, Mode, TRANSITIONS};
 use si_hal::Instant;
 use si_nodes::StepNode;
 use si_nodes::fault_manager::{Severity, Verdict};
-use si_nodes::state_machine::{StateMachine, StateMachineConfig, StateMachineInput};
+use si_nodes::state_machine::{
+    StateMachine, StateMachineConfig, StateMachineInput, StopReply, StopRequestConfig,
+};
 
 /// The stops: once entered, nothing above them comes back.
 const STOPS: [Mode; 5] = [
@@ -48,11 +50,21 @@ fn verdicts() -> impl Strategy<Value = Option<Verdict>> {
     ]
 }
 
+fn stop_replies() -> impl Strategy<Value = Option<StopReply>> {
+    prop_oneof![
+        8 => Just(None),
+        1 => Just(Some(StopReply::Accepted)),
+        1 => Just(Some(StopReply::Refused)),
+        1 => Just(Some(StopReply::Unanswered)),
+    ]
+}
+
 prop_compose! {
     fn inputs()(
         verdict in verdicts(),
         flags in any::<u16>(),
         road_class in proptest::option::of(0_u8..3),
+        stop_reply in stop_replies(),
     ) -> StateMachineInput {
         let bit = |n: u32| flags & (1 << n) != 0;
         StateMachineInput {
@@ -66,15 +78,22 @@ prop_compose! {
             odd_exhausted: bit(11) && bit(12),
             odd_restored: bit(13) && bit(14),
             road_class,
+            stop_reply,
         }
     }
 }
 
 fn configs() -> impl Strategy<Value = StateMachineConfig> {
-    (any::<[bool; 3]>(), 1_u64..200).prop_map(|([b1, b2, b3], hold_ms)| StateMachineConfig {
-        hold_budget: Duration::from_millis(hold_ms * 10),
-        guards_available: Guards { b1, b2, b3 },
-    })
+    (any::<[bool; 3]>(), 1_u64..200, 1_u64..20, 0_u8..5).prop_map(
+        |([b1, b2, b3], hold_ms, timeout_ticks, attempts)| StateMachineConfig {
+            hold_budget: Duration::from_millis(hold_ms * 10),
+            guards_available: Guards { b1, b2, b3 },
+            stop_request: StopRequestConfig {
+                timeout: Duration::from_millis(timeout_ticks * 10),
+                attempts,
+            },
+        },
+    )
 }
 
 fn run(config: StateMachineConfig, sequence: &[StateMachineInput]) -> Vec<Mode> {
@@ -95,6 +114,7 @@ fn check_sequence(config: StateMachineConfig, sequence: &[StateMachineInput]) {
     let mut before = Mode::Boot;
     let mut seen_b4 = false;
     let mut seen_stop = false;
+    let mut requests_this_entry = 0_u8;
     for (i, input) in sequence.iter().enumerate() {
         let previous = held;
         if let Some(verdict) = input.verdict {
@@ -157,6 +177,22 @@ fn check_sequence(config: StateMachineConfig, sequence: &[StateMachineInput]) {
                 "B2 entered with its guard stubbed"
             );
         }
+        if output.request_stop {
+            assert_eq!(after, Mode::SafeStop, "a stop request in {}", after.name());
+        }
+        if after == Mode::SafeStop && before != Mode::SafeStop {
+            requests_this_entry = 0;
+            assert_eq!(
+                output.request_stop,
+                config.stop_request.attempts > 0,
+                "no stop request on entry"
+            );
+        }
+        requests_this_entry += u8::from(output.request_stop);
+        assert!(
+            requests_this_entry <= config.stop_request.attempts,
+            "more stop requests than the bound"
+        );
         seen_b4 |= after == Mode::EmergencyStop;
         seen_stop |= STOPS.contains(&after);
         before = after;

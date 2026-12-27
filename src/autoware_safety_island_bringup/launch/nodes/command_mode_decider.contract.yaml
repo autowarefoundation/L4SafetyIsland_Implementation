@@ -95,8 +95,8 @@ topics:
     pub: [command_mode_decider/diagnostics]
 
 services:
-  # PROVISIONAL: the HPC's AD API requests, which no island node forwards
-  # yet.
+  # The HPC's AD API requests (PROVISIONAL: no island node forwards them
+  # yet) and N3's stop request on entering SAFE_STOP (its own contract).
   /system/operation_mode/change_operation_mode:
     type: autoware_system_msgs/srv/ChangeOperationMode
     external: client

@@ -39,6 +39,13 @@
 //!   (Autoware's condition). The island's route state is [`RouteState::Unset`]
 //!   in `SAFE_STOP`, where `I5` secures the standstill (section 3.1, B4), and
 //!   [`RouteState::Unknown`] in every other mode.
+//! - **Stop request.** `I2` keeps the requested operation mode, autonomous
+//!   after a drive, and picks the emergency stop in `SAFE_STOP` unless the
+//!   stop mode is requested. `N3` requests it once on each entry into
+//!   `SAFE_STOP` ([`StateMachineOutput::request_stop`]) and never in another
+//!   mode. A refused or unanswered request is sent again, up to
+//!   [`StopRequestConfig::attempts`] requests per entry, each waited for
+//!   [`StopRequestConfig::timeout`]; then `N3` gives up until the next entry.
 
 use core::time::Duration;
 
@@ -57,6 +64,26 @@ pub struct StateMachineConfig {
     /// Which behaviour guards may open at all. A guard closed here is false
     /// whatever its inputs say.
     pub guards_available: Guards,
+    /// The bound on the stop request of each entry into `SAFE_STOP`.
+    pub stop_request: StopRequestConfig,
+}
+
+/// The bound on the stop request: the node's half of the client row
+/// (client `N3`, server `I2`) in its contract.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StopRequestConfig {
+    /// How long a request is waited for before it counts as unanswered.
+    pub timeout: Duration,
+    /// Requests per entry into `SAFE_STOP`, the first one included.
+    pub attempts: u8,
+}
+
+impl StopRequestConfig {
+    /// WP3: three requests of 100 ms each.
+    pub const WP3: Self = Self {
+        timeout: Duration::from_millis(100),
+        attempts: 3,
+    };
 }
 
 impl StateMachineConfig {
@@ -68,6 +95,7 @@ impl StateMachineConfig {
             b2: false,
             b3: false,
         },
+        stop_request: StopRequestConfig::WP3,
     };
 }
 
@@ -97,6 +125,20 @@ pub struct StateMachineInput {
     pub odd_restored: bool,
     /// The road class of the HPC's declared domain (`OddStatus`).
     pub road_class: Option<u8>,
+    /// `I2`'s answer to the stop request, if one came since the previous
+    /// step.
+    pub stop_reply: Option<StopReply>,
+}
+
+/// `I2`'s answer to a stop request, as the package's client got it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StopReply {
+    /// `I2` accepted the stop mode as the requested operation mode.
+    Accepted,
+    /// `I2` refused it (`success: false`).
+    Refused,
+    /// The client got no answer: the call failed or timed out.
+    Unanswered,
 }
 
 /// `IslandState`'s fields that `N3` owns (design V1.0 section 8.2).
@@ -161,6 +203,20 @@ pub struct StateMachineOutput {
     pub status: IslandStatus,
     /// The route state to `I5`.
     pub route_state: RouteState,
+    /// Request operation mode `STOP` from `I2` on this step.
+    pub request_stop: bool,
+    /// The stop request of this entry into `SAFE_STOP` reached its bound on
+    /// this step without being accepted.
+    pub stop_request_exhausted: bool,
+}
+
+/// Where the stop request of the current `SAFE_STOP` stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum StopRequest {
+    /// Not in `SAFE_STOP`, or its request is settled (accepted or given up).
+    Idle,
+    /// The request numbered `attempt` (from 1) is out since `sent_at`.
+    Waiting { attempt: u8, sent_at: Instant },
 }
 
 /// The `N3` logic.
@@ -175,6 +231,7 @@ pub struct StateMachine {
     blackout: bool,
     road_class: u8,
     latched_road_class: u8,
+    stop_request: StopRequest,
 }
 
 impl StateMachine {
@@ -191,6 +248,7 @@ impl StateMachine {
             blackout: false,
             road_class: 0,
             latched_road_class: 0,
+            stop_request: StopRequest::Idle,
         }
     }
 
@@ -250,6 +308,56 @@ impl StateMachine {
         self.entered_at = now;
     }
 
+    /// Whether to send a stop request on this step, and whether the request
+    /// of this entry gave up on it.
+    fn stop_request(
+        &mut self,
+        entered: bool,
+        reply: Option<StopReply>,
+        now: Instant,
+    ) -> (bool, bool) {
+        let bound = self.config.stop_request;
+        if self.mode != Mode::SafeStop {
+            self.stop_request = StopRequest::Idle;
+            return (false, false);
+        }
+        let attempt = if entered {
+            1
+        } else {
+            let StopRequest::Waiting { attempt, sent_at } = self.stop_request else {
+                return (false, false);
+            };
+            let failed = match reply {
+                Some(StopReply::Accepted) => {
+                    self.stop_request = StopRequest::Idle;
+                    return (false, false);
+                }
+                Some(StopReply::Refused | StopReply::Unanswered) => true,
+                None => {
+                    Duration::from_nanos(now.checked_nanos_since(sent_at).unwrap_or(0))
+                        >= bound.timeout
+                }
+            };
+            if !failed {
+                return (false, false);
+            }
+            if attempt >= bound.attempts {
+                self.stop_request = StopRequest::Idle;
+                return (false, true);
+            }
+            attempt + 1
+        };
+        if attempt > bound.attempts {
+            self.stop_request = StopRequest::Idle;
+            return (false, true);
+        }
+        self.stop_request = StopRequest::Waiting {
+            attempt,
+            sent_at: now,
+        };
+        (true, false)
+    }
+
     fn status(&self, now: Instant) -> IslandStatus {
         let hold_budget_remaining = if self.mode == Mode::LaneKeepHold {
             self.config
@@ -293,12 +401,17 @@ impl StepNode for StateMachine {
             self.enter(to, event, now);
             Taken { from, event }
         });
+        let entered = taken.is_some() && self.mode == Mode::SafeStop;
+        let (request_stop, stop_request_exhausted) =
+            self.stop_request(entered, input.stop_reply, now);
         StateMachineOutput {
             mode: self.mode,
             taken,
             guards,
             status: self.status(now),
             route_state: RouteState::of(self.mode),
+            request_stop,
+            stop_request_exhausted,
         }
     }
 }
@@ -317,6 +430,7 @@ mod tests {
 
     use super::{
         RouteState, StateMachine, StateMachineConfig, StateMachineInput, StateMachineOutput,
+        StopReply, StopRequestConfig,
     };
     use crate::StepNode;
     use crate::fault_manager::{Severity, Verdict};
@@ -332,6 +446,7 @@ mod tests {
             b2: true,
             b3: true,
         },
+        stop_request: StopRequestConfig::WP3,
     };
 
     const fn verdict(severity: Severity, code: FaultCode) -> Verdict {
@@ -345,6 +460,7 @@ mod tests {
         node: StateMachine,
         t: u64,
         route_states: Vec<(Mode, RouteState)>,
+        stop_requests: Vec<(Mode, bool)>,
     }
 
     impl Bench {
@@ -353,6 +469,7 @@ mod tests {
                 node: StateMachine::new(config),
                 t: 0,
                 route_states: Vec::new(),
+                stop_requests: Vec::new(),
             }
         }
 
@@ -360,6 +477,7 @@ mod tests {
             self.t += 10;
             let output = self.node.step(&input, ms(self.t));
             self.route_states.push((output.mode, output.route_state));
+            self.stop_requests.push((output.mode, output.request_stop));
             output
         }
 
@@ -719,5 +837,193 @@ mod tests {
         assert_eq!(output.mode, Mode::EmergencyStop);
         assert_eq!(output.taken.map(|t| t.from), Some(Mode::SafeStop));
         assert_eq!(output.route_state, RouteState::Unknown);
+    }
+
+    fn requests(bench: &Bench) -> usize {
+        bench.stop_requests.iter().filter(|(_, sent)| *sent).count()
+    }
+
+    /// From `ADS_ACTIVE` through B4 to `SAFE_STOP`: the output of the step
+    /// that entered it.
+    fn into_safe_stop(bench: &mut Bench) -> StateMachineOutput {
+        bench.step(StateMachineInput {
+            verdict: BLACKOUT,
+            ..StateMachineInput::default()
+        });
+        let output = bench.step(StateMachineInput {
+            standstill: true,
+            ..StateMachineInput::default()
+        });
+        assert_eq!(output.mode, Mode::SafeStop);
+        output
+    }
+
+    const STOPPED: StateMachineInput = StateMachineInput {
+        verdict: None,
+        self_test_passed: false,
+        engaged: false,
+        standstill: true,
+        corridor_valid: false,
+        refuge_available: false,
+        hpc_requalified: false,
+        odd_exhausted: false,
+        odd_restored: false,
+        road_class: None,
+        stop_reply: None,
+    };
+
+    const fn replied(reply: StopReply) -> StateMachineInput {
+        StateMachineInput {
+            stop_reply: Some(reply),
+            ..STOPPED
+        }
+    }
+
+    #[test]
+    fn the_stop_is_requested_on_the_step_that_enters_safe_stop() {
+        let mut bench = Bench::driving(StateMachineConfig::WP3, false);
+        let output = into_safe_stop(&mut bench);
+        assert!(output.request_stop);
+        assert!(!output.stop_request_exhausted);
+        assert_eq!(requests(&bench), 1);
+    }
+
+    #[test]
+    fn an_accepted_stop_request_is_sent_once() {
+        let mut bench = Bench::driving(StateMachineConfig::WP3, false);
+        into_safe_stop(&mut bench);
+        assert!(!bench.step(replied(StopReply::Accepted)).request_stop);
+        for _ in 0..1_000 {
+            let output = bench.step(STOPPED);
+            assert!(!output.request_stop);
+            assert!(!output.stop_request_exhausted);
+        }
+        assert!(!bench.step(replied(StopReply::Refused)).request_stop);
+        assert_eq!(requests(&bench), 1);
+    }
+
+    #[test]
+    fn no_stop_request_in_any_other_mode_even_with_replies() {
+        for mode in Mode::ALL {
+            if mode == Mode::SafeStop {
+                continue;
+            }
+            let mut bench = bench_in(mode);
+            for reply in [
+                StopReply::Accepted,
+                StopReply::Refused,
+                StopReply::Unanswered,
+            ] {
+                let output = bench.step(StateMachineInput {
+                    stop_reply: Some(reply),
+                    ..StateMachineInput::default()
+                });
+                assert!(output.mode == Mode::SafeStop || !output.request_stop);
+            }
+            for (mode, sent) in &bench.stop_requests {
+                assert!(*mode == Mode::SafeStop || !sent, "in {}", mode.name());
+            }
+        }
+    }
+
+    #[test]
+    fn each_entry_into_safe_stop_requests_once() {
+        let mut bench = Bench::driving(StateMachineConfig::WP3, false);
+        into_safe_stop(&mut bench);
+        bench.step(replied(StopReply::Accepted));
+        let other = StateMachineInput {
+            verdict: Some(verdict(Severity::Blackout, FaultCode::ActuatorNotTracking)),
+            standstill: true,
+            ..StateMachineInput::default()
+        };
+        let output = bench.step(other);
+        assert_eq!(output.mode, Mode::EmergencyStop);
+        assert!(!output.request_stop);
+        let output = bench.step(STOPPED);
+        assert_eq!(output.mode, Mode::SafeStop);
+        assert!(output.request_stop);
+        bench.step(replied(StopReply::Accepted));
+        for _ in 0..100 {
+            bench.step(STOPPED);
+        }
+        assert_eq!(requests(&bench), 2);
+        let entries = bench
+            .stop_requests
+            .windows(2)
+            .filter(|w| w[0].0 != Mode::SafeStop && w[1].0 == Mode::SafeStop)
+            .count();
+        assert_eq!(entries, 2);
+    }
+
+    #[test]
+    fn a_refused_stop_request_is_retried_up_to_its_bound() {
+        for reply in [StopReply::Refused, StopReply::Unanswered] {
+            let mut bench = Bench::driving(StateMachineConfig::WP3, false);
+            into_safe_stop(&mut bench);
+            assert!(bench.step(replied(reply)).request_stop);
+            assert!(bench.step(replied(reply)).request_stop);
+            let output = bench.step(replied(reply));
+            assert!(!output.request_stop);
+            assert!(output.stop_request_exhausted);
+            for _ in 0..100 {
+                let output = bench.step(replied(reply));
+                assert!(!output.request_stop && !output.stop_request_exhausted);
+            }
+            assert_eq!(requests(&bench), 3, "{reply:?}");
+        }
+    }
+
+    #[test]
+    fn a_retry_that_is_accepted_ends_the_request() {
+        let mut bench = Bench::driving(StateMachineConfig::WP3, false);
+        into_safe_stop(&mut bench);
+        assert!(bench.step(replied(StopReply::Refused)).request_stop);
+        let output = bench.step(replied(StopReply::Accepted));
+        assert!(!output.request_stop && !output.stop_request_exhausted);
+        for _ in 0..100 {
+            assert!(!bench.step(STOPPED).request_stop);
+        }
+        assert_eq!(requests(&bench), 2);
+    }
+
+    #[test]
+    fn an_unanswered_stop_request_is_sent_again_after_its_timeout() {
+        let mut bench = Bench::driving(StateMachineConfig::WP3, false);
+        into_safe_stop(&mut bench);
+        let mut sent_at = vec![bench.t];
+        let mut exhausted_at = None;
+        for _ in 0..100 {
+            let output = bench.step(STOPPED);
+            if output.request_stop {
+                sent_at.push(bench.t);
+            }
+            if output.stop_request_exhausted {
+                exhausted_at = Some(bench.t);
+            }
+        }
+        let timeout = 100;
+        assert_eq!(
+            sent_at,
+            vec![sent_at[0], sent_at[0] + timeout, sent_at[0] + 2 * timeout]
+        );
+        assert_eq!(exhausted_at, Some(sent_at[0] + 3 * timeout));
+    }
+
+    #[test]
+    fn no_attempts_means_no_request() {
+        let config = StateMachineConfig {
+            stop_request: StopRequestConfig {
+                timeout: Duration::from_millis(100),
+                attempts: 0,
+            },
+            ..StateMachineConfig::WP3
+        };
+        let mut bench = Bench::driving(config, false);
+        let output = into_safe_stop(&mut bench);
+        assert!(!output.request_stop);
+        assert!(output.stop_request_exhausted);
+        for _ in 0..100 {
+            assert!(!bench.step(STOPPED).request_stop);
+        }
     }
 }

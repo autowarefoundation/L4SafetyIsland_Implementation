@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of B4 from autonomous to gear P with the command chain (issue #145):
+       N3, I2, I3, I5, I6, I7 and I1. The script plays N8's verdict, the HPC (its
+       domain, its operation mode request, the mode availability) and the vehicle
+       (status, control mode service). -->
+  <include file="$(dirname)/../nodes/si_state_machine.launch.xml"/>
+  <include file="$(dirname)/../nodes/command_mode_decider.launch.xml"/>
+  <include file="$(dirname)/../nodes/command_mode_switcher.launch.xml"/>
+  <include file="$(dirname)/../nodes/stop_mode_operator.launch.xml"/>
+  <include file="$(dirname)/../nodes/mrm_emergency_stop_operator.launch.xml"/>
+  <include file="$(dirname)/../nodes/mrm_handler.launch.xml"/>
+  <include file="$(dirname)/../nodes/control_command_gate.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="safe_stop_park_script" name="safe_stop_park_script"/>
+</launch>
