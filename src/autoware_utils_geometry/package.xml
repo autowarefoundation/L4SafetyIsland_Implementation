@@ -17,6 +17,7 @@
   <depend>autoware_internal_planning_msgs</depend>
   <depend>autoware_utils_math</depend>
   <depend>boost</depend>
+  <depend>eigen</depend>
   <depend>tf2</depend>
   <depend>tf2_eigen</depend>
   <depend>tf2_geometry_msgs</depend>
