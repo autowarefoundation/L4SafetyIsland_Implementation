@@ -478,9 +478,8 @@ bool MrmHandler::isDataReady()
 void MrmHandler::checkOperationModeAvailabilityTimeout()
 {
   if (
-    availability_deadline_missed_ ||
-    (this->now() - stamp_operation_mode_availability_).seconds() >
-      param_.timeout_operation_mode_availability) {
+    availability_deadline_missed_ || (this->now() - stamp_operation_mode_availability_).seconds() >
+                                       param_.timeout_operation_mode_availability) {
     is_operation_mode_availability_timeout = true;
     RCLC_LOG_WARN_THROTTLE(this->get_logger(), 1000, "operation_mode_availability is timeout");
   } else {
