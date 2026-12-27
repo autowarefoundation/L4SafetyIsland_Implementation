@@ -19,9 +19,10 @@ nodes:
       heartbeat:
         # The image keeps the subscription's requested deadline, the node's
         # heartbeat timeout, and runs declare_hpc_lost when the heartbeat stays
-        # silent for it (mechanism `qos`, the default). The timeout is shorter
-        # than section 9.2's three missed heartbeats (30 ms): the detection
-        # also carries the hop, the take and one kernel tick
+        # silent for it (mechanism `qos`, the default). The timeout, three
+        # missed heartbeats from the last one that arrived, ends 20 ms after the
+        # first miss: section 9.2's 30 ms detection counts from that miss and
+        # leaves 10 ms for the hop, the take and one kernel tick, PROVISIONAL
         # (si_hpc_supervisor README.md).
         qos: { depth: 1, deadline: $(param heartbeat_timeout_ms) ms }
         fault_reaction:

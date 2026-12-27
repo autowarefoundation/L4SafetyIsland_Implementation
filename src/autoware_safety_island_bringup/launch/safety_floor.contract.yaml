@@ -5,7 +5,8 @@
 #
 # THE BUDGET (design V1.0 section 9.2; the island reaction is <= 70 ms)
 #
-#   detection  N2 heartbeat lease, 3 missed 100 Hz heartbeats         30 ms
+#   detection  N2 heartbeat deadline, 3 missed 100 Hz heartbeats,     30 ms
+#                counted from the first miss (section 3.2, B2)
 #   decision   N2 -> N8 -> N3, 2.5 ms each, then one of               20 ms
 #                I2 -> I3, 4 ms each (mode switch)               8 ms
 #                I5's 100 Hz sampling + its tick (stop command)  12.5 ms
