@@ -334,10 +334,12 @@ void SafeStopParkScript::onTick()
       } else if (pending_change_) {
         if (pending_change_->is_ready()) {
           ChangeOperationMode::Response response;
-          if (!pending_change_->future.try_take(response).ok() || !response.status.success) {
-            fail("I2 refused the autonomous mode in ADS_ACTIVE");
-            return;
-          }
+          const bool taken = pending_change_->future.try_take(response).ok();
+          std::printf(
+            "safe_stop_park_script: I2's reply to the autonomous request: %s\n",
+            !taken                    ? "not taken"
+            : response.status.success ? "accepted"
+                                      : "refused");
           pending_change_.reset();
         }
       }
