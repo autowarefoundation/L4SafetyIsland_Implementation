@@ -316,7 +316,12 @@ void SafeStopParkScript::onTick()
 
     case Step::Engage:
       // The HPC declares a valid domain, then requests the autonomous mode.
-      if (!change_sent_) {
+      // I2's decision is what counts; its reply to the request is checked
+      // only when it arrives.
+      if (change_sent_ && settled && *decided_ == modes::autonomous) {
+        std::printf("safe_stop_park_script: ADS_ACTIVE, I2 decides autonomous\n");
+        enter(Step::Autonomous, now);
+      } else if (!change_sent_) {
         if (mode_ == IslandMode::MODE_ADS_ACTIVE) {
           auto request = std::make_shared<ChangeOperationMode::Request>();
           request->mode = ChangeOperationMode::Request::AUTONOMOUS;
@@ -335,9 +340,9 @@ void SafeStopParkScript::onTick()
           }
           pending_change_.reset();
         }
-      } else if (settled && *decided_ == modes::autonomous) {
-        std::printf("safe_stop_park_script: ADS_ACTIVE, I2 decides autonomous\n");
-        enter(Step::Autonomous, now);
+      }
+      if (step_ != Step::Engage) {
+        break;
       }
       if (step_ticks_ > kStepTicks) {
         fail("I2 never decided the autonomous mode");
