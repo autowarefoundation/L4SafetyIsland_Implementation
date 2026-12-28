@@ -34,11 +34,10 @@ nodes:
     sub:
       availability:
         # mrm_handler treats the availability as lost once it is older than
-        # this parameter, checked on its own clock at the tick: the fault
-        # reaction's mechanism is `application`
-        # (../safety_floor.system.posix.yaml), so the age limit counts for
-        # `on: omission`.
-        max_outage: $(param timeout_operation_mode_availability) s
+        # this parameter. The image keeps it as the subscription's requested
+        # deadline and runs call_mrm when the availability stays silent for it
+        # (mechanism `qos`, the default; the port's deadline_callback).
+        qos: { deadline: $(param timeout_operation_mode_availability) s }
         fault_reaction:
           on: [omission]
           reaction: call_mrm

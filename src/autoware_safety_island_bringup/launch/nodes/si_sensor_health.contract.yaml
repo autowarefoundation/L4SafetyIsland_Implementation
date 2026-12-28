@@ -17,9 +17,11 @@ nodes:
     sub:
       camera:
         # PROVISIONAL: the blackout debounce is open decision 15
-        # (WP0-WP3-SafetyFloor.md section 3, N17). The step function's WP3
-        # configuration (si_nodes::sensor_health) holds the same value.
-        max_outage: 200ms
+        # (WP0-WP3-SafetyFloor.md section 3, N17); the step function's WP3
+        # configuration (si_nodes::sensor_health) holds the same value. The
+        # image keeps it as the requested deadline and runs declare_blackout
+        # when the camera stays silent for it (mechanism `qos`, the default).
+        qos: { deadline: 200ms }
         fault_reaction:
           on: [omission]
           reaction: declare_blackout

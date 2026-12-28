@@ -17,10 +17,14 @@ nodes:
       qualification_window_ms: { type: integer }
     sub:
       heartbeat:
-        # Section 9.2: 3 missed 100 Hz heartbeats = 30 ms. The age bound is
-        # the node's heartbeat timeout; the node's step function detects it.
-        qos: { depth: 1 }
-        max_outage: $(param heartbeat_timeout_ms) ms
+        # The image keeps the subscription's requested deadline, the node's
+        # heartbeat timeout, and runs declare_hpc_lost when the heartbeat stays
+        # silent for it (mechanism `qos`, the default). The timeout, three
+        # missed heartbeats from the last one that arrived, ends 20 ms after the
+        # first miss: section 9.2's 30 ms detection counts from that miss and
+        # leaves 10 ms for the hop, the take and one kernel tick, PROVISIONAL
+        # (si_hpc_supervisor README.md).
+        qos: { depth: 1, deadline: $(param heartbeat_timeout_ms) ms }
         fault_reaction:
           on: [omission]
           reaction: declare_hpc_lost

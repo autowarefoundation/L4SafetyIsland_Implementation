@@ -18,6 +18,8 @@
 //! The subscriptions keep the newest heartbeat and capability vector with
 //! their arrival times; the 100 Hz tick steps the logic and publishes, on every
 //! step, the availability for `I7` and, when it raises one, a fault to `N8`.
+//! A silent heartbeat also steps it when the subscription's requested deadline
+//! (the heartbeat timeout, in the contract) passes, between two ticks.
 
 #![no_std]
 
@@ -234,6 +236,11 @@ impl Component for HpcSupervisorNode {
         node.callback_for_name("tick")
             .publishes_entity(&availability)?
             .publishes_entity(&fault_event)?;
+        // The contract's reaction to a silent heartbeat: the image runs it when
+        // the heartbeat's requested deadline passes (mechanism `qos`).
+        node.callback_for_name("declare_hpc_lost")
+            .publishes_entity(&availability)?
+            .publishes_entity(&fault_event)?;
         if configured {
             log_info!(
                 &LOGGER,
@@ -276,7 +283,7 @@ impl ExecutableNode for HpcSupervisorNode {
                     state.input.streams[0] = Some(arrival_now());
                 }
             }
-            "tick" => state.tick(ctx),
+            "tick" | "declare_hpc_lost" => state.tick(ctx),
             _ => {}
         }
     }

@@ -93,8 +93,9 @@ parameter leaves the frame checks without a configuration: every frame is
 then black, the blackout follows the debounce, and the node logs an error.
 
 The debounce is not a parameter: it is `SensorHealthConfig::WP3` in
-`si_nodes::sensor_health`, 200 ms, the camera's `max_outage` in the contract.
-PROVISIONAL: open decision 15.
+`si_nodes::sensor_health`, 200 ms, the camera's QoS deadline in the contract.
+A missed deadline runs `declare_blackout`, which steps the logic as the 20 Hz
+`tick` does. PROVISIONAL: open decision 15.
 
 ## Assumptions / Known limits
 
