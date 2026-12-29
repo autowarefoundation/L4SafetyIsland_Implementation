@@ -20,7 +20,8 @@ nodes:
   si_placeholder_cpp:
     params: {}
     sub:
-      heartbeat: {}
+      # si_placeholder_rust's 10 Hz tick.
+      heartbeat: { arrival_curve: { min_interarrival: 50ms } }
 
 topics:
   /si/placeholder/heartbeat:

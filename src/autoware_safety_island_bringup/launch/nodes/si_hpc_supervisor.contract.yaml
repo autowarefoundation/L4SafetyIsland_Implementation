@@ -25,13 +25,17 @@ nodes:
         # leaves 10 ms for the hop, the take and one kernel tick, PROVISIONAL
         # (si_hpc_supervisor README.md).
         qos: { depth: 1, deadline: $(param heartbeat_timeout_ms) ms }
+        # N1 forwards the HPC heartbeat, 100 Hz (section 8.1); half a period
+        # between two arrivals allows the hop's jitter, PROVISIONAL (#171).
+        arrival_curve: { min_interarrival: 5ms }
         fault_reaction:
           on: [omission]
           reaction: declare_hpc_lost
           within: 30ms
       # The vehicle status (badge V) comes back with compliance supervision
       # (WP7, #50), with the code that reads it.
-      capability: { sampled: true }
+      # N1 forwards the capability vector, 10 Hz (section 8.1).
+      capability: { sampled: true, arrival_curve: { min_interarrival: 50ms } }
     pub:
       availability: {}
       fault_event: { aperiodic: true }

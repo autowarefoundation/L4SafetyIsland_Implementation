@@ -22,7 +22,8 @@ nodes:
       target_jerk: { type: double }
       steering_relaxation_rate: { type: double }
     sub:
-      control_cmd_in: { sampled: true }
+      # The control command gate's 100 Hz tick.
+      control_cmd_in: { sampled: true, arrival_curve: { min_interarrival: 5ms } }
     srv:
       operate: {}
     pub:
