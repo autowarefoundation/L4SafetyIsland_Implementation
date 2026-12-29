@@ -370,7 +370,7 @@ Maintain bypass does not apply to it.
 
 Amendment of 2026-12-10, decided by the operator. It adopts the issue
 workflow of nano-ros
-[RFC-0149](https://github.com/NEWSLabNTU/nano-ros/blob/116679610978eebe923f72ff092f39dd51ecc988/docs/design/0149-dev-ci-workflow.md)
+[RFC-0149](https://github.com/NEWSLabNTU/nano-ros/blob/3b0df3d96bd12bf9f8634c23f5acbaac6eac2436/docs/design/0149-dev-ci-workflow.md)
 D3 and its 2026-12-05 amendment ("work items as sub-issues, and one board"),
 whose tools are in phase-596 W3, W11 to W11l and W12. The tools are copied
 into [`.github/scripts/`](../../.github/scripts/), each with a header naming
