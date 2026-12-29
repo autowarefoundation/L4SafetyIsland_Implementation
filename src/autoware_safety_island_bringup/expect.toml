@@ -29,6 +29,19 @@ expect = [
   "Emergency stop operator up: ",
 ]
 
+# s32z2's census host: the same expectations, without the command chain.
+[image.host_without_command_chain]
+expect = [
+  "si_placeholder_cpp: heartbeat",
+  "Publishing every {param:si_placeholder_rust.period_ms} ms",
+  "Fault manager up: ",
+  "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
+  "SELF_TEST -> STANDBY",
+  "Supervising the HPC: heartbeat timeout {param:si_hpc_supervisor.heartbeat_timeout_ms} ms",
+  "MRM handler up: ",
+  "Emergency stop operator up: ",
+]
+
 [image.host_maximum_safety]
 expect = [
   "si_placeholder_cpp: heartbeat",

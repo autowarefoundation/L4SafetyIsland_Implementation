@@ -76,11 +76,6 @@ validation, before the gate.
 
 The filter tables and `builtin_emergency_acceleration` are Autoware's.
 
-### Not in the deployment images yet
-
-The host test image `host_test_control_command_gate` runs this node;
-`system.launch.xml` does not include it yet.
-
 ### Deviations from Autoware
 
 Each change and why. `src/stopgap/` holds the Autoware code the
@@ -94,6 +89,7 @@ island does not have yet, copied unchanged but where noted.
 | No `Compatibility` stage (`AdapiPauseInterface`, `EmergencyInterface`, `ModerateStopInterface`) and its parameters                                   | `vehicle_cmd_gate`'s HPC-side API services (pause, external emergency, moderate stop); design V1.0 section 8.1 has no such HPC-to-island interface, and every HPC input reaches the island through `N1`. They also need `autoware_component_interface_utils` |
 | `config/default.param.yaml` is `config/control_command_gate.param.yaml`, with a schema                                                               | The repository's parameter convention (CONTRIBUTING.md)                                                                                                                                                                                                      |
 | No `launch/` and no `design/`                                                                                                                        | The bringup launches the node and its contract states the interface                                                                                                                                                                                          |
+| `limitLateralSteer` compares against `static_cast<float>(M_PI_2)` instead of `M_PI_2f`                                                               | `M_PI_2f` is a glibc extension; the Cortex-R52 images build against newlib, which lacks it. Same value                                                                                                                                                       |
 
 Autoware ships no unit tests for this package at 0.53.2 (its `BUILD_TESTING`
 block is empty); pre-commit runs `clang-format` and `cpplint` on it here.

@@ -89,11 +89,6 @@ unanswered or while a transition is incomplete.
 | `update_rate` | 10 Hz    | 100 Hz  | The P0 cycle (design V1.0 section 9.1)                     |
 | `plugins`     | 7 names  | 6 names | Static configuration, above (no `ComfortableStopSwitcher`) |
 
-### Not in the deployment images yet
-
-The host test image `host_test_command_mode_switcher` runs this node;
-`system.launch.xml` does not include it yet: the B4 chain to gear P (#145) brings it in.
-
 ### Deviations from Autoware
 
 The bringup launches the node, so `launch/` is not kept. Autoware ships no
