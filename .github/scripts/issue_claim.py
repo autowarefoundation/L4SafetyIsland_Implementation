@@ -1,5 +1,5 @@
 # Copied from nano-ros scripts/ci/issue-claim.py at
-# NEWSLabNTU/nano-ros@116679610978eebe923f72ff092f39dd51ecc988 (MIT OR
+# NEWSLabNTU/nano-ros@3b0df3d96bd12bf9f8634c23f5acbaac6eac2436 (MIT OR
 # Apache-2.0) and adapted: label names come from .github/dev-workflow.toml,
 # a claim also needs the ready label, an open blocking issue can refuse it,
 # `/unclaim` is kept beside `/release`, and a claim that takes is answered

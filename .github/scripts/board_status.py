@@ -1,5 +1,5 @@
 # Copied from nano-ros scripts/ci/board-status.py at
-# NEWSLabNTU/nano-ros@116679610978eebe923f72ff092f39dd51ecc988 (MIT OR
+# NEWSLabNTU/nano-ros@3b0df3d96bd12bf9f8634c23f5acbaac6eac2436 (MIT OR
 # Apache-2.0) and adapted: label names come from .github/dev-workflow.toml,
 # Release is set only when a release role is named, and the board is given as
 # --board OWNER/NUMBER, read through `repositoryOwner` and matched by its node

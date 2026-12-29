@@ -1,5 +1,5 @@
 # Copied from nano-ros scripts/ci/issue-needs-triage.py at
-# NEWSLabNTU/nano-ros@116679610978eebe923f72ff092f39dd51ecc988 (MIT OR
+# NEWSLabNTU/nano-ros@3b0df3d96bd12bf9f8634c23f5acbaac6eac2436 (MIT OR
 # Apache-2.0) and adapted: the triage label and the labels that mean
 # "triaged" come from .github/dev-workflow.toml. Replace it with the shared
 # tool when https://github.com/NEWSLabNTU/nano-ros/issues/6210 lands.
