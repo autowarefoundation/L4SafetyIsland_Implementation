@@ -16,8 +16,11 @@ nodes:
       hold_budget_ms: { type: integer }
     sub:
       fault_verdict: {}
-      odd_status: { sampled: true }
-      velocity: { sampled: true }
+      # N1 forwards the ODD status, 10 Hz (section 8.1).
+      odd_status: { sampled: true, arrival_curve: { min_interarrival: 50ms } }
+      # I16 reports each actuator feedback frame; the vehicle bus runs at
+      # 100 Hz (section 4), the feedback rate PROVISIONAL until WP1 (#171).
+      velocity: { sampled: true, arrival_curve: { min_interarrival: 5ms } }
     pub:
       island_mode: {}
       island_state: {}
@@ -26,12 +29,12 @@ nodes:
       transition:
         trigger: { input: [fault_verdict] }
         reads: [odd_status, velocity]
-        output: [island_mode, route_state]
+        output: [island_mode, route_state, change_operation_mode]
         max_latency: 2.5ms
       tick:
         trigger: { timer: { rate: 100Hz } }
         reads: [odd_status, velocity]
-        output: [island_mode, route_state]
+        output: [island_mode, route_state, change_operation_mode]
       report:
         trigger: { timer: { rate: 50Hz } }
         output: [island_state]

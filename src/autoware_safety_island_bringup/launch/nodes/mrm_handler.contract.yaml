@@ -42,10 +42,14 @@ nodes:
           on: [omission]
           reaction: call_mrm
       island_mode: {}
-      odometry: { sampled: true }
-      control_mode: { sampled: true }
+      # N4's 100 Hz tick.
+      odometry: { sampled: true, arrival_curve: { min_interarrival: 5ms } }
+      # I16 reports each actuator feedback frame; the vehicle bus runs at
+      # 100 Hz (section 4), the feedback rate PROVISIONAL until WP1 (#171).
+      control_mode: { sampled: true, arrival_curve: { min_interarrival: 5ms } }
       operation_mode_state: { sampled: true }
-      gear: { sampled: true }
+      # N1 forwards the HPC's gear command, 10 Hz (section 8.1).
+      gear: { sampled: true, arrival_curve: { min_interarrival: 50ms } }
       emergency_stop_status: { sampled: true }
       comfortable_stop_status: { sampled: true }
       pull_over_status: { sampled: true }
@@ -74,7 +78,8 @@ nodes:
             comfortable_stop_status,
             pull_over_status,
           ]
-        output: [operate_emergency_stop, hazard_lights_cmd]
+        output:
+          [operate_emergency_stop, operate_comfortable_stop, operate_pull_over, hazard_lights_cmd]
         max_latency: 4ms
       tick:
         # The P0 cycle (design V1.0 section 9.1). The availability age is
@@ -95,6 +100,8 @@ nodes:
         output:
           [
             operate_emergency_stop,
+            operate_comfortable_stop,
+            operate_pull_over,
             hazard_lights_cmd,
             turn_indicators_cmd,
             gear_cmd,
