@@ -36,6 +36,12 @@ name = "si_fault_manager"
 group_tasks = { main = "p0" }
 
 [[component]]
+pkg = "autoware_si_safety_gateway"
+class = "autoware_si_safety_gateway::SafetyGatewayNode"
+name = "si_safety_gateway"
+group_tasks = { main = "p0" }
+
+[[component]]
 pkg = "autoware_si_state_machine"
 class = "autoware_si_state_machine::StateMachineNode"
 name = "si_state_machine"

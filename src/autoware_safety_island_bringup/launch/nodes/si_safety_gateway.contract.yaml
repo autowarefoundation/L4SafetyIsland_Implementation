@@ -1,236 +1,43 @@
 # N1 si_safety_gateway: partition P0 (design V1.0 sections 6.1, 8.4, 9.1).
-# Verifies every HPC -> island signal (E2E and age, section 8.1) and forwards
-# it to the island; egress of the section 8.2 signals; every verification
-# failure becomes a FaultEvent for N8. Runs per message: no timer.
-# The age limits are section 8.1's column; the rates are on the topics in
-# ../safety_floor.contract.yaml.
-# Every section 8.1 row is here, so this contract is the one source of each
-# age limit (config/e2e.yaml); the verified trajectory, corridor, operation
-# mode, refuge and object list have no consumer in the safety floor yet
-# (I9, I8, N5, N7, N10, N18, N20 come with later work packages).
+# The island's consumers subscribe the section 8.1 topics themselves, with
+# `e2e: required` and the section's age limit on their own rows, and nano-ros
+# checks every frame in the transport. N1 installs the image's E2E fault sink
+# and reports every frame the transport refuses or judges, and every verdict
+# the sink had no room for, as one E2E_VERIFY_FAIL FaultEvent for N8 (B15).
+# It relays N12's TIME_BASE_INVALID. The interfaces and their Data IDs are in
+# ../interfaces.contract.yaml.
+#
+# The sink runs on the receive path of every companion subscription of the
+# image, outside this contract: it copies one verdict (at most 32 bytes) into
+# a 32-slot lock-free queue, one enqueue of at most one retry per producer
+# that preempts it, or counts it dropped when the queue is full. `drain`
+# empties the queue at the P0 period. Neither the sink's cost nor the
+# verdicts' arrival is in the analysis until nano-ros #7776 (an `e2e_verdict`
+# path input) replaces the queue: N1's P0 time has no certified bound until
+# then (README.md).
 
-rlm: v0.3.51
+rlm: v0.3.65
 
 nodes:
   si_safety_gateway:
+    params: {}
     sub:
-      heartbeat: { max_latency: 20ms }
-      capability: { max_latency: 300ms }
-      odd_status: { max_latency: 300ms }
-      kinematic_state: { max_latency: 60ms }
-      acceleration: { max_latency: 60ms }
-      gear_cmd: { max_latency: 300ms }
-      turn_indicators_cmd: { max_latency: 300ms }
-      hazard_lights_cmd: { max_latency: 300ms }
-      trajectory: { max_latency: 300ms }
-      corridor: { max_latency: 300ms }
-      operation_mode_state: { max_latency: 300ms }
-      refuge: { max_latency: 2s }
-      # Optional row (design V1.0 section 3.5).
-      objects: { max_latency: 300ms }
-      # A3 from N12: a lost time base invalidates every age check above.
+      # A3 from N12, 1 Hz: read by the drain, which relays TIME_BASE_INVALID.
       time_base: { sampled: true }
-      island_state: {}
-      sensor_health: {}
     pub:
-      verified_heartbeat: {}
-      verified_capability: {}
-      verified_odd_status: {}
-      verified_kinematic_state: {}
-      verified_acceleration: {}
-      verified_gear_cmd: {}
-      verified_turn_indicators_cmd: {}
-      verified_hazard_lights_cmd: {}
-      verified_trajectory: {}
-      verified_corridor: {}
-      verified_operation_mode_state: {}
-      verified_refuge: {}
-      verified_objects: {}
+      # One per verdict drained, one for verdicts dropped, one per relayed
+      # TIME_BASE_INVALID: at most 34 a drain.
       fault_event: { aperiodic: true }
-      out_state: {}
-      out_sensor_health: {}
     paths:
-      forward_heartbeat:
-        trigger: { input: [heartbeat] }
+      drain:
+        trigger: { timer: { rate: 100Hz } }
         reads: [time_base]
-        output: [verified_heartbeat, fault_event]
-      forward_capability:
-        trigger: { input: [capability] }
-        reads: [time_base]
-        output: [verified_capability, fault_event]
-      forward_odd_status:
-        trigger: { input: [odd_status] }
-        reads: [time_base]
-        output: [verified_odd_status, fault_event]
-      forward_kinematic_state:
-        trigger: { input: [kinematic_state] }
-        reads: [time_base]
-        output: [verified_kinematic_state, fault_event]
-      forward_acceleration:
-        trigger: { input: [acceleration] }
-        reads: [time_base]
-        output: [verified_acceleration, fault_event]
-      forward_gear_cmd:
-        trigger: { input: [gear_cmd] }
-        reads: [time_base]
-        output: [verified_gear_cmd, fault_event]
-      forward_turn_indicators_cmd:
-        trigger: { input: [turn_indicators_cmd] }
-        reads: [time_base]
-        output: [verified_turn_indicators_cmd, fault_event]
-      forward_hazard_lights_cmd:
-        trigger: { input: [hazard_lights_cmd] }
-        reads: [time_base]
-        output: [verified_hazard_lights_cmd, fault_event]
-      forward_trajectory:
-        trigger: { input: [trajectory] }
-        reads: [time_base]
-        output: [verified_trajectory, fault_event]
-      forward_corridor:
-        trigger: { input: [corridor] }
-        reads: [time_base]
-        output: [verified_corridor, fault_event]
-      forward_operation_mode_state:
-        trigger: { input: [operation_mode_state] }
-        reads: [time_base]
-        output: [verified_operation_mode_state, fault_event]
-      forward_refuge:
-        trigger: { input: [refuge] }
-        reads: [time_base]
-        output: [verified_refuge, fault_event]
-      forward_objects:
-        trigger: { input: [objects] }
-        reads: [time_base]
-        output: [verified_objects, fault_event]
-      egress_state:
-        trigger: { input: [island_state] }
-        output: [out_state]
-      egress_sensor_health:
-        trigger: { input: [sensor_health] }
-        output: [out_sensor_health]
+        output: [fault_event]
 
 topics:
-  /si/in/heartbeat:
-    type: autoware_safety_island_msgs/msg/HpcHeartbeat
-    external: pub
-    rate: 100Hz
-    sub: [si_safety_gateway/heartbeat]
-  /si/in/capability:
-    type: autoware_safety_island_msgs/msg/HpcCapability
-    external: pub
-    rate: 10Hz
-    sub: [si_safety_gateway/capability]
-  /si/in/odd_status:
-    type: autoware_safety_island_msgs/msg/OddStatus
-    external: pub
-    rate: 10Hz
-    sub: [si_safety_gateway/odd_status]
-  /localization/kinematic_state:
-    type: nav_msgs/msg/Odometry
-    external: pub
-    rate: 50Hz
-    sub: [si_safety_gateway/kinematic_state]
-  /localization/acceleration:
-    type: geometry_msgs/msg/AccelWithCovarianceStamped
-    external: pub
-    rate: 50Hz
-    sub: [si_safety_gateway/acceleration]
-  /control/command/gear_cmd:
-    type: autoware_vehicle_msgs/msg/GearCommand
-    external: pub
-    rate: 10Hz
-    sub: [si_safety_gateway/gear_cmd]
-  /control/command/turn_indicators_cmd:
-    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
-    external: pub
-    rate: 10Hz
-    sub: [si_safety_gateway/turn_indicators_cmd]
-  /control/command/hazard_lights_cmd:
-    type: autoware_vehicle_msgs/msg/HazardLightsCommand
-    external: pub
-    rate: 10Hz
-    sub: [si_safety_gateway/hazard_lights_cmd]
-  /si/verified/heartbeat:
-    type: autoware_safety_island_msgs/msg/HpcHeartbeat
-    pub: [si_safety_gateway/verified_heartbeat]
-  /si/verified/capability:
-    type: autoware_safety_island_msgs/msg/HpcCapability
-    pub: [si_safety_gateway/verified_capability]
-  /si/verified/odd_status:
-    type: autoware_safety_island_msgs/msg/OddStatus
-    pub: [si_safety_gateway/verified_odd_status]
-  /si/verified/kinematic_state:
-    type: nav_msgs/msg/Odometry
-    pub: [si_safety_gateway/verified_kinematic_state]
-  /si/verified/acceleration:
-    type: geometry_msgs/msg/AccelWithCovarianceStamped
-    pub: [si_safety_gateway/verified_acceleration]
-  /si/verified/gear_cmd:
-    type: autoware_vehicle_msgs/msg/GearCommand
-    pub: [si_safety_gateway/verified_gear_cmd]
-  /si/verified/turn_indicators_cmd:
-    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
-    pub: [si_safety_gateway/verified_turn_indicators_cmd]
-  /si/verified/hazard_lights_cmd:
-    type: autoware_vehicle_msgs/msg/HazardLightsCommand
-    pub: [si_safety_gateway/verified_hazard_lights_cmd]
-  /planning/scenario_planning/trajectory:
-    type: autoware_planning_msgs/msg/Trajectory
-    external: pub
-    rate: 10Hz
-    sub: [si_safety_gateway/trajectory]
-  /si/in/corridor:
-    type: autoware_safety_island_msgs/msg/SafetyCorridor
-    external: pub
-    rate: 10Hz
-    sub: [si_safety_gateway/corridor]
-  /api/operation_mode/state:
-    type: autoware_adapi_v1_msgs/msg/OperationModeState
-    external: pub
-    rate: 10Hz
-    sub: [si_safety_gateway/operation_mode_state]
-  /si/in/refuge:
-    type: autoware_safety_island_msgs/msg/PullOverRefuge
-    external: pub
-    rate: 2Hz
-    sub: [si_safety_gateway/refuge]
-  /perception/object_recognition/objects:
-    type: autoware_perception_msgs/msg/PredictedObjects
-    external: pub
-    rate: 10Hz
-    sub: [si_safety_gateway/objects]
-  /si/verified/trajectory:
-    type: autoware_planning_msgs/msg/Trajectory
-    pub: [si_safety_gateway/verified_trajectory]
-  /si/verified/corridor:
-    type: autoware_safety_island_msgs/msg/SafetyCorridor
-    pub: [si_safety_gateway/verified_corridor]
-  /si/verified/operation_mode_state:
-    type: autoware_adapi_v1_msgs/msg/OperationModeState
-    pub: [si_safety_gateway/verified_operation_mode_state]
-  /si/verified/refuge:
-    type: autoware_safety_island_msgs/msg/PullOverRefuge
-    pub: [si_safety_gateway/verified_refuge]
-  /si/verified/objects:
-    type: autoware_perception_msgs/msg/PredictedObjects
-    pub: [si_safety_gateway/verified_objects]
   /si/internal/time_base:
     type: autoware_safety_island_msgs/msg/TimeBaseStatus
     sub: [si_safety_gateway/time_base]
-  /si/internal/island_state:
-    type: autoware_safety_island_msgs/msg/IslandState
-    sub: [si_safety_gateway/island_state]
-  /si/out/state:
-    type: autoware_safety_island_msgs/msg/IslandState
-    external: sub
-    pub: [si_safety_gateway/out_state]
-  /si/internal/sensor_health:
-    type: autoware_safety_island_msgs/msg/IslandSensorHealth
-    sub: [si_safety_gateway/sensor_health]
-  /si/out/sensor_health:
-    type: autoware_safety_island_msgs/msg/IslandSensorHealth
-    external: sub
-    pub: [si_safety_gateway/out_sensor_health]
   /si/internal/fault_event:
     type: autoware_safety_island_msgs/msg/FaultEvent
     pub: [si_safety_gateway/fault_event]
