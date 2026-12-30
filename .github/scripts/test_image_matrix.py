@@ -89,6 +89,20 @@ class ImageMatrix(unittest.TestCase):
             {"image": "qemu", "board": "mps3-an536-freertos", "run": True, "expect": ["heartbeat"]},
         )
 
+    def test_expect_regex_is_passed_on(self):
+        expect = EXPECT.replace(
+            '["x: PASS"]', '["x: PASS"]\nexpect_regex = ["beat [1-9][0-9]{2,}"]'
+        )
+        entry = self.load(expect=expect)["include"][1]
+        self.assertEqual(entry["expect_regex"], ["beat [1-9][0-9]{2,}"])
+        self.assertNotIn("expect_regex", self.load()["include"][1])
+
+    def test_bad_expect_regex_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "host_test_x: pattern"):
+            self.load(expect=EXPECT.replace('["x: PASS"]', '["x: PASS"]\nexpect_regex = ["("]'))
+        with self.assertRaisesRegex(ValueError, "empty or multi-line"):
+            self.load(expect=EXPECT.replace('["x: PASS"]', '["x: PASS"]\nexpect_regex = [" "]'))
+
     def test_linux_image_without_expectations_is_refused(self):
         with self.assertRaisesRegex(ValueError, "host_test_x.*must be run"):
             self.load(expect='[image.host]\nexpect = ["heartbeat"]\n')
@@ -129,6 +143,9 @@ class ImageMatrix(unittest.TestCase):
         self.assertFalse(images["s32z2"]["run"])
         self.assertTrue(images["qemu_r52"]["run"])
         self.assertEqual(images["qemu_r52"]["expect"], images["host_qemu_timing"]["expect"])
+        self.assertEqual(
+            images["qemu_r52"]["expect_regex"], images["host_qemu_timing"]["expect_regex"]
+        )
 
 
 if __name__ == "__main__":
