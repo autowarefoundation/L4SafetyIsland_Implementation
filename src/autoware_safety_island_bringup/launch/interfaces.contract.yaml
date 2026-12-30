@@ -1,0 +1,135 @@
+# The island's interfaces to the HPC (design V1.0 sections 8.1 and 8.2): every
+# topic of the link once, with its type, the side outside the island, the
+# HPC's rate (section 8.1) and its E2E Data ID (rlm `topics.<t>.e2e`). The
+# contracts of the nodes that publish or subscribe a topic name their own
+# endpoints; interfaces.launch.xml is included wherever such a node runs, so
+# every image states each Data ID from here.
+#
+# How a target carries the frame is its platform file's
+# (`<stem>.system.<target>.yaml`, `realization.topics.<t>.e2e.carrier`). The
+# row's SI-E2E profile is config/e2e.yaml's; its age limit is the
+# `max_latency` of each subscriber, beside its `e2e: required`. Profile A Data
+# IDs start at 0x0100, profile B IDs are 8-bit; PROVISIONAL values (the design
+# fixes the widths, not the numbers).
+
+rlm: v0.3.65
+
+topics:
+  # Section 8.1, HPC -> island (A1, then the B rail).
+  /planning/scenario_planning/trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    external: pub
+    rate: 10Hz
+    e2e: { data_id: 0x0101 }
+  /si/in/corridor:
+    type: autoware_safety_island_msgs/msg/SafetyCorridor
+    external: pub
+    rate: 10Hz
+    e2e: { data_id: 0x0102 }
+  /localization/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    external: pub
+    rate: 50Hz
+    e2e: { data_id: 0x0103 }
+  /localization/acceleration:
+    type: geometry_msgs/msg/AccelWithCovarianceStamped
+    external: pub
+    rate: 50Hz
+    e2e: { data_id: 0x0104 }
+  /api/operation_mode/state:
+    type: autoware_adapi_v1_msgs/msg/OperationModeState
+    external: pub
+    rate: 10Hz
+    e2e: { data_id: 0x0105 }
+  /si/in/refuge:
+    type: autoware_safety_island_msgs/msg/PullOverRefuge
+    external: pub
+    rate: 2Hz
+    e2e: { data_id: 0x0106 }
+  /control/command/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    external: pub
+    rate: 10Hz
+    e2e: { data_id: 0x0107 }
+  /control/command/turn_indicators_cmd:
+    type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
+    external: pub
+    rate: 10Hz
+    e2e: { data_id: 0x0108 }
+  /control/command/hazard_lights_cmd:
+    type: autoware_vehicle_msgs/msg/HazardLightsCommand
+    external: pub
+    rate: 10Hz
+    e2e: { data_id: 0x0109 }
+  /si/in/capability:
+    type: autoware_safety_island_msgs/msg/HpcCapability
+    external: pub
+    rate: 10Hz
+    e2e: { data_id: 0x01 }
+  /si/in/odd_status:
+    type: autoware_safety_island_msgs/msg/OddStatus
+    external: pub
+    rate: 10Hz
+    e2e: { data_id: 0x02 }
+  /si/in/heartbeat:
+    type: autoware_safety_island_msgs/msg/HpcHeartbeat
+    external: pub
+    rate: 100Hz
+    e2e: { data_id: 0x03 }
+  # Optional row (section 3.5).
+  /perception/object_recognition/objects:
+    type: autoware_perception_msgs/msg/PredictedObjects
+    external: pub
+    rate: 10Hz
+    e2e: { data_id: 0x04 }
+
+  # Section 8.2, island -> HPC (F7, badge H). The rows whose producer is not
+  # built yet are stated with their Data ID only.
+  /si/out/state:
+    type: autoware_safety_island_msgs/msg/IslandState
+    external: sub
+    e2e: { data_id: 0x0201 }
+  /si/out/safety_world:
+    type: autoware_safety_island_msgs/msg/SafetyWorldState
+    external: sub
+    e2e: { data_id: 0x0202 }
+  /si/out/sensor_health:
+    type: autoware_safety_island_msgs/msg/IslandSensorHealth
+    external: sub
+    e2e: { data_id: 0x0203 }
+  /si/out/odd_verdict:
+    type: autoware_safety_island_msgs/msg/OddVerdict
+    external: sub
+    e2e: { data_id: 0x0204 }
+  /si/out/fallback_availability:
+    type: autoware_safety_island_msgs/msg/FallbackAvailability
+    external: sub
+    e2e: { data_id: 0x0205 }
+  /system/fail_safe/mrm_state:
+    type: autoware_adapi_v1_msgs/msg/MrmState
+    external: sub
+    e2e: { data_id: 0x0206 }
+  /si/out/constraints:
+    type: autoware_safety_island_msgs/msg/SafetyEnvelopeCommand
+    external: sub
+    e2e: { data_id: 0x0207 }
+  /control/command/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    external: sub
+    e2e: { data_id: 0x0208 }
+  /vehicle/status/velocity_status:
+    type: autoware_vehicle_msgs/msg/VelocityReport
+    external: sub
+    e2e: { data_id: 0x0209 }
+  /vehicle/status/steering_status:
+    type: autoware_vehicle_msgs/msg/SteeringReport
+    external: sub
+    e2e: { data_id: 0x020A }
+  /vehicle/status/gear_status:
+    type: autoware_vehicle_msgs/msg/GearReport
+    external: sub
+    e2e: { data_id: 0x020B }
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    external: sub
+    e2e: { data_id: 0x020C }

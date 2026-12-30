@@ -68,7 +68,7 @@ While the blackout holds, the cause is the one at its entry.
 | :----------------------------- | :--------------------------------------------------- | :--------------------------------------------------------------------------------- |
 | `/si/internal/sensor_validity` | `autoware_safety_island_msgs/msg/SensorValidity`     | The camera's validity and `SENSING_BLACKOUT` while it holds, every step            |
 | `/si/internal/fault_event`     | `autoware_safety_island_msgs/msg/FaultEvent`         | `SENSING_BLACKOUT`, source 17, `SEVERITY_BLACKOUT`, on the entry (C20)             |
-| `/si/internal/sensor_health`   | `autoware_safety_island_msgs/msg/IslandSensorHealth` | One item per sensor, the camera fitted, its availability and cause (badge H), 5 Hz |
+| `/si/out/sensor_health`        | `autoware_safety_island_msgs/msg/IslandSensorHealth` | One item per sensor, the camera fitted, its availability and cause (badge H), 5 Hz |
 
 Outputs are stamped with ROS time (the fault event with the island's
 monotonic time, as `N2` and `N4` stamp theirs); frame arrivals are taken on

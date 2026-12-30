@@ -68,8 +68,8 @@ HpcLossScript::HpcLossScript(rclcpp::NodeHandle handle)
   using std::placeholders::_2;
   ::setvbuf(stdout, nullptr, _IONBF, 0);
 
-  pub_heartbeat_ = create_publisher<HpcHeartbeat>("/si/verified/heartbeat", 1);
-  pub_capability_ = create_publisher<HpcCapability>("/si/verified/capability", 1);
+  pub_heartbeat_ = create_publisher<HpcHeartbeat>("/si/in/heartbeat", 1);
+  pub_capability_ = create_publisher<HpcCapability>("/si/in/capability", 1);
   pub_island_mode_ = create_publisher<IslandMode>("/si/internal/island_mode", 1);
   pub_odometry_ = create_publisher<nav_msgs::msg::Odometry>("/si/ego/kinematic_state", 1);
   pub_control_mode_ = create_publisher<ControlModeReport>("/vehicle/status/control_mode", 1);

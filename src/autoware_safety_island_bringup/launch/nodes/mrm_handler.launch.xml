@@ -28,7 +28,7 @@
     <remap from="~/input/mrm/comfortable_stop/status" to="/system/mrm/comfortable_stop/status"/>
     <remap from="~/input/mrm/emergency_stop/status" to="/system/mrm/emergency_stop/status"/>
     <remap from="~/input/api/operation_mode/state" to="/api/operation_mode/state"/>
-    <remap from="~/input/gear" to="/si/verified/gear_cmd"/>
+    <remap from="~/input/gear" to="/control/command/gear_cmd"/>
     <remap from="~/output/gear" to="/system/emergency/gear_cmd"/>
     <remap from="~/output/turn_indicators" to="/system/emergency/turn_indicators_cmd"/>
     <remap from="~/output/hazard" to="/system/emergency/hazard_lights_cmd"/>

@@ -45,7 +45,7 @@ static LOGGER: Logger = Logger::new("si_vehicle_state_estimator");
 
 const VELOCITY_TOPIC: &str = "/vehicle/status/velocity_status";
 const IMU_TOPIC: &str = "/si/sensing/imu";
-const REFERENCE_TOPIC: &str = "/si/verified/kinematic_state";
+const REFERENCE_TOPIC: &str = "/localization/kinematic_state";
 const KINEMATIC_STATE_TOPIC: &str = "/si/ego/kinematic_state";
 const ACCELERATION_TOPIC: &str = "/si/ego/acceleration";
 const FAULT_EVENT_TOPIC: &str = "/si/internal/fault_event";

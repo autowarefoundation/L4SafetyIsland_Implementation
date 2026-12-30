@@ -41,10 +41,9 @@ if [ -n "$island_log" ] && [ -f "$island_log" ]; then
 fi
 
 topics=(
-    /si/in/heartbeat
-    /si/verified/heartbeat
+    /si/in/heartbeat /si/e2e/si/in/heartbeat
     /si/internal/fault_event /si/internal/fault_verdict
-    /si/internal/island_mode /si/internal/island_state
+    /si/internal/island_mode /si/out/state
     /si/command/control_cmd /si/command/gear_cmd /si/command/hazard_lights_cmd
     /vehicle/arbiter/control_cmd /vehicle/arbiter/gear_cmd /vehicle/arbiter/hazard_lights_cmd
     /vehicle/status/velocity_status /vehicle/status/control_mode

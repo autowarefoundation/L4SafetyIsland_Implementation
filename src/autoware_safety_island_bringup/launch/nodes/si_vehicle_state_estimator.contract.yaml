@@ -26,7 +26,7 @@ nodes:
       # Read by the tick: the newest of each since the previous tick.
       velocity_status: { sampled: true }
       imu: { sampled: true }
-      reference_kinematic_state: { sampled: true }
+      reference_kinematic_state: { sampled: true, e2e: required, max_latency: 60ms }
     pub:
       kinematic_state: {}
       acceleration: {}
@@ -38,7 +38,7 @@ nodes:
         output: [kinematic_state, acceleration, fault_event]
 
 topics:
-  /si/verified/kinematic_state:
+  /localization/kinematic_state:
     type: nav_msgs/msg/Odometry
     sub: [si_vehicle_state_estimator/reference_kinematic_state]
   /si/internal/fault_event:

@@ -75,13 +75,13 @@ topics:
   /control/trajectory_follower/control_cmd:
     type: autoware_control_msgs/msg/Control
     pub: [control_command_gate_script/main_control]
-  /si/verified/gear_cmd:
+  /control/command/gear_cmd:
     type: autoware_vehicle_msgs/msg/GearCommand
     pub: [control_command_gate_script/main_gear]
-  /si/verified/turn_indicators_cmd:
+  /control/command/turn_indicators_cmd:
     type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
     pub: [control_command_gate_script/main_turn_indicators]
-  /si/verified/hazard_lights_cmd:
+  /control/command/hazard_lights_cmd:
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
     pub: [control_command_gate_script/main_hazard_lights]
   /system/emergency/control_cmd:

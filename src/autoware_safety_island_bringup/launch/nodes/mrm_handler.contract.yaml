@@ -47,9 +47,14 @@ nodes:
       # I16 reports each actuator feedback frame; the vehicle bus runs at
       # 100 Hz (section 4), the feedback rate PROVISIONAL until WP1 (#171).
       control_mode: { sampled: true, arrival_curve: { min_interarrival: 5ms } }
-      operation_mode_state: { sampled: true }
-      # N1 forwards the HPC's gear command, 10 Hz (section 8.1).
-      gear: { sampled: true, arrival_curve: { min_interarrival: 50ms } }
+      # The HPC's operation mode state and gear command, 10 Hz (section 8.1),
+      # checked in the transport against the section's age limit.
+      operation_mode_state: { sampled: true, e2e: required, max_latency: 300ms }
+      gear:
+        sampled: true
+        arrival_curve: { min_interarrival: 50ms }
+        e2e: required
+        max_latency: 300ms
       emergency_stop_status: { sampled: true }
       comfortable_stop_status: { sampled: true }
       pull_over_status: { sampled: true }
@@ -143,7 +148,7 @@ topics:
     type: autoware_adapi_v1_msgs/msg/OperationModeState
     external: pub
     sub: [mrm_handler/operation_mode_state]
-  /si/verified/gear_cmd:
+  /control/command/gear_cmd:
     type: autoware_vehicle_msgs/msg/GearCommand
     sub: [mrm_handler/gear]
   /system/emergency/hazard_lights_cmd:

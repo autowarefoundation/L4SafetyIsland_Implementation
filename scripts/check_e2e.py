@@ -1,23 +1,29 @@
 """Check the end-to-end protection configuration of the bringup.
 
-config/e2e.yaml gives each interface row of design V1.0 sections 8.1-8.3 its
-SI-E2E profile and Data ID; the contracts give its rate and age limit;
-system.toml switches nano-ros's E2E protocol on. This script checks that the
-three agree:
+config/e2e.yaml gives the profiles, each interface row of design V1.0 sections
+8.1-8.3 its SI-E2E profile, and the section 8.3 rows their Data ID;
+launch/interfaces.contract.yaml gives each section 8.1 and 8.2 topic its Data
+ID; the consumers' contract rows give the age limits; the platform files give
+the carrier; system.toml switches nano-ros's E2E on. This script checks that
+they agree:
 
-- system.toml declares the `safety` feature, on an RMW whose nano-ros
-  backend carries it (the file's `carrier.rmw`);
-- every row names a profile of the file, and its Data ID fits the profile's
-  width and is unique over the file;
-- the section 8.1 rows are exactly the topics si_safety_gateway (N1)
-  subscribes with a `max_latency`, so every row has its age limit and every age
-  limit has its row;
-- every topic N1 publishes out of the island has a section 8.2 row.
+- system.toml declares the `safety` feature, on an RMW the carrier supports
+  (the file's `carrier.rmw`);
+- the section 8.1 and 8.2 rows of e2e.yaml are exactly the topics
+  interfaces.contract.yaml declares outside the island (`external: pub` and
+  `external: sub`), each with a Data ID there; every row names a profile of
+  the file, and every Data ID fits its profile's width and is unique;
+- every subscriber of a section 8.1 topic in a contract under launch/
+  states `e2e: required` and a `max_latency`, and the subscribers of one
+  topic state the same one;
+- every platform file beside a launch file that includes
+  interfaces.launch.xml states a carrier for every interface topic.
 
 Usage: check_e2e.py [REPO_ROOT]
 """
 
 import pathlib
+import re
 import sys
 
 import yaml
@@ -28,7 +34,6 @@ except ModuleNotFoundError:  # Python < 3.11
     import tomli as tomllib
 
 BRINGUP = "src/autoware_safety_island_bringup"
-GATEWAY = "si_safety_gateway"
 
 
 def load_yaml(path):
@@ -36,27 +41,46 @@ def load_yaml(path):
         return yaml.safe_load(stream)
 
 
-def gateway_topics(root):
-    """Return the N1 contract's age-limited inputs and its outputs to the HPC."""
-    contract = load_yaml(root / BRINGUP / "launch/nodes" / f"{GATEWAY}.contract.yaml")
-    node = contract["nodes"][GATEWAY]
-    aged = {name for name, sub in node.get("sub", {}).items() if (sub or {}).get("max_latency")}
-    inputs, outputs = {}, set()
-    for topic, row in contract.get("topics", {}).items():
-        for endpoint in row.get("sub", []):
-            name = endpoint.split("/", 1)[1]
-            if name in aged:
-                inputs[topic] = node["sub"][name]["max_latency"]
-        if row.get("external") == "sub" and any(
-            endpoint.startswith(GATEWAY + "/") for endpoint in row.get("pub", [])
-        ):
-            outputs.add(topic)
-    return inputs, outputs
+def subscribers(launch_dir):
+    """Return, per topic, the (contract, endpoint, row) of every subscriber."""
+    found = {}
+    for path in sorted(launch_dir.rglob("*.contract.yaml")):
+        contract = load_yaml(path) or {}
+        nodes = contract.get("nodes") or {}
+        for topic, row in (contract.get("topics") or {}).items():
+            for endpoint in row.get("sub") or []:
+                node, name = endpoint.split("/", 1)
+                subs = (nodes.get(node) or {}).get("sub") or {}
+                if name in subs:
+                    found.setdefault(topic, []).append((path.name, endpoint, subs[name] or {}))
+    return found
+
+
+def check_carriers(root, launch_dir, interfaces):
+    """Every platform file of a launch file with the interfaces states their carrier."""
+    errors = []
+    for launch in sorted(launch_dir.rglob("*.launch.xml")):
+        text = launch.read_text(encoding="utf-8")
+        if not re.search(r'file="[^"]*/interfaces\.launch\.xml"', text):
+            continue
+        stem = launch.name[: -len(".launch.xml")]
+        platforms = sorted(launch.parent.glob(f"{stem}.system.*.yaml"))
+        if not platforms:
+            errors.append(f"{launch.relative_to(root)}: no platform file states the carrier")
+        for platform in platforms:
+            realization = (load_yaml(platform) or {}).get("realization") or {}
+            topics = realization.get("topics") or {}
+            for topic in interfaces:
+                if not ((topics.get(topic) or {}).get("e2e") or {}).get("carrier"):
+                    errors.append(f"{platform.relative_to(root)}: no carrier for {topic}")
+    return errors
 
 
 def check(root):
     errors = []
     config = load_yaml(root / BRINGUP / "config/e2e.yaml")
+    launch_dir = root / BRINGUP / "launch"
+    interfaces = load_yaml(launch_dir / "interfaces.contract.yaml")["topics"]
     with open(root / BRINGUP / "system.toml", "rb") as stream:
         system = tomllib.load(stream)
 
@@ -68,6 +92,15 @@ def check(root):
     for rmw in sorted(rmw_names - set(carrier["rmw"])):
         errors.append(f"system.toml: rmw '{rmw}' does not carry nano-ros E2E ({carrier['rmw']})")
 
+    sides = {"hpc_to_island": "pub", "island_to_hpc": "sub"}
+    for group, side in sides.items():
+        rows = set(config["interfaces"][group])
+        declared = {t for t, row in interfaces.items() if row.get("external") == side}
+        for topic in sorted(rows - declared):
+            errors.append(f"{topic}: no external: {side} row in interfaces.contract.yaml")
+        for topic in sorted(declared - rows):
+            errors.append(f"{topic}: in interfaces.contract.yaml, but no {group} row")
+
     profiles = config["profiles"]
     seen = {}
     for group, rows in config["interfaces"].items():
@@ -76,7 +109,15 @@ def check(root):
             if profile is None:
                 errors.append(f"{topic}: unknown profile '{row['profile']}'")
                 continue
-            data_id = row["data_id"]
+            if group in sides:
+                if "data_id" in row:
+                    errors.append(f"{topic}: its Data ID belongs in interfaces.contract.yaml")
+                data_id = ((interfaces.get(topic) or {}).get("e2e") or {}).get("data_id")
+                if data_id is None:
+                    errors.append(f"{topic}: no e2e.data_id in interfaces.contract.yaml")
+                    continue
+            else:
+                data_id = row["data_id"]
             if not 0 < data_id < (1 << profile["data_id_bits"]):
                 errors.append(
                     f"{topic}: Data ID {data_id:#x} does not fit profile {row['profile']} "
@@ -86,14 +127,20 @@ def check(root):
                 errors.append(f"{topic}: Data ID {data_id:#x} is also {seen[data_id]}'s")
             seen[data_id] = topic
 
-    inputs, outputs = gateway_topics(root)
-    ingress = set(config["interfaces"]["hpc_to_island"])
-    for topic in sorted(ingress - set(inputs)):
-        errors.append(f"{topic}: section 8.1 row without a max_latency in the {GATEWAY} contract")
-    for topic in sorted(set(inputs) - ingress):
-        errors.append(f"{topic}: {GATEWAY} age-limits it, but it has no section 8.1 row")
-    for topic in sorted(outputs - set(config["interfaces"]["island_to_hpc"])):
-        errors.append(f"{topic}: {GATEWAY} sends it to the HPC, but it has no section 8.2 row")
+    subs = subscribers(launch_dir)
+    for topic in config["interfaces"]["hpc_to_island"]:
+        limits = set()
+        for name, endpoint, sub in subs.get(topic, []):
+            if sub.get("e2e") != "required":
+                errors.append(f"{name}: {endpoint} takes {topic} without e2e: required")
+            if sub.get("max_latency"):
+                limits.add(sub["max_latency"])
+            else:
+                errors.append(f"{name}: {endpoint} takes {topic} without a max_latency")
+        if len(limits) > 1:
+            errors.append(f"{topic}: its subscribers state different age limits {sorted(limits)}")
+
+    errors += check_carriers(root, launch_dir, interfaces)
     return errors, len(seen)
 
 

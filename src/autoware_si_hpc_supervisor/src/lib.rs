@@ -42,8 +42,8 @@ use tier4_system_msgs::msg::OperationModeAvailability;
 
 static LOGGER: Logger = Logger::new("si_hpc_supervisor");
 
-const HEARTBEAT_TOPIC: &str = "/si/verified/heartbeat";
-const CAPABILITY_TOPIC: &str = "/si/verified/capability";
+const HEARTBEAT_TOPIC: &str = "/si/in/heartbeat";
+const CAPABILITY_TOPIC: &str = "/si/in/capability";
 const FAULT_EVENT_TOPIC: &str = "/si/internal/fault_event";
 const AVAILABILITY_TOPIC: &str = "/system/operation_mode/availability";
 

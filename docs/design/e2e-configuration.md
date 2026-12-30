@@ -1,132 +1,135 @@
 # E2E configuration: SI-E2E/A and /B on nano-ros
 
-|                 |                                                                                                                                                                             |
-| :-------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status          | **Implemented** for the HPC link on zenoh; Data ID, the CAN FD link and the RMW question are open (sections 5 and 6)                                                        |
-| Design baseline | Release V1.0, sections 8.1-8.4; message-flow catalogue section 3                                                                                                            |
-| Plan            | [PLAN-S32Z2.md](../PLAN-S32Z2.md) WP0 and decision Q1; [WP0-WP3-SafetyFloor.md](../WP0-WP3-SafetyFloor.md) sections 1.2 and 3 (`N1`); issue #17                             |
-| nano-ros        | nightly-2026-12-12 (`nros-toolchain.toml`); its E2E protocol is nano-ros RFC-0028 ("E2E Safety Protocol Integration Analysis", section 7 "As built") and `nros_rmw::safety` |
+|                 |                                                                                                                                                                                  |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status          | **Implemented** for the HPC link on zenoh, as SI-E2E companion frames; the CAN FD link and the RMW question are open (sections 5 and 6)                                          |
+| Design baseline | Release V1.0, sections 8.1-8.4; message-flow catalogue section 3                                                                                                                 |
+| Plan            | [PLAN-S32Z2.md](../PLAN-S32Z2.md) WP0 and decision Q1; [WP0-WP3-SafetyFloor.md](../WP0-WP3-SafetyFloor.md) sections 1.2 and 3 (`N1`); issues #17, #25                            |
+| nano-ros        | the pinned release (`nros-toolchain.toml`); its companion frame check is `nros_rmw::companion`, its image-wide E2E fault sink `nros::companion::set_fault_hook` (nano-ros #7719) |
 
-Decision Q1 says nano-ros's built-in E2E protocol covers SI-E2E/A and /B, so
-WP0 configures it instead of writing an E2E library, and `N1` (ingress) and
-`H1` (egress) are thin adapters over it. This page records the configuration,
-what the protocol does and does not cover today, and the test that checks it.
+Decision Q1 says nano-ros's E2E covers SI-E2E/A and /B, so WP0 configures it
+instead of writing an E2E library. The island's consumers subscribe the HPC's
+topics themselves and nano-ros checks every frame in the transport; `N1` is
+the reporter of what the transport refuses or judges. This page records the
+configuration, what the protocol does and does not cover today, and the tests
+that check it.
 
 ## 1. Where each fact lives
 
-| Fact                                                                 | Source                                                                                     |
-| :------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| E2E on or off, for every image                                       | `[system] features = ["safety"]` in `src/autoware_safety_island_bringup/system.toml`       |
-| Profile (A or B) and Data ID per interface row of sections 8.1-8.3   | `src/autoware_safety_island_bringup/config/e2e.yaml`, `interfaces`                         |
-| What each profile asks for: Data ID, counter, length, timestamp, CRC | the same file, `profiles` (design section 8.4)                                             |
-| What nano-ros puts on the wire                                       | the same file, `carrier`                                                                   |
-| Rate of a row                                                        | the topic's `rate` in the contracts                                                        |
-| Age limit of a section 8.1 row                                       | the `max_latency` of `N1`'s subscription in `launch/nodes/si_safety_gateway.contract.yaml` |
+| Fact                                                    | Source                                                                                                      |
+| :------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------- |
+| E2E on or off, for every image                          | `[system] features = ["safety"]` in `src/autoware_safety_island_bringup/system.toml`                        |
+| Data ID of a section 8.1 or 8.2 interface, and its rate | `topics.<t>.e2e.data_id` and `rate` in `src/autoware_safety_island_bringup/launch/interfaces.contract.yaml` |
+| Profile (A or B) per interface row of sections 8.1-8.3  | `src/autoware_safety_island_bringup/config/e2e.yaml`, `interfaces`                                          |
+| Data ID of a section 8.3 (CAN FD) row                   | the same file, `interfaces.actuator_gateway`                                                                |
+| What each profile asks for                              | the same file, `profiles` (design section 8.4)                                                              |
+| What the carrier puts on the wire                       | the same file, `carrier`                                                                                    |
+| How an image carries a topic                            | `realization.topics.<t>.e2e.carrier` in the platform file beside its launch file                            |
+| Age limit of a section 8.1 row                          | the `max_latency` beside `e2e: required` on each subscriber's contract row                                  |
 
-`N1`'s contract now carries every section 8.1 row, the trajectory, corridor,
-operation mode, refuge and object list included, so that it is the one source
-of every age limit. Their verified outputs have no consumer in the safety
-floor yet; `safety_floor.contract.yaml` acknowledges that.
+A section 8.1 row no island node subscribes yet (the trajectory, corridor,
+acceleration, refuge and object list) has no age limit stated: the limit is
+the receiver's, and it comes with the consumer.
 
 Two checks keep the sources in step:
 
 - `scripts/check_e2e.py` (`contract-check`): `system.toml` declares `safety`
-  on an RMW that carries it; every row's Data ID fits its profile and is
-  unique; the section 8.1 rows are exactly the topics `N1` age-limits; every
-  topic `N1` sends to the HPC has a section 8.2 row.
-- The WP0 harness reads `e2e.yaml` and `N1`'s contract
-  (`si_platform_host::harness::E2eConfig`), so the HPC stub's rates, age
-  limits, profiles and Data IDs are the bringup's, not a copy.
+  on an RMW that carries it; the section 8.1 and 8.2 rows of `e2e.yaml` are
+  exactly the topics `interfaces.contract.yaml` declares outside the island;
+  every Data ID fits its profile and is unique; every subscriber of a section
+  8.1 topic states `e2e: required` and one age limit; every platform file of a
+  launch file that includes the interfaces states their carrier.
+- The WP0 harness reads `e2e.yaml`, `interfaces.contract.yaml` and the node
+  contracts (`si_platform_host::harness::E2eConfig`), so the HPC stub's
+  rates, age limits, profiles and Data IDs are the bringup's, not a copy.
 
 ## 2. What the switch does
 
-With `features = ["safety"]` the build sets `NROS_SAFETY_E2E` and the
-`safety-e2e` feature of the runtime. Every publisher then appends a CRC-32
-(the Ethernet CRC, over the CDR payload) to the 33-byte zenoh attachment that already
-carries a 64-bit sequence number, a 64-bit publication timestamp and the
-16-byte publisher GID. A validated subscription (Rust: `.safety()` on the
-subscription, read through `CallbackCtx::integrity()`; C++:
-`nros_cpp_subscription_register_validated`) reports per sample
-`IntegrityStatus { gap, duplicate, crc_valid, publisher_changed, age_ms, late }`,
-which is valid only for a checked, matching CRC with no gap, no duplicate
-and not late. `late` judges the age (receiver wall clock minus the
-publication timestamp of the attachment) against the `max_latency` of the
-subscription's topic in its contract; an age that cannot be judged is
-late. A sample from another publisher GID than the tracked one
-re-baselines the sequence and is reported as `publisher_changed`, which does
-not make it invalid. A sample is always delivered; the subscriber decides. `N1` turns every invalid verdict into an
-`E2E_VERIFY_FAIL` `FaultEvent` for `N8` (edge B15), never a silent drop
-(design section 8.4).
+With `features = ["safety"]` the build sets the `safety-e2e` feature of the
+runtime. A topic with a Data ID whose image's platform file states
+`carrier: companion` travels twice: as itself, and as a companion frame on
+`/si/e2e<topic>` (`std_msgs/msg/UInt8MultiArray`): a 19-byte header (Data ID
+u16, counter u8, length u32, publication time u64 ns, CRC-32 over the header
+and the payload) and the CDR payload. A stock HPC node sends it through a
+preloaded library; a nano-ros publisher sends it itself. A subscription on
+the topic subscribes the companion topic, and its backend refuses a frame
+whose length, CRC or Data ID is wrong, and judges the counter (lost,
+repeated) and the age against the subscriber's `max_latency`. A plain
+subscription is never handed a repeated or late message.
+
+Every frame refused or judged is handed to the image's fault sink. `N1`
+installs it and turns each into one `E2E_VERIFY_FAIL` `FaultEvent` for `N8`
+(edge B15), never a silent drop (design section 8.4); a plain subscription
+on a topic its subscriber requires (`e2e: required`) stands only once the
+sink is installed (autoware_si_safety_gateway README).
 
 Only the zenoh backend carries the protocol. nano-ros refuses to build an
 image that declares `safety` on another RMW, and `check_e2e.py` says so first.
 
 ## 3. Profiles against the carrier
 
-| Field (section 8.4) | SI-E2E/A                 | SI-E2E/B         | nano-ros nightly-2026-12-12, both profiles                  | Holds?                                   |
-| :------------------ | :----------------------- | :--------------- | :---------------------------------------------------------- | :--------------------------------------- |
-| Data ID             | 16-bit                   | 8-bit            | none; a 128-bit random publisher GID, a change re-baselines | **no** (G1)                              |
-| Sequence counter    | 8-bit                    | 4-bit            | 64-bit, checked for gaps and duplicates                     | yes, wider                               |
-| Length              | 16-bit                   | implicit (fixed) | none; the CRC covers the whole received payload             | yes for truncation; no length field      |
-| Timestamp           | 64-bit gPTP              | 32-bit ms        | 64-bit publication time, against the contract `max_latency` | yes, on the publisher's clock (Q5)       |
-| CRC                 | CRC-32, header + payload | CRC-8            | CRC-32 over the payload only                                | payload yes; attachment not covered (G2) |
-| Overhead            | 17 bytes                 | 6 bytes          | 37 bytes (33 already sent without E2E, plus 4)              | larger; irrelevant on Ethernet           |
+| Field (section 8.4) | SI-E2E/A                 | SI-E2E/B         | companion frame, both profiles                                | Holds?                             |
+| :------------------ | :----------------------- | :--------------- | :------------------------------------------------------------ | :--------------------------------- |
+| Data ID             | 16-bit                   | 8-bit            | 16-bit, under the CRC                                         | yes                                |
+| Sequence counter    | 8-bit                    | 4-bit            | 8-bit per publisher; a long outage re-syncs on the timestamp  | yes                                |
+| Length              | 16-bit                   | implicit (fixed) | 32-bit, checked against the frame                             | yes, wider                         |
+| Timestamp           | 64-bit gPTP              | 32-bit ms        | 64-bit publication time, against the subscriber's limit       | yes, on the publisher's clock (Q5) |
+| CRC                 | CRC-32, header + payload | CRC-8            | CRC-32 over the header and the payload                        | yes                                |
+| Overhead            | 17 bytes                 | 6 bytes          | 19 bytes of header, and the frame wrapper, beside the message | larger; irrelevant on Ethernet     |
 
-The carrier is one profile, stronger than A and B in counter and CRC width,
-with no per-topic parameter. A and B differ only in what the design asks;
-`e2e.yaml` keeps the profile per row so that `N1` and `H1`, and a later
-carrier with per-topic profiles, read it from one place.
+The carrier is one profile, at least as strong as A and B, with no per-topic
+parameter. `e2e.yaml` keeps the profile per row so that a later carrier with
+per-topic profiles reads it from one place.
 
 ## 4. The threat table
 
 Design section 8.4 lists what every safety-relevant message must let the
 receiver detect. `platforms/host/tests/e2e_threats.rs` runs each row on every
 section 8.1 interface, at the rate, age limit and Data ID the bringup
-configures, through `E2eCheck`: nano-ros's verdict (the sequence and age
-rules of its `SafetyValidator` and the CRC result), then `N1`'s Data ID
-check.
+configures, through `E2eCheck`, the harness's model of the companion frame
+check; `platforms/host/tests/safety_gateway.rs` runs the same table through
+the fault sink's queue to `N1`'s events, one per frame the check does not
+pass.
 
-| Threat (section 8.4)              | Detected by                                                       | Test                                                   |
-| :-------------------------------- | :---------------------------------------------------------------- | :----------------------------------------------------- |
-| Corruption                        | nano-ros CRC-32                                                   | `corruption_is_detected`                               |
-| Unintended repetition             | nano-ros sequence (duplicate)                                     | `repetition_is_detected`                               |
-| Incorrect sequence, reordering    | nano-ros sequence (gap, then duplicate)                           | `reordering_is_detected`                               |
-| Loss                              | nano-ros sequence (gap)                                           | `loss_is_detected`                                     |
-| Unacceptable delay, staleness     | nano-ros `late`: attachment stamp against the row's `max_latency` | `delay_past_the_age_limit_is_detected` (boundary)      |
-| Insertion, masquerade             | Data ID: **not carried** (G1)                                     | `masquerade_and_wrong_interface_are_detected`, ignored |
-| Addressing error, wrong interface | Data ID: **not carried** (G1)                                     | the same, ignored                                      |
-| Truncation, malformed payload     | nano-ros CRC-32 over the received payload                         | `truncation_is_detected`                               |
+| Threat (section 8.4)              | Detected by                                             | Test                                              |
+| :-------------------------------- | :------------------------------------------------------ | :------------------------------------------------ |
+| Corruption                        | CRC-32 (refused)                                        | `corruption_is_detected`                          |
+| Unintended repetition             | counter (repeated)                                      | `repetition_is_detected`                          |
+| Incorrect sequence, reordering    | counter (lost, then repeated)                           | `reordering_is_detected`                          |
+| Loss                              | counter (lost)                                          | `loss_is_detected`                                |
+| Unacceptable delay, staleness     | timestamp against the subscriber's `max_latency` (late) | `delay_past_the_age_limit_is_detected` (boundary) |
+| Insertion, masquerade             | Data ID (refused)                                       | `masquerade_and_wrong_interface_are_detected`     |
+| Addressing error, wrong interface | Data ID (refused)                                       | the same                                          |
+| Truncation, malformed payload     | length and CRC-32 (refused)                             | `truncation_is_detected`                          |
 
-Six of the eight rows are detected. The ignored test passes once the carrier
-carries a Data ID and `carrier.data_id` in `e2e.yaml` is `true`;
-`without_a_data_id_a_foreign_frame_passes` states today's gap as a test and
-stops applying at the same moment.
+A refused frame leaves the counter where it was, so the next intact frame is
+also judged, as lost. The delay rows run on the interfaces with an age limit
+(section 1). The host image `host_test_safety_gateway` sends companion frames
+byte by byte through nano-ros itself: a CRC mismatch, a foreign Data ID, a
+repeated counter and a frame just over the age limit are each one
+`E2E_VERIFY_FAIL`, good frames and one just under the limit none.
 
 The harness models the frame (counter, stamp, CRC verdict, Data ID), not its
 bytes: nano-ros's crates are not on a registry the workspace's `cargo test`
-can reach, so the test cannot call `SafetyValidator` itself. The sequence
-rule is copied from nano-ros RFC-0028 section 6 and its source, and `N1`'s
-own tests, which link nano-ros, run against the same table.
+can reach.
 
-## 5. Gaps in nano-ros nightly-2026-12-12
+## 5. Gaps
 
-G3 (no freshness check in the verdict) and G6 (no resynchronisation after a
-publisher restart) of nano-ros 0.6.0-nros11 are closed in this release: the
-verdict carries `late` and `publisher_changed` (section 2).
+| #   | Gap                                                                                                                                          | Effect here                                                                                        |
+| :-- | :------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| G4  | Zenoh only. Cyclone DDS, XRCE-DDS and uORB have no carrier, and an image declaring `safety` on them is refused (nano-ros RFC-0028 section 7) | The WP1 HPC boundary is Cyclone DDS (implementation-conventions.md C3, #22): no E2E there today    |
+| G5  | No CAN FD profile: a fixed-length frame with CRC, counter and Data ID, and a raw FlexCAN helper (nano-ros issue 2573, open)                  | The section 8.3 rows (F4 actuator commands, A13 feedback) are configured here and carried by `I16` |
+| G7  | The fault sink runs outside every contract path; its verdicts reach `N1` through a bounded queue the analysis does not see (nano-ros #7776)  | `N1`'s P0 time has no certified bound (autoware_si_safety_gateway README)                          |
+| G8  | The age check has no time-base input: it judges ages while `N12` reports the time base invalid                                               | `N1` relays `TIME_BASE_INVALID` and `N8` degrades; frames still pass on their age                  |
 
-| #   | Gap                                                                                                                                                                                                  | Effect here                                                                                                |
-| :-- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| G1  | No Data ID: the CRC has no per-interface seed and the attachment no ID field; the publisher GID is random, and a new one re-baselines the sequence (`publisher_changed`) without failing the verdict | Masquerade and wrong-interface frames with a valid counter pass; two threat rows are not detected          |
-| G2  | The CRC covers the CDR payload, not the attachment (counter, timestamp, GID)                                                                                                                         | A corrupted counter shows as a gap or duplicate; a corrupted attachment timestamp skews the `late` verdict |
-| G4  | Zenoh only. Cyclone DDS, XRCE-DDS and uORB have no carrier, and an image declaring `safety` on them is refused (nano-ros RFC-0028 section 7)                                                         | The WP1 HPC boundary is Cyclone DDS (implementation-conventions.md C3, #22): no E2E there today            |
-| G5  | No CAN FD profile: a fixed-length frame with CRC, counter and Data ID, and a raw FlexCAN helper (nano-ros issue 2573, open)                                                                          | The section 8.3 rows (F4 actuator commands, A13 feedback) are configured here and carried by `I16`         |
+G1 (no Data ID) and G2 (a CRC over the payload only) of the RFC-0028 frame
+are closed by the companion frame.
 
 ## 6. Open questions for the design owner
 
-1. **Q1 as stated does not hold in full.** The protocol covers corruption,
-   repetition, reordering, loss and truncation on zenoh; Data ID (G1), the
-   CAN FD link (G5) and a non-zenoh RMW (G4) are not covered. Keep Q1 and
-   wait for nano-ros, or let `N1`/`H1` add a Data ID themselves?
+1. **Q1 as stated does not hold in full.** The companion frame covers every
+   section 8.4 row on zenoh; the CAN FD link (G5) and a non-zenoh RMW (G4)
+   are not covered.
 2. **Profile of the section 8.2 rows.** Section 8.2 names none; `e2e.yaml`
    gives all twelve egress rows profile A, as for every Ethernet,
    variable-length row (WP0-WP3-SafetyFloor.md section 1.1 says /A for the
@@ -140,8 +143,9 @@ verdict carries `late` and `publisher_changed` (section 2).
    `late` verdict reads the carrier's publication timestamp, the
    publisher's wall clock against the island's, so it holds only while the
    two clocks agree; the island's time base is valid only while `N12`
-   reports it (A3). Should `N1` disregard the freshness verdict while `A3`
-   is invalid?
+   reports it (A3). The transport's age check cannot read `A3` (G8): should
+   the consumers, or nano-ros, disregard the freshness verdict while `A3` is
+   invalid?
 6. **Vehicle status topic.** Section 8.2 writes
    `/vehicle/status/control_mode_status`; the contracts use Autoware's
    `/vehicle/status/control_mode`, and so does `e2e.yaml`.

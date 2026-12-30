@@ -43,7 +43,7 @@ nodes:
         output: [sensor_health]
 
 topics:
-  /si/internal/sensor_health:
+  /si/out/sensor_health:
     type: autoware_safety_island_msgs/msg/IslandSensorHealth
     pub: [si_sensor_health/sensor_health]
   /si/internal/fault_event:

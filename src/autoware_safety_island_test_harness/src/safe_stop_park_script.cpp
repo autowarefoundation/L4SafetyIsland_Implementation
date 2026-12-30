@@ -87,7 +87,7 @@ SafeStopParkScript::SafeStopParkScript(rclcpp::NodeHandle handle)
   ::setvbuf(stdout, nullptr, _IONBF, 0);
 
   pub_verdict_ = create_publisher<FaultVerdict>("/si/internal/fault_verdict", 1);
-  pub_odd_status_ = create_publisher<OddStatus>("/si/verified/odd_status", 1);
+  pub_odd_status_ = create_publisher<OddStatus>("/si/in/odd_status", 1);
   pub_velocity_ = create_publisher<VelocityReport>("/vehicle/status/velocity_status", 1);
   pub_steering_ = create_publisher<SteeringReport>("/vehicle/status/steering_status", 1);
   pub_control_mode_ = create_publisher<ControlModeReport>("/vehicle/status/control_mode", 1);

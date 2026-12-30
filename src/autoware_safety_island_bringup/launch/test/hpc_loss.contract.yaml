@@ -35,10 +35,10 @@ nodes:
           ]
 
 topics:
-  /si/verified/heartbeat:
+  /si/in/heartbeat:
     type: autoware_safety_island_msgs/msg/HpcHeartbeat
     pub: [hpc_loss_script/heartbeat]
-  /si/verified/capability:
+  /si/in/capability:
     type: autoware_safety_island_msgs/msg/HpcCapability
     pub: [hpc_loss_script/capability]
   /si/internal/island_mode:

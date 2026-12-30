@@ -73,9 +73,9 @@ nodes:
       main_control:
         # As stop_control.
         max_outage: $(param diag_timeout_error_duration) s
-      main_gear: {}
-      main_turn_indicators: {}
-      main_hazard_lights: {}
+      main_gear: { e2e: required, max_latency: 300ms }
+      main_turn_indicators: { e2e: required, max_latency: 300ms }
+      main_hazard_lights: { e2e: required, max_latency: 300ms }
       # Reserved: silent by design, so no outage limit.
       local_control: {}
       local_gear: {}
@@ -194,13 +194,13 @@ topics:
     # I9's control period (design V1.0 section 10.4, E1).
     rate: 33Hz
     sub: [control_command_gate/main_control]
-  /si/verified/gear_cmd:
+  /control/command/gear_cmd:
     type: autoware_vehicle_msgs/msg/GearCommand
     sub: [control_command_gate/main_gear]
-  /si/verified/turn_indicators_cmd:
+  /control/command/turn_indicators_cmd:
     type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
     sub: [control_command_gate/main_turn_indicators]
-  /si/verified/hazard_lights_cmd:
+  /control/command/hazard_lights_cmd:
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
     sub: [control_command_gate/main_hazard_lights]
   # Reserved: N23 local control (B6, WP8).

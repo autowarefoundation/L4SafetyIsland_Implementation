@@ -16,19 +16,21 @@
 //! `docs/design/e2e-configuration.md`), and the receive-side verdict on one
 //! frame.
 //!
-//! [`E2eConfig::bringup`] reads the profile and Data ID of every interface
-//! row from the bringup's `config/e2e.yaml`, and the rate and age limit of
-//! every section 8.1 row from the `si_safety_gateway` (`N1`) contract.
-//! Nothing here restates them.
+//! [`E2eConfig::bringup`] reads the profile of every interface row from the
+//! bringup's `config/e2e.yaml`, the Data ID and rate of every section 8.1 and
+//! 8.2 row from `launch/interfaces.contract.yaml` (the section 8.3 Data IDs
+//! from `e2e.yaml`), and the age limit of a section 8.1 row from the
+//! `max_latency` its subscribers state in `launch/nodes/`. Nothing here
+//! restates them.
 //!
 //! [`E2eCheck`] is the verdict a receiver reaches on one frame: nano-ros's
-//! validated subscription (CRC, sequence and age against the contract
-//! `max_latency`, as `nros_rmw::safety` states them), then the Data ID check `N1` adds
-//! (WP0-WP3-SafetyFloor.md section 3, `N1`). It is the harness's model of
-//! that verdict, run against the section 8.4 threat table; `N1` is tested
-//! against the same table.
+//! companion frame check (Data ID, CRC, length, counter, and age against the
+//! subscriber's `max_latency`, as `nros_rmw::companion` states them). It is
+//! the harness's model of that verdict, run against the section 8.4 threat
+//! table; `N1` reports every verdict it does not pass.
 
 use core::time::Duration;
+use std::path::Path;
 use std::sync::OnceLock;
 
 use yaml_rust2::{Yaml, YamlLoader};
@@ -37,10 +39,12 @@ use super::Delivery;
 
 const E2E_CONFIG: &str =
     include_str!("../../../../src/autoware_safety_island_bringup/config/e2e.yaml");
-const GATEWAY_CONTRACT: &str = include_str!(
-    "../../../../src/autoware_safety_island_bringup/launch/nodes/si_safety_gateway.contract.yaml"
+const INTERFACES: &str =
+    include_str!("../../../../src/autoware_safety_island_bringup/launch/interfaces.contract.yaml");
+const NODE_CONTRACTS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../src/autoware_safety_island_bringup/launch/nodes"
 );
-const GATEWAY: &str = "si_safety_gateway";
 
 /// End-to-end protection profile of an interface row (design V1.0 section
 /// 8.4).
@@ -76,10 +80,11 @@ pub struct E2eInterface {
     pub profile: E2eProfile,
     /// The Data ID bound to the interface.
     pub data_id: u16,
-    /// The publication period, from the topic's contract rate (section 8.1
-    /// rows only).
+    /// The publication period, from the topic's rate in
+    /// `interfaces.contract.yaml` (section 8.1 rows only).
     pub period: Option<Duration>,
-    /// The age limit, from `N1`'s `max_latency` (section 8.1 rows only).
+    /// The age limit, the `max_latency` of the row's subscribers (section 8.1
+    /// rows only; `None` while no node of the island subscribes the row).
     pub age_limit: Option<Duration>,
 }
 
@@ -95,45 +100,63 @@ impl E2eConfig {
     ///
     /// # Panics
     ///
-    /// If `config/e2e.yaml` or the `si_safety_gateway` contract is
-    /// malformed; `scripts/check_e2e.py` checks that they agree.
+    /// If `config/e2e.yaml`, `interfaces.contract.yaml` or a node contract
+    /// is malformed; `scripts/check_e2e.py` checks that they agree.
     pub fn bringup() -> &'static Self {
         static CONFIG: OnceLock<E2eConfig> = OnceLock::new();
         CONFIG.get_or_init(|| {
-            Self::parse(E2E_CONFIG, GATEWAY_CONTRACT)
+            let mut contracts = Vec::new();
+            let entries = std::fs::read_dir(Path::new(NODE_CONTRACTS))
+                .unwrap_or_else(|error| panic!("{NODE_CONTRACTS}: {error}"));
+            for entry in entries {
+                let path = entry.expect("a directory entry").path();
+                if path.to_string_lossy().ends_with(".contract.yaml") {
+                    contracts.push(
+                        std::fs::read_to_string(&path)
+                            .unwrap_or_else(|error| panic!("{}: {error}", path.display())),
+                    );
+                }
+            }
+            let contracts: Vec<&str> = contracts.iter().map(String::as_str).collect();
+            Self::parse(E2E_CONFIG, INTERFACES, &contracts)
                 .unwrap_or_else(|error| panic!("the bringup's E2E configuration: {error}"))
         })
     }
 
-    /// Parse `config` (an `e2e.yaml`) with the rates and age limits of
-    /// `gateway_contract` (a `si_safety_gateway` contract).
+    /// Parse `config` (an `e2e.yaml`) with the Data IDs and rates of
+    /// `interfaces` (an `interfaces.contract.yaml`) and the age limits the
+    /// subscribers of `node_contracts` state.
     ///
     /// # Errors
     ///
     /// A description of the first malformed or missing entry.
-    pub fn parse(config: &str, gateway_contract: &str) -> Result<Self, String> {
+    pub fn parse(config: &str, interfaces: &str, node_contracts: &[&str]) -> Result<Self, String> {
         let config = load(config)?;
-        let contract = load(gateway_contract)?;
+        let interfaces = load(interfaces)?;
+        let contracts = node_contracts
+            .iter()
+            .map(|text| load(text))
+            .collect::<Result<Vec<_>, _>>()?;
         let carrier_data_id = config["carrier"]["data_id"]
             .as_bool()
             .ok_or("carrier.data_id is not a boolean")?;
-        let mut interfaces = Vec::new();
+        let mut rows = Vec::new();
         for (group, direction) in [
             ("hpc_to_island", Direction::HpcToIsland),
             ("island_to_hpc", Direction::IslandToHpc),
             ("actuator_gateway", Direction::ActuatorGateway),
         ] {
-            let rows = config["interfaces"][group]
+            let group_rows = config["interfaces"][group]
                 .as_hash()
                 .ok_or_else(|| format!("interfaces.{group} is not a mapping"))?;
-            for (topic, row) in rows {
+            for (topic, row) in group_rows {
                 let topic = topic.as_str().ok_or("a topic is not a string")?;
-                interfaces.push(interface(topic, direction, row, &contract)?);
+                rows.push(interface(topic, direction, row, &interfaces, &contracts)?);
             }
         }
         Ok(Self {
             carrier_data_id,
-            interfaces,
+            interfaces: rows,
         })
     }
 
@@ -156,8 +179,7 @@ impl E2eConfig {
         self.interfaces.iter().find(|row| row.topic == topic)
     }
 
-    /// Whether the carrier (nano-ros's E2E protocol) puts a Data ID on the
-    /// wire.
+    /// Whether the carrier puts a Data ID on the wire.
     #[must_use]
     pub fn carrier_carries_data_id(&self) -> bool {
         self.carrier_data_id
@@ -183,14 +205,21 @@ fn interface(
     topic: &str,
     direction: Direction,
     row: &Yaml,
-    contract: &Yaml,
+    interfaces: &Yaml,
+    contracts: &[Yaml],
 ) -> Result<E2eInterface, String> {
     let profile = match row["profile"].as_str() {
         Some("A") => E2eProfile::A,
         Some("B") => E2eProfile::B,
         _ => return Err(format!("{topic}: no profile A or B")),
     };
-    let data_id = row["data_id"]
+    let declared = &interfaces["topics"][topic];
+    let data_id = if direction == Direction::ActuatorGateway {
+        &row["data_id"]
+    } else {
+        &declared["e2e"]["data_id"]
+    };
+    let data_id = data_id
         .as_i64()
         .and_then(|id| u16::try_from(id).ok())
         .ok_or_else(|| format!("{topic}: no 16-bit data_id"))?;
@@ -199,8 +228,10 @@ fn interface(
         .ok_or_else(|| format!("{topic}: no edge"))?
         .to_owned();
     let (period, age_limit) = if direction == Direction::HpcToIsland {
-        let (period, age_limit) = gateway_input(topic, contract)?;
-        (Some(period), Some(age_limit))
+        let rate = declared["rate"]
+            .as_str()
+            .ok_or_else(|| format!("{topic}: no rate in interfaces.contract.yaml"))?;
+        (Some(period_of(rate)?), age_limit(topic, contracts)?)
     } else {
         (None, None)
     };
@@ -215,23 +246,32 @@ fn interface(
     })
 }
 
-/// The period and age limit of a section 8.1 topic in the `N1` contract.
-fn gateway_input(topic: &str, contract: &Yaml) -> Result<(Duration, Duration), String> {
-    let row = &contract["topics"][topic];
-    let rate = row["rate"]
-        .as_str()
-        .ok_or_else(|| format!("{topic}: no rate in the {GATEWAY} contract"))?;
-    let endpoint = row["sub"]
-        .as_vec()
-        .into_iter()
-        .flatten()
-        .filter_map(Yaml::as_str)
-        .find_map(|endpoint| endpoint.strip_prefix("si_safety_gateway/"))
-        .ok_or_else(|| format!("{topic}: {GATEWAY} does not subscribe it"))?;
-    let max_latency = contract["nodes"][GATEWAY]["sub"][endpoint]["max_latency"]
-        .as_str()
-        .ok_or_else(|| format!("{topic}: no max_latency on {GATEWAY}/{endpoint}"))?;
-    Ok((period_of(rate)?, duration(max_latency)?))
+/// The `max_latency` the subscribers of `topic` state; `None` when no node
+/// subscribes it.
+fn age_limit(topic: &str, contracts: &[Yaml]) -> Result<Option<Duration>, String> {
+    let mut limit = None;
+    for contract in contracts {
+        let endpoints = contract["topics"][topic]["sub"]
+            .as_vec()
+            .into_iter()
+            .flatten();
+        for endpoint in endpoints.filter_map(Yaml::as_str) {
+            let (node, name) = endpoint
+                .split_once('/')
+                .ok_or_else(|| format!("{topic}: endpoint {endpoint} names no node"))?;
+            let text = contract["nodes"][node]["sub"][name]["max_latency"]
+                .as_str()
+                .ok_or_else(|| format!("{topic}: no max_latency on {endpoint}"))?;
+            let this = duration(text)?;
+            if limit.is_some_and(|other| other != this) {
+                return Err(format!(
+                    "{topic}: its subscribers state different age limits"
+                ));
+            }
+            limit = Some(this);
+        }
+    }
+    Ok(limit)
 }
 
 fn period_of(rate: &str) -> Result<Duration, String> {
@@ -258,7 +298,7 @@ fn duration(text: &str) -> Result<Duration, String> {
 /// detected. `N1` raises each as an `E2E_VERIFY_FAIL` event to `N8`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rejection {
-    /// The CRC does not match the payload: corruption or truncation.
+    /// The CRC does not match the frame: corruption or truncation.
     Corrupted,
     /// The frame carries another interface's Data ID: insertion,
     /// masquerade, or an addressing error.
@@ -282,12 +322,12 @@ pub enum Rejection {
 
 /// The receive-side verdict for one interface.
 ///
-/// The sequence rule is nano-ros's `SafetyValidator` (RFC-0028 section 6): the
-/// first frame sets the expected counter; a counter below it is a
-/// duplicate, one above it a gap; both move on from the frame's counter,
-/// whatever its CRC. A frame passes only with a matching CRC, no gap, no
-/// duplicate and an age within the row's limit (`IntegrityStatus::is_valid`).
-/// `N1` then checks the Data ID, when the carrier delivers one.
+/// The rule is nano-ros's companion frame check (`CompanionVerifier`): a
+/// frame whose CRC does not match, or that carries another Data ID, is
+/// refused and leaves the counter where it was. Of the frames taken, the
+/// first sets the expected counter; a counter below it is a duplicate, one
+/// above it a gap, and the counter moves on from it. A frame passes only
+/// with no gap, no duplicate and an age within the row's limit.
 #[derive(Clone, Debug)]
 pub struct E2eCheck {
     data_id: u16,
@@ -314,14 +354,13 @@ impl E2eCheck {
     /// sequence, age.
     pub fn check<T>(&mut self, delivery: &Delivery<T>) -> Result<(), Rejection> {
         let frame = &delivery.frame;
-        let sequence = self.sequence(frame.counter);
         if !frame.intact {
             return Err(Rejection::Corrupted);
         }
         if let Some(carried) = frame.data_id.filter(|&carried| carried != self.data_id) {
             return Err(Rejection::WrongDataId { carried });
         }
-        sequence?;
+        self.sequence(frame.counter)?;
         let age = Duration::from_nanos(delivery.at.checked_nanos_since(frame.stamp).unwrap_or(0));
         match self.age_limit {
             Some(limit) if age > limit => Err(Rejection::Stale { age }),
@@ -365,12 +404,32 @@ mod tests {
     }
 
     #[test]
-    fn every_section_8_1_row_has_a_rate_and_an_age_limit() {
+    fn every_section_8_1_row_has_a_rate() {
         let config = E2eConfig::bringup();
         assert!(config.rows(Direction::HpcToIsland).count() > 0);
         for row in config.rows(Direction::HpcToIsland) {
-            assert!(row.period.is_some() && row.age_limit.is_some(), "{row:?}");
+            assert!(row.period.is_some(), "{row:?}");
         }
+    }
+
+    #[test]
+    fn a_row_has_an_age_limit_once_a_node_subscribes_it() {
+        let config = E2eConfig::bringup();
+        let unconsumed: Vec<_> = config
+            .rows(Direction::HpcToIsland)
+            .filter(|row| row.age_limit.is_none())
+            .map(|row| row.topic.as_str())
+            .collect();
+        assert_eq!(
+            unconsumed,
+            [
+                "/planning/scenario_planning/trajectory",
+                "/si/in/corridor",
+                "/localization/acceleration",
+                "/si/in/refuge",
+                "/perception/object_recognition/objects",
+            ]
+        );
     }
 
     #[test]

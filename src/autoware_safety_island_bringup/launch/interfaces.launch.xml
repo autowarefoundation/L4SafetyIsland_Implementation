@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- No node: the island's HPC interfaces (design V1.0 sections 8.1 and 8.2),
+       stated once in interfaces.contract.yaml for every image that includes this.
+       A consumer states `e2e: required` on its own row, which stands only once
+       the image's E2E fault sink is installed: include nodes/si_safety_gateway
+       (N1, the sink's reporter) right after this file, before any consumer. -->
+</launch>

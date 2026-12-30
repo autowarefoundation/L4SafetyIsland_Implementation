@@ -11,6 +11,8 @@
 
   <!-- The safety-floor nodes in the images. The README of each node package
        says what keeps a node out; safety_floor.launch.xml is the planned set. -->
+  <include file="$(dirname)/interfaces.launch.xml"/>
+  <include file="$(dirname)/nodes/si_safety_gateway.launch.xml"/>
   <include file="$(dirname)/nodes/si_fault_manager.launch.xml"/>
   <include file="$(dirname)/nodes/si_state_machine.launch.xml">
     <arg name="branch" value="$(var branch)"/>
