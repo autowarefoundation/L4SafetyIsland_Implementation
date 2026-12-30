@@ -1,0 +1,9 @@
+# N9 si_actuator_supervisor, D1 "actuators not tracking during B4" (issue
+# #26): cruising at 8 m/s, I6 commands the emergency stop from 1 s at its
+# jerk and the actuator gateway ignores the brake. The command reaches the
+# 1 m/s^2 brake demand at 1660 ms; the brake report stays at zero for the
+# 300 ms brake response time, N9 raises ACTUATOR_NOT_TRACKING and N8 enters
+# B4 on the same step.
+# Format: <time ms> <source> <event>. Regenerate: SI_BLESS_GOLDEN=1 cargo test.
+ 1960.000 N9 raised ACTUATOR_NOT_TRACKING: brake report below its minimum under braking
+ 1960.000 N8 verdict BLACKOUT ACTUATOR_NOT_TRACKING

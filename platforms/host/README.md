@@ -51,7 +51,9 @@
   `N8` into `N3` on the D1 scenarios; `tests/time_quality.rs` runs `N12`
   against a scripted gPTP stack, its fault relayed to `N8`;
   `tests/vehicle_state.rs` runs `N4` against a scripted vehicle and HPC
-  reference, its divergence into `N8`.
+  reference, its divergence into `N8`; `tests/actuator_supervisor.rs` runs
+  `N9` against a scripted command and vehicle, a synthetic drive without a
+  fault and each cause of `ACTUATOR_NOT_TRACKING` into `N8`.
 
 ## Writing a node test with the harness
 

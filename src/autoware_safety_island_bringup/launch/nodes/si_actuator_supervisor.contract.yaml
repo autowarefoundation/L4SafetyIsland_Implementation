@@ -1,21 +1,45 @@
-# N9 si_actuator_supervisor: partition P1 (design V1.0 sections 6.1, 9.1).
-# Commanded (F6, from I1) against achieved (F5, from I16's status);
+# N9 si_actuator_supervisor: partition P1, 100 Hz (design V1.0 sections 6.1,
+# 8.3, 9.1). Commanded (F6, from I1) against achieved (F5, from I16's
+# status: speed, steering angle, brake report, control mode);
 # ACTUATOR_NOT_TRACKING and non-response to N8 (D22).
 
 rlm: v0.3.51
 
 nodes:
   si_actuator_supervisor:
+    # The node package's schema states them; config/<branch>/ sets them.
+    params:
+      feedback_timeout_ms: { type: integer }
+      command_timeout_ms: { type: integer }
+      availability_debounce_ms: { type: integer }
+      steer_tolerance_mrad: { type: integer }
+      steer_response_time_ms: { type: integer }
+      steer_min_progress_mrad: { type: integer }
+      steer_settle_time_ms: { type: integer }
+      accel_tolerance_mmps2: { type: integer }
+      accel_response_time_ms: { type: integer }
+      accel_min_progress_mmps2: { type: integer }
+      accel_settle_time_ms: { type: integer }
+      accel_window_ms: { type: integer }
+      standstill_speed_mmps: { type: integer }
+      brake_demand_mmps2: { type: integer }
+      brake_report_min_milli: { type: integer }
+      brake_response_time_ms: { type: integer }
     sub:
+      # Read by the tick: the newest of each since the previous tick. The
+      # tick reports a feedback silent beyond feedback_timeout_ms while its
+      # axis is driven.
       commanded: { sampled: true }
-      velocity_status: {}
+      velocity_status: { sampled: true }
       steering_status: { sampled: true }
+      actuation_status: { sampled: true }
+      control_mode: { sampled: true }
     pub:
       fault_event: { aperiodic: true }
     paths:
-      compare:
-        trigger: { input: [velocity_status] }
-        reads: [commanded, steering_status]
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        reads: [commanded, velocity_status, steering_status, actuation_status, control_mode]
         output: [fault_event]
 
 topics:
@@ -31,3 +55,9 @@ topics:
   /vehicle/status/steering_status:
     type: autoware_vehicle_msgs/msg/SteeringReport
     sub: [si_actuator_supervisor/steering_status]
+  /vehicle/status/actuation_status:
+    type: autoware_vehicle_msgs/msg/ActuationReportStamped
+    sub: [si_actuator_supervisor/actuation_status]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    sub: [si_actuator_supervisor/control_mode]

@@ -21,6 +21,7 @@
 
 #![no_std]
 
+pub mod actuator_supervisor;
 pub mod fault_manager;
 pub mod hpc_supervisor;
 pub mod sensor_health;

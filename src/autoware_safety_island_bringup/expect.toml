@@ -123,6 +123,9 @@ expect = ["sensor_health_script: PASS"]
 [image.host_test_vehicle_state]
 expect = ["vehicle_state_script: PASS"]
 
+[image.host_test_actuator_supervisor]
+expect = ["actuator_supervisor_script: PASS"]
+
 # The loads run and the check reads their trace. Linux runs the partitions'
 # levels in parallel on several cores, so its verdict is not the test's: the
 # FreeRTOS image below is.

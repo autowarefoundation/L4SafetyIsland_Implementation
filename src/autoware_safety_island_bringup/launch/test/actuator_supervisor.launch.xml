@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of N9 (issue #26): the script plays I1's command (F6) and the
+       vehicle behind I16 (F5) and checks N9's fault to N8. It reads N9's
+       parameter file for the steering response time it checks against. -->
+  <include file="$(dirname)/../nodes/si_actuator_supervisor.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="actuator_supervisor_script" name="actuator_supervisor_script">
+    <param from="$(dirname)/../../config/least_cost/si_actuator_supervisor.param.yaml"/>
+  </node>
+</launch>

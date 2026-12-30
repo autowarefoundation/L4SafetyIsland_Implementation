@@ -5,6 +5,7 @@ find_package(ament_cmake_auto REQUIRED)
 ament_auto_find_build_dependencies()
 
 ament_auto_add_library(autoware_safety_island_test_harness STATIC
+  src/actuator_supervisor_script.cpp
   src/command_mode_decider_script.cpp
   src/command_mode_switcher_script.cpp
   src/control_command_gate_script.cpp
@@ -17,6 +18,12 @@ ament_auto_add_library(autoware_safety_island_test_harness STATIC
   src/stop_mode_script.cpp
   src/time_quality_script.cpp
   src/vehicle_state_script.cpp
+)
+
+nros_components_register_node(autoware_safety_island_test_harness
+  PLUGIN "autoware::safety_island_test_harness::ActuatorSupervisorScript"
+  EXECUTABLE actuator_supervisor_script
+  HEADER autoware/safety_island_test_harness/actuator_supervisor_script.hpp
 )
 
 nros_components_register_node(autoware_safety_island_test_harness

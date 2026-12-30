@@ -203,6 +203,17 @@ class = "autoware::safety_island_test_harness::VehicleStateScript"
 name = "vehicle_state_script"
 
 [[component]]
+pkg = "autoware_si_actuator_supervisor"
+class = "autoware_si_actuator_supervisor::ActuatorSupervisorNode"
+name = "si_actuator_supervisor"
+group_tasks = { main = "p1" }
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::ActuatorSupervisorScript"
+name = "actuator_supervisor_script"
+
+[[component]]
 pkg = "autoware_control_command_gate"
 class = "autoware::control_command_gate::ControlCmdGate"
 name = "control_command_gate"
@@ -328,6 +339,10 @@ out = "sensor_health_model.yaml"
 [[model]]
 launch = "test/vehicle_state.launch.xml"
 out = "vehicle_state_model.yaml"
+
+[[model]]
+launch = "test/actuator_supervisor.launch.xml"
+out = "actuator_supervisor_model.yaml"
 
 [[model]]
 launch = "test/partitions.launch.xml"
@@ -466,6 +481,11 @@ launch = "test/sensor_health.launch.xml"
 [image.host_test_vehicle_state]
 board = "linux"
 launch = "test/vehicle_state.launch.xml"
+
+# N9 against a scripted command and vehicle (#26).
+[image.host_test_actuator_supervisor]
+board = "linux"
+launch = "test/actuator_supervisor.launch.xml"
 
 # The census of host_freertos_test_partitions. Linux runs the levels in
 # parallel on several cores, so only a one-core kernel judges the order.
