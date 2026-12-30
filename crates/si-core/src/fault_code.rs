@@ -45,10 +45,13 @@ pub enum FaultCode {
     FsiSocError = 7,
     /// The HPC's odometry diverges from the island's own dead reckoning.
     OdometryDiverged = 8,
+    /// The nominal controller's solve stopped at its iteration cap or time
+    /// budget.
+    NominalControllerFailed = 9,
 }
 
 /// Every fault code except [`FaultCode::None`], in code order.
-pub const WP3_FAULT_CODES: [FaultCode; 8] = [
+pub const WP3_FAULT_CODES: [FaultCode; 9] = [
     FaultCode::HpcLivenessLost,
     FaultCode::HpcCommandInvalid,
     FaultCode::E2eVerifyFail,
@@ -57,6 +60,7 @@ pub const WP3_FAULT_CODES: [FaultCode; 8] = [
     FaultCode::SensingBlackout,
     FaultCode::FsiSocError,
     FaultCode::OdometryDiverged,
+    FaultCode::NominalControllerFailed,
 ];
 
 impl FaultCode {
@@ -79,6 +83,7 @@ impl FaultCode {
             6 => Some(Self::SensingBlackout),
             7 => Some(Self::FsiSocError),
             8 => Some(Self::OdometryDiverged),
+            9 => Some(Self::NominalControllerFailed),
             _ => None,
         }
     }
@@ -97,6 +102,7 @@ impl FaultCode {
             Self::SensingBlackout => "SENSING_BLACKOUT",
             Self::FsiSocError => "FSI_SOC_ERROR",
             Self::OdometryDiverged => "ODOMETRY_DIVERGED",
+            Self::NominalControllerFailed => "NOMINAL_CONTROLLER_FAILED",
         }
     }
 
@@ -112,6 +118,7 @@ impl FaultCode {
             Self::SensingBlackout => "N17",
             Self::FsiSocError => "FSI",
             Self::OdometryDiverged => "N4",
+            Self::NominalControllerFailed => "I9",
         }
     }
 
@@ -119,11 +126,12 @@ impl FaultCode {
     /// `TIME_BASE_INVALID` has no edge of its own: `N12` tells `N1` (A3), and
     /// `N1` reports it on its only edge to `N8`, B15. `ODOMETRY_DIVERGED` has
     /// none: the catalogue draws no `N4` -> `N8` edge (its note 7 leaves the
-    /// odometry arbiter unnamed).
+    /// odometry arbiter unnamed). Nor has `NOMINAL_CONTROLLER_FAILED`: the
+    /// catalogue draws no `I9` -> `N8` edge; issue #157 adds the report.
     #[must_use]
     pub const fn edge(self) -> &'static str {
         match self {
-            Self::None | Self::OdometryDiverged => "",
+            Self::None | Self::OdometryDiverged | Self::NominalControllerFailed => "",
             Self::HpcLivenessLost | Self::HpcCommandInvalid => "D3",
             Self::E2eVerifyFail | Self::TimeBaseInvalid => "B15",
             Self::ActuatorNotTracking => "D22",
@@ -143,7 +151,12 @@ mod tests {
             assert_eq!(FaultCode::from_u32(code.as_u32()), Some(code));
         }
         assert_eq!(FaultCode::from_u32(0), Some(FaultCode::None));
-        assert_eq!(FaultCode::from_u32(9), None);
+        assert_eq!(
+            FaultCode::from_u32(9),
+            Some(FaultCode::NominalControllerFailed)
+        );
+        assert_eq!(FaultCode::NominalControllerFailed.as_u32(), 9);
+        assert_eq!(FaultCode::from_u32(10), None);
     }
 
     #[test]
@@ -161,7 +174,10 @@ mod tests {
                 "{} has no reporter",
                 code.name()
             );
-            if code != FaultCode::OdometryDiverged {
+            if !matches!(
+                code,
+                FaultCode::OdometryDiverged | FaultCode::NominalControllerFailed
+            ) {
                 assert!(!code.edge().is_empty(), "{} has no edge", code.name());
             }
         }

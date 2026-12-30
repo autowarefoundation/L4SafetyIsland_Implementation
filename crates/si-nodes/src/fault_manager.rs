@@ -16,7 +16,7 @@
 //! 6.1 and 8.5, WP0-WP3-SafetyFloor.md section 4).
 //!
 //! The node is a hub built interface-first (PLAN-S32Z2.md section 2.3): all
-//! twelve source ports are declared in [`PORTS`], and a port whose producer
+//! thirteen source ports are declared in [`PORTS`], and a port whose producer
 //! does not exist yet is a row with `connected: false`. A report from such a
 //! port is refused, so it never sets a verdict.
 //!
@@ -60,6 +60,9 @@ pub enum Port {
     /// `N4` `si_vehicle_state_estimator`, the odometry cross-check (no
     /// catalogue edge: its note 7 names no odometry arbiter).
     N4,
+    /// `I9` trajectory follower, the nominal controller's failed solve (no
+    /// catalogue edge: issue #157 adds it).
+    I9,
     /// `N16` `si_safety_world_model` (C19).
     N16,
     /// `I19` autonomous emergency braking, `/diagnostics` ERROR (C21).
@@ -92,7 +95,7 @@ pub struct PortRow {
 }
 
 /// Every source port, highest priority first.
-pub const PORTS: [PortRow; 12] = [
+pub const PORTS: [PortRow; 13] = [
     PortRow {
         port: Port::Fsi,
         producer: "FSI",
@@ -132,6 +135,13 @@ pub const PORTS: [PortRow; 12] = [
         port: Port::N4,
         producer: "N4",
         sources: &[4],
+        edge: "",
+        connected: true,
+    },
+    PortRow {
+        port: Port::I9,
+        producer: "I9",
+        sources: &[109],
         edge: "",
         connected: true,
     },
@@ -245,7 +255,7 @@ pub struct ReactionRow {
 
 /// The fault tree and reaction table of WP3. PROVISIONAL reactions are
 /// marked; the rest follow design V1.0 sections 3.1 and 3.2 directly.
-pub const REACTION_TABLE: [ReactionRow; 9] = [
+pub const REACTION_TABLE: [ReactionRow; 10] = [
     // Section 8.5: an HPC hardware fault or watchdog expiry, the
     // sub-millisecond path to the same reaction as a lost heartbeat.
     // PROVISIONAL.
@@ -297,6 +307,14 @@ pub const REACTION_TABLE: [ReactionRow; 9] = [
     ReactionRow {
         code: FaultCode::OdometryDiverged,
         port: Port::N4,
+        reaction: Reaction::Degrade,
+    },
+    // Section 4.2: the nominal tier failed its solve; I2 selects the
+    // fallback tier on the degrade (issue #157). I9 keeps Autoware's stop
+    // command as its local reaction.
+    ReactionRow {
+        code: FaultCode::NominalControllerFailed,
+        port: Port::I9,
         reaction: Reaction::Degrade,
     },
     // Section 10.3 Exit C draws the same declaration from N16 (catalogue
@@ -612,7 +630,7 @@ mod tests {
     /// The reaction table as WP0-WP3-SafetyFloor.md section 4 and design
     /// V1.0 sections 3.1, 3.2 and 8.5 give it, written out independently of
     /// `REACTION_TABLE`: code, port, verdict severity, port connected.
-    const EXPECTED: [(FaultCode, Port, Severity, bool); 9] = [
+    const EXPECTED: [(FaultCode, Port, Severity, bool); 10] = [
         (FaultCode::FsiSocError, Port::Fsi, Severity::HpcLost, true),
         (FaultCode::E2eVerifyFail, Port::N1, Severity::None, true),
         (
@@ -648,6 +666,12 @@ mod tests {
         (
             FaultCode::OdometryDiverged,
             Port::N4,
+            Severity::Degrade,
+            true,
+        ),
+        (
+            FaultCode::NominalControllerFailed,
+            Port::I9,
             Severity::Degrade,
             true,
         ),
@@ -730,14 +754,14 @@ mod tests {
     }
 
     #[test]
-    fn all_twelve_ports_are_declared_six_connected() {
-        assert_eq!(PORTS.len(), 12);
+    fn all_thirteen_ports_are_declared_seven_connected() {
+        assert_eq!(PORTS.len(), 13);
         let connected: Vec<_> = PORTS
             .iter()
             .filter(|p| p.connected)
             .map(|p| p.producer)
             .collect();
-        assert_eq!(connected, ["FSI", "N1", "N2", "N9", "N17", "N4"]);
+        assert_eq!(connected, ["FSI", "N1", "N2", "N9", "N17", "N4", "I9"]);
         let mut sources: Vec<u16> = PORTS
             .iter()
             .flat_map(|p| p.sources.iter().copied())
@@ -906,6 +930,59 @@ mod tests {
             assert!(!output.changed);
             assert_eq!(updates(&output).count(), 0);
         }
+    }
+
+    #[test]
+    fn a_failed_nominal_solve_degrades_for_the_drive_cycle() {
+        let mut node = FaultManager::default();
+        let failed = report(109, FaultCode::NominalControllerFailed);
+        let output = node.step(&with_reports(&[failed]), ms(10));
+        let degrade = Verdict {
+            severity: Severity::Degrade,
+            code: FaultCode::NominalControllerFailed,
+        };
+        assert_eq!(output.verdict, degrade);
+        assert!(output.changed);
+        let dtc = updates(&output).next().expect("a DTC for the raise");
+        assert_eq!(
+            (dtc.code, dtc.source, dtc.occurrences, dtc.active),
+            (FaultCode::NominalControllerFailed, 109, 1, true)
+        );
+
+        for t in (20..2_000).step_by(10) {
+            let output = node.step(&FaultManagerInput::default(), ms(t));
+            assert_eq!(output.verdict, degrade);
+            assert!(!output.changed);
+        }
+        let again = node.step(&with_reports(&[failed]), ms(2_000));
+        assert_eq!(again.verdict, degrade);
+        assert_eq!(updates(&again).count(), 0, "once per drive cycle");
+
+        let output = node.step(
+            &with_reports(&[report(2, FaultCode::HpcLivenessLost)]),
+            ms(2_010),
+        );
+        assert_eq!(output.verdict.code, FaultCode::HpcLivenessLost);
+    }
+
+    #[test]
+    fn only_i9_raises_a_failed_nominal_solve() {
+        let mut node = FaultManager::default();
+        let output = node.step(
+            &with_reports(&[
+                report(4, FaultCode::NominalControllerFailed),
+                report(109, FaultCode::OdometryDiverged),
+            ]),
+            ms(10),
+        );
+        assert_eq!(output.verdict, Verdict::NONE);
+        let why: Vec<_> = output
+            .refused
+            .iter()
+            .flatten()
+            .map(|(_, why)| *why)
+            .collect();
+        assert_eq!(why, [Refusal::NotInTree, Refusal::NotInTree]);
     }
 
     #[test]

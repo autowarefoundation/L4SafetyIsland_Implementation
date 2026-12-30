@@ -52,7 +52,7 @@ Autoware types reused unchanged: `Trajectory` (≤ 250 points), `Odometry`, `Acc
 | E2E configuration | nano-ros built-in E2E (decision Q1): a Data ID per interface row of §8.1–§8.3, profile A or B per row, and the age limits above |
 | Contracts | One `*.contract.yaml` per WP2–WP3 node: endpoints, rates, age limits, partition (P0/P1), and the hazard `hpc_loss` with FTTI 70 ms. The checker must pass on the §9.2 budget: detection 30 ms + decision 20 ms + command 20 ms |
 | Test harness | Host-build node runner, scripted publishers for every input in §3 below, trace recorder, golden-trace comparison; an HPC stub that publishes H1/H2/H5/H7 traffic and can stop, freeze or corrupt it |
-| Fault-code table | The `N8` codes used in WP3: `HPC_LIVENESS_LOST`, `HPC_COMMAND_INVALID`, `E2E_VERIFY_FAIL`, `TIME_BASE_INVALID`, `ACTUATOR_NOT_TRACKING`, `SENSING_BLACKOUT` (kept distinct from the later in-lane-stop code), `FSI_SOC_ERROR`, and from `N4` `ODOMETRY_DIVERGED` (#28) |
+| Fault-code table | The `N8` codes used in WP3: `HPC_LIVENESS_LOST`, `HPC_COMMAND_INVALID`, `E2E_VERIFY_FAIL`, `TIME_BASE_INVALID`, `ACTUATOR_NOT_TRACKING`, `SENSING_BLACKOUT` (kept distinct from the later in-lane-stop code), `FSI_SOC_ERROR`, from `N4` `ODOMETRY_DIVERGED` (#28), and from `I9` `NOMINAL_CONTROLLER_FAILED` (#157) |
 
 ---
 
