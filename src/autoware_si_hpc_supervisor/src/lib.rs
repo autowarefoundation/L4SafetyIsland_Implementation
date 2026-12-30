@@ -128,7 +128,7 @@ fn arrival_now() -> Arrival {
 /// The message of the step function's availability. The stamp is ROS time, as
 /// Autoware stamps it: nano-ros times a subscription's `max_latency` against
 /// that clock.
-fn availability_msg(availability: &Availability) -> OperationModeAvailability {
+fn availability_msg(availability: &Availability, stamp: nros::Time) -> OperationModeAvailability {
     let mut msg = OperationModeAvailability {
         stop: availability.stop,
         autonomous: availability.autonomous,
@@ -139,7 +139,6 @@ fn availability_msg(availability: &Availability) -> OperationModeAvailability {
         pull_over: availability.pull_over,
         ..OperationModeAvailability::default()
     };
-    let stamp = nros::Clock::ros_time().now();
     msg.stamp.sec = stamp.sec;
     msg.stamp.nanosec = stamp.nanosec;
     msg
@@ -163,10 +162,13 @@ impl State {
         if core::mem::discriminant(&before) != core::mem::discriminant(&output.state) {
             log_info!(&LOGGER, "HPC {}", state_name(output.state));
         }
+        // One stamp for the step's availability and the faults it raises: they
+        // are one decision.
+        let stamp = nros::Clock::ros_time().now();
         if ctx
             .publish_to_topic::<OperationModeAvailability, 64>(
                 AVAILABILITY_TOPIC,
-                &availability_msg(&output.availability),
+                &availability_msg(&output.availability, stamp),
             )
             .is_err()
         {
@@ -179,7 +181,6 @@ impl State {
                 severity: FaultEvent::SEVERITY_HPC_LOST,
                 ..FaultEvent::default()
             };
-            let stamp = nros::Clock::ros_time().now();
             event.stamp.sec = stamp.sec;
             event.stamp.nanosec = stamp.nanosec;
             if ctx

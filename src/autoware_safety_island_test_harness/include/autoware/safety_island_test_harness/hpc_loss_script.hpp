@@ -100,17 +100,20 @@ private:
 
   // What N2 sent. Its messages count the P0 cycles: after a stall of the host
   // N2's timer fires once, so a count does not grow with the machine's load.
+  // A step's availability and its faults carry one stamp, so the stamps, not
+  // the counts, tell whether two messages are of one N2 step: the heartbeat
+  // deadline also runs a step, between two ticks.
   bool have_availability_{false};
   bool autonomous_{false};
   rclcpp::Time availability_arrival_;
   std::uint32_t cycles_{0};
-  std::uint32_t loss_cycle_{0};
+  builtin_interfaces::msg::Time loss_stamp_;
   std::uint32_t cycles_since_heartbeat_{0};
   std::uint32_t cycles_since_stall_;
   std::uint32_t stalls_{0};
   bool have_fault_{false};
   std::uint32_t fault_code_{autoware_safety_island_msgs::msg::FaultEvent::CODE_NONE};
-  std::uint32_t fault_cycle_{0};
+  builtin_interfaces::msg::Time fault_stamp_;
 
   // What I7 did.
   bool have_mrm_state_{false};
