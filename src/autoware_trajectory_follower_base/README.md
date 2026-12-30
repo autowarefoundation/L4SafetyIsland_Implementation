@@ -62,3 +62,4 @@ A dependency of the trajectory follower (`I9`-`I12`); see
 | Change                                                                    | Why                                                                                                             |
 | :------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------- |
 | `include/.../visibility_control.hpp`: `__ARM_EABI__` takes the GCC branch | RTOS: the Cortex-R52 build is neither Linux nor macOS and stopped at `#error "Unsupported Build Configuration"` |
+| `LateralOutput::is_solve_bound_reached`                                   | `I9` reports a solve of `I10` stopped at its bound to `N8` (design V1.0 section 4.2, issue #157)                |

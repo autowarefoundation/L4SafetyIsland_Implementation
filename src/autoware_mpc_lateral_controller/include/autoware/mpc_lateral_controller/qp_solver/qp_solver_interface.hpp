@@ -27,6 +27,8 @@ struct QPSolverResult
 {
   bool success{true};
   std::string warning_message{};
+  // The solve stopped at its iteration cap or its time budget.
+  bool bound_reached{false};
 };
 
 /// Interface for solvers of Quadratic Programming (QP) problems

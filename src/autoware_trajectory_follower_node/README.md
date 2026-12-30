@@ -176,14 +176,15 @@ autoware_core 1.10.0, and `autoware_utils` with its `_debug`, `_geometry`,
 autoware_utils 1.11.0. Eigen, OSQP, fmt, tl::expected and the Boost headers
 are vendored in `third_party/`.
 
-| Name                                       | Type                                              | Edge | Description                               |
-| :----------------------------------------- | :------------------------------------------------ | :--- | :---------------------------------------- |
-| `/si/verified/trajectory`                  | `autoware_planning_msgs::msg::Trajectory`         | B1   | The HPC's trajectory, through `N1`        |
-| `/si/verified/operation_mode_state`        | `autoware_adapi_v1_msgs::msg::OperationModeState` | B2   | The HPC's operation mode, through `N1`    |
-| `/si/ego/kinematic_state`                  | `nav_msgs::msg::Odometry`                         | E    | The island's ego state, from `N4`         |
-| `/si/ego/acceleration`                     | `geometry_msgs::msg::AccelWithCovarianceStamped`  | E    | The island's acceleration, from `N4`      |
-| `/vehicle/status/steering_status`          | `autoware_vehicle_msgs::msg::SteeringReport`      | V    | From `I16`                                |
-| `/control/trajectory_follower/control_cmd` | `autoware_control_msgs::msg::Control`             | E1   | The nominal command to `I1`, every 0.03 s |
+| Name                                       | Type                                              | Edge | Description                                     |
+| :----------------------------------------- | :------------------------------------------------ | :--- | :---------------------------------------------- |
+| `/si/verified/trajectory`                  | `autoware_planning_msgs::msg::Trajectory`         | B1   | The HPC's trajectory, through `N1`              |
+| `/si/verified/operation_mode_state`        | `autoware_adapi_v1_msgs::msg::OperationModeState` | B2   | The HPC's operation mode, through `N1`          |
+| `/si/ego/kinematic_state`                  | `nav_msgs::msg::Odometry`                         | E    | The island's ego state, from `N4`               |
+| `/si/ego/acceleration`                     | `geometry_msgs::msg::AccelWithCovarianceStamped`  | E    | The island's acceleration, from `N4`            |
+| `/vehicle/status/steering_status`          | `autoware_vehicle_msgs::msg::SteeringReport`      | V    | From `I16`                                      |
+| `/control/trajectory_follower/control_cmd` | `autoware_control_msgs::msg::Control`             | E1   | The nominal command to `I1`, every 0.03 s       |
+| `/si/internal/fault_event`                 | `autoware_safety_island_msgs::msg::FaultEvent`    | none | `NOMINAL_CONTROLLER_FAILED` to `N8`, source 109 |
 
 Every controller input is a polling subscription with `KEEP_LAST` depth 1, as
 Autoware's `InterProcessPollingSubscriber` creates it (design V1.0 section
@@ -221,8 +222,15 @@ when the pinned nano-ros fixes it.
 | `include/.../visibility_control.hpp` (here, `autoware_trajectory_follower_base`, `autoware_osqp_interface`): `__ARM_EABI__` takes the GCC branch                                                                                                         | RTOS: the Cortex-R52 build is neither Linux nor macOS and stopped at `#error "Unsupported Build Configuration"`                                            |
 | `param/lateral/mpc.param.yaml`: `osqp_max_iter: 500`, `osqp_time_limit: 0.01`                                                                                                                                                                            | `I10`'s solve bounds (design V1.0 section 4.2, issue #2); see [autoware_mpc_lateral_controller](../autoware_mpc_lateral_controller/README.md#solve-bounds) |
 | `autoware_interpolation`'s `validateKeysAndValues`, both `zero_order_hold`, the `SplineInterpolationPoints2d` constructor and `splineYawFromPoints`: an overload for a message sequence (`rclcpp::if_sequence`) beside each upstream template, same body | RTOS: a bounded message sequence is not a `std::vector`, so `const std::vector<T> &` cannot deduce `T` from it (NEWSLabNTU/nano-ros#8266)                  |
+| `src/controller_node.cpp`, `package.xml`: publisher `~/island/fault_event` (`autoware_safety_island_msgs/FaultEvent`); `LateralOutput::is_solve_bound_reached` (`autoware_trajectory_follower_base`)                                                     | A failed nominal solve is a fault event to `N8` (design V1.0 section 4.2, issue #157)                                                                      |
 
 `I10` bounds every OSQP solve with an iteration cap and a time budget
 ([autoware_mpc_lateral_controller](../autoware_mpc_lateral_controller/README.md#solve-bounds)).
+On the first control tick whose solve stops at either bound, `I9` publishes a
+`FaultEvent` to `N8`: code `NOMINAL_CONTROLLER_FAILED`, source 109, severity
+`DEGRADE`; it publishes again only after a tick whose solve did not stop at a
+bound. `N8` degrades for the drive cycle, for `I2` to select the fallback
+tier, which has no mode until `I13` (#10). Autoware's own reaction stays: the
+lateral command of a failed solve is the stop command.
 The follower's place in the deployment images (partition P3) comes once it
 builds.

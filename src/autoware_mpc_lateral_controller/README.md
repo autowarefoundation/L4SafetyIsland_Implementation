@@ -274,9 +274,18 @@ are provisional and are set from the budget measured on the board (#113).
 `OsqpTimeBudgetFailsTheSolve`) and `third_party/osqp_vendor/test` check that
 each bound stops a solve.
 
+A solve stopped at either bound is marked on the lateral output
+(`LateralOutput::is_solve_bound_reached`), and `I9` reports it to `N8` as
+`NOMINAL_CONTROLLER_FAILED` (issue #157). Other failures of the solve are not
+marked: they take Autoware's path alone.
+`test/test_mpc_lateral_controller.cpp` checks the mark for each bound and its
+absence on a solved cycle.
+
 ### Changes from upstream
 
-| Change                                                                                                                                                              | Why                                                      |
-| :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------- |
-| Parameters `osqp_max_iter` and `osqp_time_limit` (`param/`, `schema/sub/mpc_optimization.json`, `MpcLateralControllerConfig`); `QPSolverOSQP(max_iter, time_limit)` | `I10`'s solve bounds (design V1.0 section 4.2, issue #2) |
-| `test/test_mpc.cpp`: `OsqpIterationCapFailsTheSolve`, `OsqpTimeBudgetFailsTheSolve`                                                                                 | The bounds' tests                                        |
+| Change                                                                                                                                                                                              | Why                                                                                   |
+| :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| Parameters `osqp_max_iter` and `osqp_time_limit` (`param/`, `schema/sub/mpc_optimization.json`, `MpcLateralControllerConfig`); `QPSolverOSQP(max_iter, time_limit)`                                 | `I10`'s solve bounds (design V1.0 section 4.2, issue #2)                              |
+| `test/test_mpc.cpp`: `OsqpIterationCapFailsTheSolve`, `OsqpTimeBudgetFailsTheSolve`                                                                                                                 | The bounds' tests                                                                     |
+| `QPSolverResult::bound_reached`, set by `QPSolverOSQP` on `OSQP_MAX_ITER_REACHED` and `OSQP_TIME_LIMIT_REACHED`; `MpcResult::qp_bound_reached`; `LateralOutput::is_solve_bound_reached` set from it | `I9` reports a solve stopped at a bound to `N8` (design V1.0 section 4.2, issue #157) |
+| `test/test_mpc_lateral_controller.cpp`: `SolveStoppedAtTheIterationCapIsReportedOnTheOutput`, `SolveStoppedAtTheTimeBudgetIsReportedOnTheOutput`, `SolvedOutputReportsNoSolveBound`                 | The mark's tests                                                                      |

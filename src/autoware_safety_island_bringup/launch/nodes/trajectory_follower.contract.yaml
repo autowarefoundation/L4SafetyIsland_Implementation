@@ -6,6 +6,8 @@
 #
 # I10 bounds every OSQP solve by osqp_max_iter and osqp_time_limit (design
 # V1.0 section 4.2); a capped or late solve fails within the control tick.
+# I9 reports such a solve to N8 as NOMINAL_CONTROLLER_FAILED, source 109,
+# on the tick it first fails (issue #157).
 #
 # Inputs are taken by polling, KEEP_LAST depth 1 (design V1.0 section 9.3):
 # Autoware's polling subscriber sets the depth to 1 on every controller
@@ -196,6 +198,7 @@ nodes:
       longitudinal_processing_time: {}
       published_time: { aperiodic: true }
       diagnostics: {}
+      fault_event: { aperiodic: true }
     paths:
       control:
         trigger: { timer: { rate: 33.333Hz } }
@@ -217,6 +220,7 @@ nodes:
           - longitudinal_processing_time
           - published_time
           - diagnostics
+          - fault_event
 
 topics:
   /si/verified/trajectory:
@@ -252,6 +256,9 @@ topics:
     type: diagnostic_msgs/msg/DiagnosticArray
     external: sub
     pub: [controller_node_exe/diagnostics]
+  /si/internal/fault_event:
+    type: autoware_safety_island_msgs/msg/FaultEvent
+    pub: [controller_node_exe/fault_event]
   /controller_node_exe/output/debug_marker:
     type: visualization_msgs/msg/MarkerArray
     external: sub

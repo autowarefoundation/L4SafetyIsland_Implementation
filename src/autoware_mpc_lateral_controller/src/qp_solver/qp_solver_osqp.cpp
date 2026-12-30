@@ -57,7 +57,10 @@ QPSolverResult QPSolverOSQP::solve(
 
   const int status_val = result.solution_status;
   if (status_val != 1) {
-    return QPSolverResult{false, "optimization failed : " + osqpsolver_.getStatusMessage()};
+    const bool bound_reached =
+      status_val == OSQP_MAX_ITER_REACHED || status_val == OSQP_TIME_LIMIT_REACHED;
+    return QPSolverResult{
+      false, "optimization failed : " + osqpsolver_.getStatusMessage(), bound_reached};
   }
   const auto has_nan =
     std::any_of(U_osqp.begin(), U_osqp.end(), [](const auto v) { return std::isnan(v); });

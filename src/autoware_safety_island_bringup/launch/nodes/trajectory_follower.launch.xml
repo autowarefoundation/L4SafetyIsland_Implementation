@@ -26,5 +26,7 @@
     <remap from="~/input/current_steering" to="/vehicle/status/steering_status"/>
     <!-- Output: the nominal command to I1's main source (E1). -->
     <remap from="~/output/control_cmd" to="/control/trajectory_follower/control_cmd"/>
+    <!-- A solve of I10 stopped at its bound, to N8 (issue #157). -->
+    <remap from="~/island/fault_event" to="/si/internal/fault_event"/>
   </node>
 </launch>

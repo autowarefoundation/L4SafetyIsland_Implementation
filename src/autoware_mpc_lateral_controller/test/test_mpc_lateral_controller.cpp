@@ -1041,3 +1041,42 @@ TEST(MpcLateralControllerTest, BackwardPathReversesTheSteeringDirection)
 
   EXPECT_LT(output.control_cmd.steering_tire_angle, 0.0f);
 }
+
+// I10's solve bounds (the island, issue #157): a solve stopped at the iteration cap or the time
+// budget is reported on the output, for I9 to raise the fault event.
+TEST(MpcLateralControllerTest, SolveStoppedAtTheIterationCapIsReportedOnTheOutput)
+{
+  auto config = make_default_config();
+  config.osqp_max_iter = 1;
+  MpcLateralController controller(config, no_log);
+  const auto input = Input().following(left_curve_path()).planned_at(1.0).driving_at(1.0);
+
+  const auto result = controller.runDetailed(input, at(0.0));
+
+  EXPECT_FALSE(result.mpc.result);
+  EXPECT_TRUE(result.output.is_solve_bound_reached);
+}
+
+TEST(MpcLateralControllerTest, SolveStoppedAtTheTimeBudgetIsReportedOnTheOutput)
+{
+  auto config = make_default_config();
+  config.osqp_time_limit = 1e-9;
+  MpcLateralController controller(config, no_log);
+  const auto input = Input().following(left_curve_path()).planned_at(1.0).driving_at(1.0);
+
+  const auto result = controller.runDetailed(input, at(0.0));
+
+  EXPECT_FALSE(result.mpc.result);
+  EXPECT_TRUE(result.output.is_solve_bound_reached);
+}
+
+TEST(MpcLateralControllerTest, SolvedOutputReportsNoSolveBound)
+{
+  MpcLateralController controller(make_default_config(), no_log);
+  const auto input = Input().following(left_curve_path()).planned_at(1.0).driving_at(1.0);
+
+  const auto result = controller.runDetailed(input, at(0.0));
+
+  EXPECT_TRUE(result.mpc.result);
+  EXPECT_FALSE(result.output.is_solve_bound_reached);
+}

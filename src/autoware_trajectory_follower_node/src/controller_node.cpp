@@ -26,6 +26,9 @@
 
 namespace
 {
+// FaultEvent.source of I9 on the safety island: 100 + n for In.
+constexpr std::uint16_t kFaultEventSource = 109;
+
 template <typename T>
 std::vector<T> resampleHorizonByZeroOrderHold(
   const std::vector<T> & original_horizon, const double original_time_step_ms,
@@ -106,6 +109,9 @@ Controller::Controller(const rclcpp::NodeOptions & node_options)
       [this](const autoware_internal_debug_msgs::msg::Float32Stamped::ConstSharedPtr msg) {
         steering_offset_ = *msg;
       });
+
+  fault_event_pub_ = create_publisher<autoware_safety_island_msgs::msg::FaultEvent>(
+    "~/island/fault_event", rclcpp::QoS{1});
 
   if (enable_control_cmd_horizon_pub_) {
     control_cmd_horizon_pub_ = create_publisher<autoware_control_msgs::msg::ControlHorizon>(
@@ -251,6 +257,17 @@ void Controller::callbackTimerControl()
     return;
   }
   const auto & lat_out = *lat_result;
+
+  if (lat_out.is_solve_bound_reached && !was_solve_bound_reached_) {
+    using autoware_safety_island_msgs::msg::FaultEvent;
+    FaultEvent event;
+    event.stamp = stamp;
+    event.source = kFaultEventSource;
+    event.code = FaultEvent::CODE_NOMINAL_CONTROLLER_FAILED;
+    event.severity = FaultEvent::SEVERITY_DEGRADE;
+    fault_event_pub_->publish(event);
+  }
+  was_solve_bound_reached_ = lat_out.is_solve_bound_reached;
 
   // 3. run the longitudinal controller
   const auto lon_result =
