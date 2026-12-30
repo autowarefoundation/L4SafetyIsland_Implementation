@@ -113,7 +113,7 @@ void HpcLossScript::onAvailability(const OperationModeAvailability & msg)
     fail("N2 offers autonomous with the HPC never seen");
   }
   if (autonomous_ && !msg.autonomous) {
-    loss_cycle_ = cycles_ + 1;
+    loss_stamp_ = msg.stamp;
   }
   have_availability_ = true;
   autonomous_ = msg.autonomous;
@@ -133,7 +133,7 @@ void HpcLossScript::onFault(const FaultEvent & msg)
     return;
   }
   fault_code_ = msg.code;
-  fault_cycle_ = cycles_;
+  fault_stamp_ = msg.stamp;
   have_fault_ = true;
 }
 
@@ -355,7 +355,9 @@ void HpcLossScript::onTick()
           fail("I7 called the emergency stop before N2 withdrew autonomous");
           return;
         }
-        if (fault_code_ != FaultEvent::CODE_HPC_LIVENESS_LOST || fault_cycle_ != loss_cycle_) {
+        if (
+          fault_code_ != FaultEvent::CODE_HPC_LIVENESS_LOST ||
+          fault_stamp_.sec != loss_stamp_.sec || fault_stamp_.nanosec != loss_stamp_.nanosec) {
           fail("the fault and the withdrawal of autonomous are not of one N2 cycle");
           return;
         }
