@@ -209,7 +209,7 @@ and every fault above reaches a stub `N8` as a `FaultEvent`.
 
 | | |
 | :-- | :-- |
-| In | **All 12 source ports declared now** (§2.3 of the plan): connected in WP3 are `N1`, `N2`, `N9`, `N17`, `N4` (WP2's odometry cross-check, #28) and the FSI line (A12); `I8`, `I19`, `I20`, `N5`, `N16`, `N21`/`N23` are declared but have no producer yet |
+| In | **All 13 source ports declared now** (§2.3 of the plan): connected in WP3 are `N1`, `N2`, `N9`, `N17`, `N4` (WP2's odometry cross-check, #28), `I9` (a failed nominal solve, #157) and the FSI line (A12); `I8`, `I19`, `I20`, `N5`, `N16`, `N21`/`N23` are declared but have no producer yet |
 | Out | `FaultVerdict` to `N3` (D13) and `I2` (D14), 100 Hz; DTC store |
 | Build | Static fault tree and reaction table as data, not code; blackout and the later "no refuge, in-lane stop" kept as distinct codes; a blackout record names which lower-ranked sensors were still alive |
 | Tests | Table-driven: every row of the reaction table; FSI line is highest priority (≤ 1 ms path); an unconnected port never produces a verdict; DTCs persist |
