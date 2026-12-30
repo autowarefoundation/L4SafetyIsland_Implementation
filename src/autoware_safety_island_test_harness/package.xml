@@ -12,6 +12,7 @@
   <depend>autoware_adapi_v1_msgs</depend>
   <depend>autoware_command_mode_types</depend>
   <depend>autoware_control_msgs</depend>
+  <depend>autoware_perception_msgs</depend>
   <depend>autoware_planning_msgs</depend>
   <depend>autoware_safety_island_msgs</depend>
   <depend>autoware_system_msgs</depend>
@@ -20,6 +21,7 @@
   <depend>nav_msgs</depend>
   <depend>rclcpp</depend>
   <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
   <depend>tier4_system_msgs</depend>
 
   <export>

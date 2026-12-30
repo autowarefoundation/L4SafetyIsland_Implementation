@@ -1,0 +1,36 @@
+# The scripted HPC, consumer, N12 and N8 of safety_gateway.launch.xml. The
+# endpoints of N1 are in ../nodes/.
+
+rlm: v0.3.65
+
+nodes:
+  safety_gateway_script:
+    params: {}
+    pub:
+      # The capability vector's companion frames, written byte by byte: good
+      # ones, and one bad frame a phase.
+      companion: {}
+      time_base: {}
+    sub:
+      # A consumer as N2 is: the transport checks every frame against the
+      # capability vector's Data ID and section 8.1's age limit.
+      capability: { e2e: required, max_latency: 300ms }
+      fault_event: {}
+    paths:
+      tick:
+        trigger: { timer: { rate: 20Hz } }
+        output: [companion, time_base]
+
+topics:
+  /si/e2e/si/in/capability:
+    type: std_msgs/msg/UInt8MultiArray
+    pub: [safety_gateway_script/companion]
+  /si/in/capability:
+    type: autoware_safety_island_msgs/msg/HpcCapability
+    sub: [safety_gateway_script/capability]
+  /si/internal/time_base:
+    type: autoware_safety_island_msgs/msg/TimeBaseStatus
+    pub: [safety_gateway_script/time_base]
+  /si/internal/fault_event:
+    type: autoware_safety_island_msgs/msg/FaultEvent
+    sub: [safety_gateway_script/fault_event]

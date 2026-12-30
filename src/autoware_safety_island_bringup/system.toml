@@ -231,6 +231,11 @@ pkg = "autoware_safety_island_test_harness"
 class = "autoware::safety_island_test_harness::ControlCommandGateScript"
 name = "control_command_gate_script"
 
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::SafetyGatewayScript"
+name = "safety_gateway_script"
+
 # The partitions of design V1.0 section 9.1, one sched task each, in its
 # priority band; a node's callback group is bound to its partition on its
 # [[component]] row. The order is the degradation order of section 9.1: P3
@@ -350,6 +355,10 @@ out = "vehicle_state_model.yaml"
 [[model]]
 launch = "test/actuator_supervisor.launch.xml"
 out = "actuator_supervisor_model.yaml"
+
+[[model]]
+launch = "test/safety_gateway.launch.xml"
+out = "safety_gateway_model.yaml"
 
 [[model]]
 launch = "test/partitions.launch.xml"
@@ -493,6 +502,11 @@ launch = "test/vehicle_state.launch.xml"
 [image.host_test_actuator_supervisor]
 board = "linux"
 launch = "test/actuator_supervisor.launch.xml"
+
+# N1 against a scripted HPC and N12 (#25).
+[image.host_test_safety_gateway]
+board = "linux"
+launch = "test/safety_gateway.launch.xml"
 
 # The census of host_freertos_test_partitions. Linux runs the levels in
 # parallel on several cores, so only a one-core kernel judges the order.
