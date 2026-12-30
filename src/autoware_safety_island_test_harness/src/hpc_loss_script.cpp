@@ -24,6 +24,12 @@ namespace autoware::safety_island_test_harness
 
 namespace
 {
+// The Data IDs of the HPC interfaces the script publishes, as the bringup's
+// launch/interfaces.contract.yaml states them.
+constexpr std::uint16_t kOperationModeStateDataId = 0x0105;
+constexpr std::uint16_t kHeartbeatDataId = 0x03;
+constexpr std::uint16_t kCapabilityDataId = 0x01;
+
 // A stamp further than this from the script's clock is not ROS time
 // (a monotonic clock since boot reads years off).
 constexpr double kStampSlack = 1.0;
@@ -68,12 +74,14 @@ HpcLossScript::HpcLossScript(rclcpp::NodeHandle handle)
   using std::placeholders::_2;
   ::setvbuf(stdout, nullptr, _IONBF, 0);
 
-  pub_heartbeat_ = create_publisher<HpcHeartbeat>("/si/in/heartbeat", 1);
-  pub_capability_ = create_publisher<HpcCapability>("/si/in/capability", 1);
+  pub_heartbeat_ = CompanionPublisher<HpcHeartbeat>(*this, "/si/in/heartbeat", kHeartbeatDataId);
+  pub_capability_ =
+    CompanionPublisher<HpcCapability>(*this, "/si/in/capability", kCapabilityDataId);
   pub_island_mode_ = create_publisher<IslandMode>("/si/internal/island_mode", 1);
   pub_odometry_ = create_publisher<nav_msgs::msg::Odometry>("/si/ego/kinematic_state", 1);
   pub_control_mode_ = create_publisher<ControlModeReport>("/vehicle/status/control_mode", 1);
-  pub_operation_mode_state_ = create_publisher<OperationModeState>("/api/operation_mode/state", 1);
+  pub_operation_mode_state_ = CompanionPublisher<OperationModeState>(
+    *this, "/api/operation_mode/state", kOperationModeStateDataId);
   pub_emergency_status_ =
     create_publisher<MrmBehaviorStatus>("/system/mrm/emergency_stop/status", 1);
   sub_availability_ = create_subscription<OperationModeAvailability>(
@@ -162,7 +170,7 @@ void HpcLossScript::publishHpc(const rclcpp::Time & now)
     heartbeat.stamp = now;
     heartbeat.sequence = ++sequence_;
     heartbeat.self_test = HpcHeartbeat::SELF_TEST_PASS;
-    pub_heartbeat_->publish(heartbeat);
+    pub_heartbeat_.publish(heartbeat);
     cycles_since_heartbeat_ = 0;
   }
   if (hpc_up_ && ticks_ % kCapabilityTicks == 0) {
@@ -173,7 +181,7 @@ void HpcLossScript::publishHpc(const rclcpp::Time & now)
     capability.planning_ok = true;
     capability.confidence_floor = 1.0F;
     capability.self_test = HpcCapability::SELF_TEST_PASS;
-    pub_capability_->publish(capability);
+    pub_capability_.publish(capability);
   }
 }
 
@@ -198,7 +206,7 @@ void HpcLossScript::publishInputs(const rclcpp::Time & now)
   operation_mode.stamp = now;
   operation_mode.mode = operation_mode_;
   operation_mode.is_autoware_control_enabled = true;
-  pub_operation_mode_state_->publish(operation_mode);
+  pub_operation_mode_state_.publish(operation_mode);
 
   MrmBehaviorStatus status;
   status.stamp = now;

@@ -11,13 +11,15 @@ they agree:
   (the file's `carrier.rmw`);
 - the section 8.1 and 8.2 rows of e2e.yaml are exactly the topics
   interfaces.contract.yaml declares outside the island (`external: pub` and
-  `external: sub`), each with a Data ID there; every row names a profile of
-  the file, and every Data ID fits its profile's width and is unique;
+  `external: sub`), each section 8.1 row with a Data ID there (a section 8.2
+  row may have none yet: it is listed as not protected); every row names a
+  profile of the file, and every Data ID fits its profile's width and is
+  unique;
 - every subscriber of a section 8.1 topic in a contract under launch/
   states `e2e: required` and a `max_latency`, and the subscribers of one
   topic state the same one;
 - every platform file beside a launch file that includes
-  interfaces.launch.xml states a carrier for every interface topic.
+  interfaces.launch.xml states a carrier for every protected interface topic.
 
 Usage: check_e2e.py [REPO_ROOT]
 """
@@ -70,7 +72,9 @@ def check_carriers(root, launch_dir, interfaces):
         for platform in platforms:
             realization = (load_yaml(platform) or {}).get("realization") or {}
             topics = realization.get("topics") or {}
-            for topic in interfaces:
+            for topic, row in interfaces.items():
+                if not (row.get("e2e") or {}).get("data_id"):
+                    continue
                 if not ((topics.get(topic) or {}).get("e2e") or {}).get("carrier"):
                     errors.append(f"{platform.relative_to(root)}: no carrier for {topic}")
     return errors
@@ -103,6 +107,7 @@ def check(root):
 
     profiles = config["profiles"]
     seen = {}
+    unprotected = []
     for group, rows in config["interfaces"].items():
         for topic, row in rows.items():
             profile = profiles.get(row["profile"])
@@ -114,7 +119,10 @@ def check(root):
                     errors.append(f"{topic}: its Data ID belongs in interfaces.contract.yaml")
                 data_id = ((interfaces.get(topic) or {}).get("e2e") or {}).get("data_id")
                 if data_id is None:
-                    errors.append(f"{topic}: no e2e.data_id in interfaces.contract.yaml")
+                    if group == "hpc_to_island":
+                        errors.append(f"{topic}: no e2e.data_id in interfaces.contract.yaml")
+                    else:
+                        unprotected.append(topic)
                     continue
             else:
                 data_id = row["data_id"]
@@ -141,6 +149,8 @@ def check(root):
             errors.append(f"{topic}: its subscribers state different age limits {sorted(limits)}")
 
     errors += check_carriers(root, launch_dir, interfaces)
+    for topic in unprotected:
+        print(f"not protected yet: {topic}")
     return errors, len(seen)
 
 

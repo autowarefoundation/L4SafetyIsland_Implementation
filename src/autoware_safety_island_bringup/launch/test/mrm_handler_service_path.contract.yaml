@@ -12,6 +12,7 @@ nodes:
       odometry: {}
       control_mode: {}
       operation_mode_state: {}
+      operation_mode_state_frame: {}
       emergency_stop_status: {}
     sub:
       mrm_state: { sampled: true }
@@ -24,7 +25,15 @@ nodes:
         output: [availability]
       tick:
         trigger: { timer: { rate: 100Hz } }
-        output: [island_mode, odometry, control_mode, operation_mode_state, emergency_stop_status]
+        output:
+          [
+            island_mode,
+            odometry,
+            control_mode,
+            operation_mode_state,
+            operation_mode_state_frame,
+            emergency_stop_status,
+          ]
 
 topics:
   /system/operation_mode/availability:
@@ -42,6 +51,9 @@ topics:
   /api/operation_mode/state:
     type: autoware_adapi_v1_msgs/msg/OperationModeState
     pub: [mrm_handler_script/operation_mode_state]
+  /si/e2e/api/operation_mode/state:
+    type: std_msgs/msg/UInt8MultiArray
+    pub: [mrm_handler_script/operation_mode_state_frame]
   /system/mrm/emergency_stop/status:
     type: tier4_system_msgs/msg/MrmBehaviorStatus
     pub: [mrm_handler_script/emergency_stop_status]

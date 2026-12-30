@@ -34,7 +34,8 @@ namespace autoware::safety_island_test_harness
 // requires E2E (as N2 does), N12's time-base status (A3) and N8. Good frames
 // raise no event; each scripted bad frame (CRC, Data ID, repeated, over the
 // age limit) exactly one E2E_VERIFY_FAIL from N1; an invalid time base one
-// TIME_BASE_INVALID. Prints one PASS or FAIL line.
+// TIME_BASE_INVALID, and then a good frame is late: not delivered, one
+// E2E_VERIFY_FAIL. Prints one PASS or FAIL line.
 class SafetyGatewayScript : public rclcpp::Node
 {
 public:

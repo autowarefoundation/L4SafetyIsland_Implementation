@@ -115,12 +115,13 @@ can reach.
 
 ## 5. Gaps
 
-| #   | Gap                                                                                                                                          | Effect here                                                                                        |
-| :-- | :------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| G4  | Zenoh only. Cyclone DDS, XRCE-DDS and uORB have no carrier, and an image declaring `safety` on them is refused (nano-ros RFC-0028 section 7) | The WP1 HPC boundary is Cyclone DDS (implementation-conventions.md C3, #22): no E2E there today    |
-| G5  | No CAN FD profile: a fixed-length frame with CRC, counter and Data ID, and a raw FlexCAN helper (nano-ros issue 2573, open)                  | The section 8.3 rows (F4 actuator commands, A13 feedback) are configured here and carried by `I16` |
-| G7  | The fault sink runs outside every contract path; its verdicts reach `N1` through a bounded queue the analysis does not see (nano-ros #7776)  | `N1`'s P0 time has no certified bound (autoware_si_safety_gateway README)                          |
-| G8  | The age check has no time-base input: it judges ages while `N12` reports the time base invalid                                               | `N1` relays `TIME_BASE_INVALID` and `N8` degrades; frames still pass on their age                  |
+| #   | Gap                                                                                                                                          | Effect here                                                                                                                                                                                                                  |
+| :-- | :------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G4  | Zenoh only. Cyclone DDS, XRCE-DDS and uORB have no carrier, and an image declaring `safety` on them is refused (nano-ros RFC-0028 section 7) | The WP1 HPC boundary is Cyclone DDS (implementation-conventions.md C3, #22): no E2E there today                                                                                                                              |
+| G5  | No CAN FD profile: a fixed-length frame with CRC, counter and Data ID, and a raw FlexCAN helper (nano-ros issue 2573, open)                  | The section 8.3 rows (F4 actuator commands, A13 feedback) are configured here and carried by `I16`                                                                                                                           |
+| G7  | The fault sink runs outside every contract path; its verdicts reach `N1` through a bounded queue the analysis does not see (nano-ros #7776)  | `N1`'s P0 time has no certified bound (autoware_si_safety_gateway README)                                                                                                                                                    |
+| G8  | A C or C++ publisher sends no companion frame: nros-cpp creates its publisher past the companion table                                       | The section 8.2 rows a C++ node publishes and the island also reads (`I7`'s MRM state, `I16`'s vehicle status) are not protected yet; the C++ test scripts frame their HPC interfaces themselves (`companion_publisher.hpp`) |
+| G9  | A polling subscription on a companion topic is refused                                                                                       | `I7` takes the operation mode state and the gear command with callback subscriptions (its README)                                                                                                                            |
 
 G1 (no Data ID) and G2 (a CRC over the payload only) of the RFC-0028 frame
 are closed by the companion frame.
@@ -143,9 +144,10 @@ are closed by the companion frame.
    `late` verdict reads the carrier's publication timestamp, the
    publisher's wall clock against the island's, so it holds only while the
    two clocks agree; the island's time base is valid only while `N12`
-   reports it (A3). The transport's age check cannot read `A3` (G8): should
-   the consumers, or nano-ros, disregard the freshness verdict while `A3` is
-   invalid?
+   reports it (A3). `N1` hands each `N12` status to the transport
+   (`nros::set_time_base_valid`): while `A3` is invalid every frame under an
+   age limit is late, reported and never passed. Before `N12`'s first status
+   the time base counts as valid.
 6. **Vehicle status topic.** Section 8.2 writes
    `/vehicle/status/control_mode_status`; the contracts use Autoware's
    `/vehicle/status/control_mode`, and so does `e2e.yaml`.

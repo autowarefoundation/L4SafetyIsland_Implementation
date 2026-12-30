@@ -15,6 +15,8 @@
 #ifndef AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__SAFE_STOP_PARK_SCRIPT_HPP_
 #define AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__SAFE_STOP_PARK_SCRIPT_HPP_
 
+#include "autoware/safety_island_test_harness/companion_publisher.hpp"
+
 #include <rclcpp/rclcpp.hpp>
 
 #include <autoware_adapi_v1_msgs/msg/mrm_state.hpp>
@@ -70,15 +72,14 @@ private:
   void fail(const char * what);
 
   rclcpp::Publisher<autoware_safety_island_msgs::msg::FaultVerdict>::SharedPtr pub_verdict_;
-  rclcpp::Publisher<autoware_safety_island_msgs::msg::OddStatus>::SharedPtr pub_odd_status_;
+  CompanionPublisher<autoware_safety_island_msgs::msg::OddStatus> pub_odd_status_;
   rclcpp::Publisher<autoware_vehicle_msgs::msg::VelocityReport>::SharedPtr pub_velocity_;
   rclcpp::Publisher<autoware_vehicle_msgs::msg::SteeringReport>::SharedPtr pub_steering_;
   rclcpp::Publisher<autoware_vehicle_msgs::msg::ControlModeReport>::SharedPtr pub_control_mode_;
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr pub_kinematic_state_;
   rclcpp::Publisher<geometry_msgs::msg::AccelWithCovarianceStamped>::SharedPtr pub_acceleration_;
   rclcpp::Publisher<tier4_system_msgs::msg::OperationModeAvailability>::SharedPtr pub_availability_;
-  rclcpp::Publisher<autoware_adapi_v1_msgs::msg::OperationModeState>::SharedPtr
-    pub_operation_mode_state_;
+  CompanionPublisher<autoware_adapi_v1_msgs::msg::OperationModeState> pub_operation_mode_state_;
   rclcpp::Publisher<tier4_system_msgs::msg::ModeChangeAvailable>::SharedPtr
     pub_transition_available_;
   rclcpp::Publisher<tier4_system_msgs::msg::ModeChangeAvailable>::SharedPtr

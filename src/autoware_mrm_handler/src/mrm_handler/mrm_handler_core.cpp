@@ -77,6 +77,14 @@ MrmHandler::MrmHandler(rclcpp::NodeHandle handle) : rclcpp::Node(handle, "mrm_ha
       std::bind(&MrmHandler::onOperationModeAvailability, this, _1), availability_options);
   sub_island_mode_ = create_subscription<autoware_safety_island_msgs::msg::IslandMode>(
     "~/input/island_mode", rclcpp::QoS{1}, std::bind(&MrmHandler::onIslandMode, this, _1));
+  sub_operation_mode_state_ = create_subscription<autoware_adapi_v1_msgs::msg::OperationModeState>(
+    "~/input/api/operation_mode/state", rclcpp::QoS{1},
+    [this](const autoware_adapi_v1_msgs::msg::OperationModeState & msg) {
+      operation_mode_state_ = msg;
+    });
+  sub_gear_cmd_ = create_subscription<autoware_vehicle_msgs::msg::GearCommand>(
+    "~/input/gear", rclcpp::QoS{1},
+    [this](const autoware_vehicle_msgs::msg::GearCommand & msg) { gear_cmd_ = msg; });
 
   // Subscribers without callback
   create_polling_subscription(sub_odom_, "~/input/odometry", rclcpp::QoS{1});
@@ -87,9 +95,6 @@ MrmHandler::MrmHandler(rclcpp::NodeHandle handle) : rclcpp::Node(handle, "mrm_ha
     sub_mrm_comfortable_stop_status_, "~/input/mrm/comfortable_stop/status", rclcpp::QoS{1});
   create_polling_subscription(
     sub_mrm_emergency_stop_status_, "~/input/mrm/emergency_stop/status", rclcpp::QoS{1});
-  create_polling_subscription(
-    sub_operation_mode_state_, "~/input/api/operation_mode/state", rclcpp::QoS{1});
-  create_polling_subscription(sub_gear_cmd_, "~/input/gear", rclcpp::QoS{1});
 
   // Publisher
   pub_turn_indicator_cmd_ = create_publisher<autoware_vehicle_msgs::msg::TurnIndicatorsCommand>(
@@ -267,7 +272,7 @@ void MrmHandler::publishGearCmd()
       (param_.use_parking_after_stopped && isStopped()) ? GearCommand::PARK : last_gear_command_;
   } else {
     // use the same gear as the input gear
-    auto gear = sub_gear_cmd_.take_data();
+    const auto & gear = gear_cmd_;
     msg.command = (!gear) ? last_gear_command_ : gear->command;
     last_gear_command_ = msg.command;
   }
@@ -741,7 +746,7 @@ bool MrmHandler::isEmergencyStopStatusAvailable()
 bool MrmHandler::isArrivedAtGoal()
 {
   using autoware_adapi_v1_msgs::msg::OperationModeState;
-  auto state = sub_operation_mode_state_.take_data();
+  const auto & state = operation_mode_state_;
   if (!state) return false;
   return state->mode == OperationModeState::STOP;
 }
@@ -769,7 +774,7 @@ bool MrmHandler::isAvailableCurrentOperationMode()
 decltype(autoware_adapi_v1_msgs::msg::OperationModeState::mode)
 MrmHandler::getCurrentOperationMode()
 {
-  auto state = sub_operation_mode_state_.take_data();
+  const auto & state = operation_mode_state_;
   if (!state) return autoware_adapi_v1_msgs::msg::OperationModeState::UNKNOWN;
   return state->mode;
 }

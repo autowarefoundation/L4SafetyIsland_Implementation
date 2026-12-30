@@ -85,6 +85,12 @@ topics:
 
   # Section 8.2, island -> HPC (F7, badge H). The rows whose producer is not
   # built yet are stated with their Data ID only.
+  #
+  # Not protected yet, their Data ID reserved in a comment: the rows a C++
+  # node of the island publishes (I7's MRM state, I16's vehicle status) and
+  # the island's own nodes also read. A nano-ros C or C++ publisher sends no
+  # companion frame (nros-cpp's publisher bypasses the companion table), so
+  # every subscriber of a protected topic in the image would starve.
   /si/out/state:
     type: autoware_safety_island_msgs/msg/IslandState
     external: sub
@@ -108,7 +114,7 @@ topics:
   /system/fail_safe/mrm_state:
     type: autoware_adapi_v1_msgs/msg/MrmState
     external: sub
-    e2e: { data_id: 0x0206 }
+    # Data ID 0x0206 once protected.
   /si/out/constraints:
     type: autoware_safety_island_msgs/msg/SafetyEnvelopeCommand
     external: sub
@@ -120,16 +126,16 @@ topics:
   /vehicle/status/velocity_status:
     type: autoware_vehicle_msgs/msg/VelocityReport
     external: sub
-    e2e: { data_id: 0x0209 }
+    # Data ID 0x0209 once protected.
   /vehicle/status/steering_status:
     type: autoware_vehicle_msgs/msg/SteeringReport
     external: sub
-    e2e: { data_id: 0x020A }
+    # Data ID 0x020A once protected.
   /vehicle/status/gear_status:
     type: autoware_vehicle_msgs/msg/GearReport
     external: sub
-    e2e: { data_id: 0x020B }
+    # Data ID 0x020B once protected.
   /vehicle/status/control_mode:
     type: autoware_vehicle_msgs/msg/ControlModeReport
     external: sub
-    e2e: { data_id: 0x020C }
+    # Data ID 0x020C once protected.

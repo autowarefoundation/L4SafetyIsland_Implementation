@@ -26,6 +26,12 @@ namespace autoware::safety_island_test_harness
 
 namespace
 {
+// The Data IDs of the main source's auxiliary commands, HPC interfaces, as
+// the bringup's launch/interfaces.contract.yaml states them.
+constexpr std::uint16_t kGearDataId = 0x0107;
+constexpr std::uint16_t kTurnIndicatorsDataId = 0x0108;
+constexpr std::uint16_t kHazardLightsDataId = 0x0109;
+
 // Generous: a host run measures no timing (docs/testing.md); the bounds only
 // turn a missing reaction into a FAIL instead of a hang.
 constexpr double kStartupTimeout = 10.0;
@@ -74,15 +80,20 @@ ControlCommandGateScript::ControlCommandGateScript(rclcpp::NodeHandle handle)
   nominal_ = readLimits("nominal_filter.");
   transition_ = readLimits("transition_filter.");
 
+  // Only the main source's auxiliary commands are HPC interfaces, sent with
+  // their companion frames; the island's own sources are plain.
   const auto add_source = [this](
                             std::uint16_t id, const char * name, const std::string & prefix,
                             const std::string & control, float acceleration, std::uint8_t gear) {
-    Source source{id, name, acceleration, gear, nullptr, nullptr, nullptr, nullptr};
+    const bool hpc = id == kMain;
+    Source source{id, name, acceleration, gear, nullptr, {}, {}, {}};
     source.control = create_publisher<Control>(control, 5);
-    source.gear_pub = create_publisher<GearCommand>(prefix + "gear_cmd", 1);
-    source.turn_indicators =
-      create_publisher<TurnIndicatorsCommand>(prefix + "turn_indicators_cmd", 1);
-    source.hazard_lights = create_publisher<HazardLightsCommand>(prefix + "hazard_lights_cmd", 1);
+    source.gear_pub =
+      CompanionPublisher<GearCommand>(*this, prefix + "gear_cmd", hpc ? kGearDataId : 0);
+    source.turn_indicators = CompanionPublisher<TurnIndicatorsCommand>(
+      *this, prefix + "turn_indicators_cmd", hpc ? kTurnIndicatorsDataId : 0);
+    source.hazard_lights = CompanionPublisher<HazardLightsCommand>(
+      *this, prefix + "hazard_lights_cmd", hpc ? kHazardLightsDataId : 0);
     sources_.push_back(std::move(source));
   };
   sources_.reserve(3);
@@ -214,15 +225,15 @@ void ControlCommandGateScript::publishSources(const rclcpp::Time & now)
     GearCommand gear;
     gear.stamp = now;
     gear.command = source.gear;
-    source.gear_pub->publish(gear);
+    source.gear_pub.publish(gear);
     TurnIndicatorsCommand turn_indicators;
     turn_indicators.stamp = now;
     turn_indicators.command = TurnIndicatorsCommand::DISABLE;
-    source.turn_indicators->publish(turn_indicators);
+    source.turn_indicators.publish(turn_indicators);
     HazardLightsCommand hazard_lights;
     hazard_lights.stamp = now;
     hazard_lights.command = HazardLightsCommand::DISABLE;
-    source.hazard_lights->publish(hazard_lights);
+    source.hazard_lights.publish(hazard_lights);
   }
 }
 

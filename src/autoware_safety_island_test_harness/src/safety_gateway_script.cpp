@@ -14,10 +14,10 @@
 
 #include "autoware/safety_island_test_harness/safety_gateway_script.hpp"
 
-#include <array>
+#include "autoware/safety_island_test_harness/companion_publisher.hpp"
+
 #include <chrono>
 #include <cstdio>
-#include <cstring>
 #include <functional>
 #include <vector>
 
@@ -51,11 +51,6 @@ constexpr std::uint32_t kWarmupTicks = 10;
 constexpr std::uint32_t kGoodTicks = 10;
 constexpr std::uint32_t kSettleTicks = 6;
 
-// A companion frame (nano-ros nros_rmw::companion): data_id u16, counter u8,
-// length u32, timestamp u64 ns, CRC-32 u32, all big-endian, then the payload.
-constexpr std::size_t kHeaderBytes = 19;
-constexpr std::size_t kCrcCoveredBytes = 15;
-
 enum Phase : std::size_t {
   kWarmup,
   kGood,
@@ -65,6 +60,7 @@ enum Phase : std::size_t {
   kAgeJustUnder,
   kAgeJustOver,
   kTimeBaseInvalid,
+  kAgeUnderInvalidTimeBase,
   kTimeBaseValid,
   kDone,
 };
@@ -78,60 +74,11 @@ constexpr const char * kPhaseNames[] = {
   "just under the age limit: delivered, no event",
   "just over the age limit: one E2E_VERIFY_FAIL",
   "time base invalid: one TIME_BASE_INVALID",
-  "time base valid: no event",
+  "a good frame under an invalid time base: not delivered, one E2E_VERIFY_FAIL",
+  "time base valid: delivered, no event",
   "done",
 };
 
-// CRC-32/ISO-HDLC, the companion frame's.
-std::uint32_t crc32(std::uint32_t crc, const std::uint8_t * data, std::size_t len)
-{
-  for (std::size_t i = 0; i < len; ++i) {
-    crc ^= data[i];
-    for (int bit = 0; bit < 8; ++bit) {
-      crc = (crc >> 1) ^ (0xEDB88320U & (0U - (crc & 1U)));
-    }
-  }
-  return crc;
-}
-
-void put_be(std::vector<std::uint8_t> & out, std::uint64_t value, int bytes)
-{
-  for (int i = bytes - 1; i >= 0; --i) {
-    out.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
-  }
-}
-
-void put_le32(std::vector<std::uint8_t> & out, std::uint32_t value)
-{
-  for (int i = 0; i < 4; ++i) {
-    out.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
-  }
-}
-
-// HpcCapability as rmw_serialize emits it: CDR little-endian, encapsulation
-// first, every field at its natural alignment.
-std::vector<std::uint8_t> capability_cdr(const rclcpp::Time & stamp)
-{
-  std::vector<std::uint8_t> out{0x00, 0x01, 0x00, 0x00};
-  const std::int64_t ns = stamp.nanoseconds();
-  put_le32(out, static_cast<std::uint32_t>(ns / 1000000000));
-  put_le32(out, static_cast<std::uint32_t>(ns % 1000000000));
-  out.push_back(1);  // perception_ok
-  out.push_back(1);  // localization_ok
-  out.push_back(1);  // planning_ok
-  out.push_back(0);  // padding to the float32
-  const float margin = 0.5F;
-  const float confidence = 0.9F;
-  std::uint32_t bits = 0;
-  std::memcpy(&bits, &margin, sizeof(bits));
-  put_le32(out, bits);
-  std::memcpy(&bits, &confidence, sizeof(bits));
-  put_le32(out, bits);
-  out.push_back(HpcCapability::SELF_TEST_PASS);
-  out.push_back(0);  // remote_takeover_requested
-  out.push_back(HpcCapability::TAKEOVER_REASON_NONE);
-  return out;
-}
 }  // namespace
 
 SafetyGatewayScript::SafetyGatewayScript(rclcpp::NodeHandle handle)
@@ -158,28 +105,21 @@ SafetyGatewayScript::SafetyGatewayScript(rclcpp::NodeHandle handle)
 
 std::vector<std::uint8_t> SafetyGatewayScript::frame(std::uint16_t data_id, std::int64_t age_ms)
 {
-  const std::vector<std::uint8_t> payload = capability_cdr(now());
-  const auto wall = std::chrono::system_clock::now() - std::chrono::milliseconds(age_ms);
-  const auto stamp_ns = static_cast<std::uint64_t>(
-    std::chrono::duration_cast<std::chrono::nanoseconds>(wall.time_since_epoch()).count());
-
-  std::vector<std::uint8_t> head;
-  put_be(head, data_id, 2);
-  head.push_back(counter_);
-  put_be(head, payload.size(), 4);
-  put_be(head, stamp_ns, 8);
-  std::uint32_t crc = crc32(0xFFFFFFFFU, head.data(), kCrcCoveredBytes);
-  crc = crc32(crc, payload.data(), payload.size()) ^ 0xFFFFFFFFU;
-  put_be(head, crc, 4);
-
-  // std_msgs/msg/UInt8MultiArray: encapsulation, an empty layout, then data.
-  std::vector<std::uint8_t> message{0x00, 0x01, 0x00, 0x00};
-  put_le32(message, 0);
-  put_le32(message, 0);
-  put_le32(message, static_cast<std::uint32_t>(kHeaderBytes + payload.size()));
-  message.insert(message.end(), head.begin(), head.end());
-  message.insert(message.end(), payload.begin(), payload.end());
-  return message;
+  HpcCapability msg;
+  msg.stamp = now();
+  msg.perception_ok = true;
+  msg.localization_ok = true;
+  msg.planning_ok = true;
+  msg.pipeline_latency_margin = 0.5F;
+  msg.confidence_floor = 0.9F;
+  msg.self_test = HpcCapability::SELF_TEST_PASS;
+  std::vector<std::uint8_t> cdr(HpcCapability::SERIALIZED_SIZE_MAX);
+  std::size_t len = 0;
+  if (HpcCapability::ffi_serialize(&msg, cdr.data(), cdr.size(), &len) != 0) {
+    fail("could not serialize a capability vector");
+    return {};
+  }
+  return companion_message(data_id, counter_, companion_stamp_ns(age_ms), cdr.data(), len);
 }
 
 void SafetyGatewayScript::send(const std::vector<std::uint8_t> & message)
@@ -317,12 +257,34 @@ void SafetyGatewayScript::onTick()
       expected_e2e = phase_ == kAgeJustOver ? 1 : 0;
       break;
     case kTimeBaseInvalid:
-    case kTimeBaseValid:
+      // Nothing else sent: the relay shows N1 has handed the status to the
+      // transport.
       if (tick == 1) {
-        publishTimeBase(phase_ == kTimeBaseValid);
+        publishTimeBase(false);
       }
-      sendGood();
-      expected_time_base = phase_ == kTimeBaseInvalid ? 1 : 0;
+      expected_time_base = 1;
+      break;
+    case kAgeUnderInvalidTimeBase:
+      // Every age is unknown now, so a frame under the age limit is late.
+      if (tick == 1) {
+        sendGood();
+      } else if (tick == kSettleTicks && received_ != received_before_) {
+        fail("a frame delivered under an invalid time base");
+        return;
+      }
+      expected_e2e = 1;
+      break;
+    case kTimeBaseValid:
+      // N1 takes the status on its next drain; good frames after it.
+      if (tick == 1) {
+        publishTimeBase(true);
+      } else if (tick > 2) {
+        sendGood();
+      }
+      if (tick == kSettleTicks && received_ == received_before_) {
+        fail("no good frame delivered after the time base recovered");
+        return;
+      }
       break;
     default:
       return;

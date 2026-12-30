@@ -20,7 +20,10 @@
 //! companion subscription of the image, for every frame that is not valid;
 //! the sink copies the verdict into [`VERDICTS`], or counts it in
 //! [`DROPPED`] when the queue is full. The `drain` timer empties the queue
-//! into the step function and publishes what it raises.
+//! into the step function and publishes what it raises. Each `N12` status the
+//! drain reads also sets the image's time base for every E2E age check
+//! (`nros::set_time_base_valid`): while it is invalid, a frame under an age
+//! limit is late, reported and never passed.
 
 #![no_std]
 
@@ -191,6 +194,9 @@ impl State {
         };
         let trusted = self.gateway.ages_trusted();
         let output = self.gateway.step(&input, now());
+        if input.time_base.is_some() {
+            nros::set_time_base_valid(self.gateway.ages_trusted());
+        }
         if trusted != self.gateway.ages_trusted() {
             log_info!(
                 &LOGGER,

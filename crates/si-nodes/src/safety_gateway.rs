@@ -32,7 +32,9 @@
 //!   clock with the island's, so it holds only while `N12` reports the time
 //!   base valid (A3). The `TIME_BASE_INVALID` a status carries is relayed to
 //!   `N8` ([`FaultCode::reporter`]); before the first status, and while it is
-//!   invalid, [`SafetyGateway::ages_trusted`] is false.
+//!   invalid, [`SafetyGateway::ages_trusted`] is false. On each status the
+//!   binding hands it to the transport, which then judges every frame under
+//!   an age limit late: reported, never passed.
 //! - **Not here.** Silence of a row is its consumer's or `N2`'s to detect.
 
 use si_core::FaultCode;

@@ -1,5 +1,6 @@
 # How the posix target realizes the contracts of mrm_handler_service_path.launch.xml: every
-# interfaces.contract.yaml topic travels with an SI-E2E companion frame.
+# topic interfaces.contract.yaml protects travels with an SI-E2E companion
+# frame (nano-ros book, reference/contract-format.md, the `e2e` carrier).
 target: posix
 priority_assignment: manual
 
@@ -23,10 +24,5 @@ realization:
     /si/out/sensor_health: { e2e: { carrier: companion } }
     /si/out/odd_verdict: { e2e: { carrier: companion } }
     /si/out/fallback_availability: { e2e: { carrier: companion } }
-    /system/fail_safe/mrm_state: { e2e: { carrier: companion } }
     /si/out/constraints: { e2e: { carrier: companion } }
     /control/command/control_cmd: { e2e: { carrier: companion } }
-    /vehicle/status/velocity_status: { e2e: { carrier: companion } }
-    /vehicle/status/steering_status: { e2e: { carrier: companion } }
-    /vehicle/status/gear_status: { e2e: { carrier: companion } }
-    /vehicle/status/control_mode: { e2e: { carrier: companion } }

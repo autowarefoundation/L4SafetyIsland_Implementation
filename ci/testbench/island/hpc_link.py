@@ -1,3 +1,4 @@
+# cspell:ignore HBIQ
 """HPC side of the island's link, for a run with the island in the loop.
 
 A stand-in for the HPC's heartbeat node (design H7, 100 Hz, sequence +1 per message,

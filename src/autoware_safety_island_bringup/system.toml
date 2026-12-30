@@ -400,6 +400,12 @@ max_string_value_bytes = 64
 max_array_len = 16
 max_string_array_len = 8
 
+# The E2E companion subscriptions of the HPC's interfaces take more arena
+# than the build derives (nano-ros gap, reported); 2026-12-31 CI: 8485 B
+# short.
+[image.host_without_command_chain.knobs.executor]
+arena_bytes = 131072
+
 [image.host_maximum_safety]
 board = "linux"
 args = { branch = "maximum_safety" }
@@ -497,6 +503,11 @@ launch = "test/sensor_health.launch.xml"
 [image.host_test_vehicle_state]
 board = "linux"
 launch = "test/vehicle_state.launch.xml"
+
+# As host_without_command_chain's: the companion subscription of the HPC
+# reference takes more arena than the build derives; 3486 B short.
+[image.host_test_vehicle_state.knobs.executor]
+arena_bytes = 65536
 
 # N9 against a scripted command and vehicle (#26).
 [image.host_test_actuator_supervisor]

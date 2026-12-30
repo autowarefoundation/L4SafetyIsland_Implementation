@@ -40,9 +40,11 @@ in `crates/si-nodes`. This package binds it to nano-ros:
    more when the drop counter moved since the previous drain. The publisher
    on `/si/internal/fault_event` is created in `register`, never from the
    sink.
-3. **The time base.** `N12`'s status (A3) is read by the drain. The
-   `TIME_BASE_INVALID` it carries is relayed to `N8` (`N1` is that code's
-   reporter), whose reaction table degrades on it.
+3. **The time base.** `N12`'s status (A3) is read by the drain, which hands
+   it to the transport (`nros::set_time_base_valid`): while it is invalid,
+   every age is unknown, so a frame under an age limit is late, reported and
+   never passed. The `TIME_BASE_INVALID` it carries is relayed to `N8` (`N1`
+   is that code's reporter), whose reaction table degrades on it.
 
 | Transport verdict            | Section 8.4 threat                                  |
 | :--------------------------- | :-------------------------------------------------- |
@@ -114,10 +116,10 @@ None.
 - **A dropped verdict is reported, not described.** A drain whose drop
   counter moved raises one `E2E_VERIFY_FAIL` and logs how many; which
   interfaces they were is lost.
-- **Ages under an invalid time base.** The transport judges ages against the
-  island's clock whatever `N12` says. `N1` relays `TIME_BASE_INVALID`, so `N8`
-  degrades, but a frame that passes its age check while the time base is
-  invalid is still delivered: nano-ros's age check has no time-base input.
+- **The time base is valid until `N12` says otherwise.** nano-ros starts
+  with the time base valid, and `N1` changes it only on a status, so an image
+  without `N12` (every deployment image today) judges ages on the island's
+  clock as it reads.
 - **A time-base status that stops arriving is not detected here.** The last
   status holds until the next one.
 - **Silence is not detected here.** A row that stops is its consumer's to
