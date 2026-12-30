@@ -1,0 +1,18 @@
+/**:
+  ros__parameters:
+    feedback_timeout_ms: 50
+    command_timeout_ms: 200
+    availability_debounce_ms: 100
+    steer_tolerance_mrad: 50
+    steer_response_time_ms: 300
+    steer_min_progress_mrad: 10
+    steer_settle_time_ms: 1000
+    accel_tolerance_mmps2: 1000
+    accel_response_time_ms: 500
+    accel_min_progress_mmps2: 300
+    accel_settle_time_ms: 1500
+    accel_window_ms: 200
+    standstill_speed_mmps: 100
+    brake_demand_mmps2: 1000
+    brake_report_min_milli: 50
+    brake_response_time_ms: 300

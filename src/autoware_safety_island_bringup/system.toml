@@ -203,6 +203,12 @@ class = "autoware::safety_island_test_harness::VehicleStateScript"
 name = "vehicle_state_script"
 
 [[component]]
+pkg = "autoware_si_actuator_supervisor"
+class = "autoware_si_actuator_supervisor::ActuatorSupervisorNode"
+name = "si_actuator_supervisor"
+group_tasks = { main = "p1" }
+
+[[component]]
 pkg = "autoware_control_command_gate"
 class = "autoware::control_command_gate::ControlCmdGate"
 name = "control_command_gate"

@@ -1,0 +1,142 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parameters for si_actuator_supervisor",
+  "type": "object",
+  "definitions": {
+    "si_actuator_supervisor": {
+      "type": "object",
+      "properties": {
+        "feedback_timeout_ms": {
+          "type": "integer",
+          "description": "Silence of a driven axis's feedback (velocity, steering or actuation report) that is non-response. PROVISIONAL: five periods of I16's 100 Hz status (F5, design V1.0 section 8.3); the design states no bound.",
+          "default": 50,
+          "minimum": 1
+        },
+        "command_timeout_ms": {
+          "type": "integer",
+          "description": "Age of the newest command of I1 (F6) beyond which nothing is compared. PROVISIONAL: two periods of the gate's 10 Hz built-in stop, its slowest publisher.",
+          "default": 200,
+          "minimum": 1
+        },
+        "availability_debounce_ms": {
+          "type": "integer",
+          "description": "How long the control mode may drop an axis the island drove (steering: the EPS; longitudinal: drive and brake) before the axis is lost. PROVISIONAL: ten 100 Hz reports.",
+          "default": 100,
+          "minimum": 0
+        },
+        "steer_tolerance_mrad": {
+          "type": "integer",
+          "description": "The largest steering tire angle error that tracks. PROVISIONAL: design V1.0 states no tolerance (section 9.2: the actuator response is vehicle-specific).",
+          "default": 50,
+          "minimum": 1
+        },
+        "steer_response_time_ms": {
+          "type": "integer",
+          "description": "The time the steering angle has to move toward a command beyond the tolerance. PROVISIONAL.",
+          "default": 300,
+          "minimum": 1
+        },
+        "steer_min_progress_mrad": {
+          "type": "integer",
+          "description": "How far the steering angle must move toward the command within the response time. PROVISIONAL.",
+          "default": 10,
+          "minimum": 0
+        },
+        "steer_settle_time_ms": {
+          "type": "integer",
+          "description": "The longest a steering error may stay beyond the tolerance. PROVISIONAL: with a 0.1 s actuator lag, a command ramp faster than 0.5 rad/s for longer than this is reported.",
+          "default": 1000,
+          "minimum": 1
+        },
+        "accel_tolerance_mmps2": {
+          "type": "integer",
+          "description": "The largest longitudinal acceleration error that tracks. PROVISIONAL: design V1.0 states no tolerance.",
+          "default": 1000,
+          "minimum": 1
+        },
+        "accel_response_time_ms": {
+          "type": "integer",
+          "description": "The time the achieved acceleration has to move toward a command beyond the tolerance. PROVISIONAL: covers the brake's lag and accel_window_ms.",
+          "default": 500,
+          "minimum": 1
+        },
+        "accel_min_progress_mmps2": {
+          "type": "integer",
+          "description": "How far the achieved acceleration must move toward the command within the response time. PROVISIONAL.",
+          "default": 300,
+          "minimum": 0
+        },
+        "accel_settle_time_ms": {
+          "type": "integer",
+          "description": "The longest an acceleration error may stay beyond the tolerance. PROVISIONAL.",
+          "default": 1500,
+          "minimum": 1
+        },
+        "accel_window_ms": {
+          "type": "integer",
+          "description": "The window the reported speed is differentiated over for the achieved acceleration. PROVISIONAL: at most 640 ms (64 reports at 100 Hz) are kept.",
+          "default": 200,
+          "minimum": 10,
+          "maximum": 640
+        },
+        "standstill_speed_mmps": {
+          "type": "integer",
+          "description": "The speed at or below which the vehicle stands: a command that does not accelerate tracks, and the brake report is not read. PROVISIONAL.",
+          "default": 100,
+          "minimum": 0
+        },
+        "brake_demand_mmps2": {
+          "type": "integer",
+          "description": "The commanded deceleration from which the brake must act. PROVISIONAL.",
+          "default": 1000,
+          "minimum": 0
+        },
+        "brake_report_min_milli": {
+          "type": "integer",
+          "description": "The least ActuationReport.brake_report under the brake demand, in thousandths of the vehicle's own scale. PROVISIONAL: vehicle-specific (I16, #3).",
+          "default": 50,
+          "minimum": 0
+        },
+        "brake_response_time_ms": {
+          "type": "integer",
+          "description": "The time the brake report has to reach its minimum under the brake demand. PROVISIONAL.",
+          "default": 300,
+          "minimum": 1
+        }
+      },
+      "required": [
+        "feedback_timeout_ms",
+        "command_timeout_ms",
+        "availability_debounce_ms",
+        "steer_tolerance_mrad",
+        "steer_response_time_ms",
+        "steer_min_progress_mrad",
+        "steer_settle_time_ms",
+        "accel_tolerance_mmps2",
+        "accel_response_time_ms",
+        "accel_min_progress_mmps2",
+        "accel_settle_time_ms",
+        "accel_window_ms",
+        "standstill_speed_mmps",
+        "brake_demand_mmps2",
+        "brake_report_min_milli",
+        "brake_response_time_ms"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/si_actuator_supervisor"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}
