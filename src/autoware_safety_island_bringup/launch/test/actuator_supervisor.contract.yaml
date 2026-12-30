@@ -1,0 +1,56 @@
+# The scripted command of I1 and vehicle of I16 of
+# actuator_supervisor.launch.xml. The endpoints of N9 are in ../nodes/.
+
+rlm: v0.3.51
+
+nodes:
+  actuator_supervisor_script:
+    params:
+      feedback_timeout_ms: { type: integer }
+      command_timeout_ms: { type: integer }
+      availability_debounce_ms: { type: integer }
+      steer_tolerance_mrad: { type: integer }
+      steer_response_time_ms: { type: integer }
+      steer_min_progress_mrad: { type: integer }
+      steer_settle_time_ms: { type: integer }
+      accel_tolerance_mmps2: { type: integer }
+      accel_response_time_ms: { type: integer }
+      accel_min_progress_mmps2: { type: integer }
+      accel_settle_time_ms: { type: integer }
+      accel_window_ms: { type: integer }
+      standstill_speed_mmps: { type: integer }
+      brake_demand_mmps2: { type: integer }
+      brake_report_min_milli: { type: integer }
+      brake_response_time_ms: { type: integer }
+    pub:
+      control_cmd: {}
+      velocity_status: {}
+      steering_status: {}
+      actuation_status: {}
+      control_mode: {}
+    sub:
+      fault_event: { sampled: true }
+    paths:
+      tick:
+        trigger: { timer: { rate: 100Hz } }
+        output: [control_cmd, velocity_status, steering_status, actuation_status, control_mode]
+
+topics:
+  /si/command/control_cmd:
+    type: autoware_control_msgs/msg/Control
+    pub: [actuator_supervisor_script/control_cmd]
+  /vehicle/status/velocity_status:
+    type: autoware_vehicle_msgs/msg/VelocityReport
+    pub: [actuator_supervisor_script/velocity_status]
+  /vehicle/status/steering_status:
+    type: autoware_vehicle_msgs/msg/SteeringReport
+    pub: [actuator_supervisor_script/steering_status]
+  /vehicle/status/actuation_status:
+    type: autoware_vehicle_msgs/msg/ActuationReportStamped
+    pub: [actuator_supervisor_script/actuation_status]
+  /vehicle/status/control_mode:
+    type: autoware_vehicle_msgs/msg/ControlModeReport
+    pub: [actuator_supervisor_script/control_mode]
+  /si/internal/fault_event:
+    type: autoware_safety_island_msgs/msg/FaultEvent
+    sub: [actuator_supervisor_script/fault_event]
