@@ -17,6 +17,7 @@
 
 #include <rclcpp/rclcpp.hpp>
 
+#include <autoware_safety_island_msgs/msg/fault_event.hpp>
 #include <autoware_safety_island_msgs/msg/fault_verdict.hpp>
 #include <autoware_safety_island_msgs/msg/island_mode.hpp>
 #include <autoware_system_msgs/srv/change_operation_mode.hpp>
@@ -37,8 +38,9 @@ namespace autoware::safety_island_test_harness
 // request, and stubs I3's command mode status (a feedback edge,
 // docs/PLAN-S32Z2.md section 2.1). Drives every row of the decision table
 // with the stop and then the autonomous request, checks each decided mode
-// and the rank order, then silences the island inputs. Prints one PASS or
-// FAIL line.
+// and the rank order, then decides on I9's failed nominal solve (a DEGRADE
+// verdict with NOMINAL_CONTROLLER_FAILED), then silences the island inputs.
+// Prints one PASS or FAIL line.
 class CommandModeDeciderScript : public rclcpp::Node
 {
 public:
@@ -50,6 +52,7 @@ private:
     RowsStopRequested,
     Engage,
     RowsAutonomousRequested,
+    NominalFailed,
     Silent,
     Resumed,
     Done,
@@ -89,6 +92,7 @@ private:
   bool row_started_{false};
   std::uint8_t island_mode_{autoware_safety_island_msgs::msg::IslandMode::MODE_STANDBY};
   std::uint8_t severity_{autoware_safety_island_msgs::msg::FaultVerdict::SEVERITY_NONE};
+  std::uint32_t fault_code_{autoware_safety_island_msgs::msg::FaultEvent::CODE_NONE};
   bool island_silent_{false};
   bool change_sent_{false};
   bool have_decided_{false};

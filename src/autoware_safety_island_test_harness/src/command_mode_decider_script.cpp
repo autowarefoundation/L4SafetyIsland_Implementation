@@ -103,6 +103,7 @@ int rank(std::uint16_t mode)
 }
 }  // namespace
 
+using autoware_safety_island_msgs::msg::FaultEvent;
 using autoware_safety_island_msgs::msg::FaultVerdict;
 using autoware_safety_island_msgs::msg::IslandMode;
 using autoware_system_msgs::srv::ChangeOperationMode;
@@ -163,6 +164,7 @@ void CommandModeDeciderScript::publishInputs(const rclcpp::Time & now)
     FaultVerdict verdict;
     verdict.stamp = now;
     verdict.severity = severity_;
+    verdict.fault_code = fault_code_;
     pub_fault_verdict_->publish(verdict);
   }
 
@@ -344,9 +346,32 @@ void CommandModeDeciderScript::onTick()
           return;
         }
         island_mode_ = IslandMode::MODE_ADS_ACTIVE;
+        severity_ = FaultVerdict::SEVERITY_DEGRADE;
+        fault_code_ = FaultEvent::CODE_NOMINAL_CONTROLLER_FAILED;
+        advance(Step::NominalFailed);
+      }
+      return;
+
+    case Step::NominalFailed:
+      // I9's failed nominal solve, as N8 degrades on it (issue #157). The
+      // verdict is to select the fallback tier (rank 3), but no fallback mode
+      // is admitted until I13 exists (#10): the requested autonomous mode
+      // stays, with I9's own stop command.
+      if (have_decided_ && rank(decided_) == 3) {
+        fail("a fallback mode was decided, and none is admitted");
+        return;
+      }
+      if (settled(modes::autonomous)) {
+        std::printf(
+          "command_mode_decider_script: NOMINAL_CONTROLLER_FAILED at DEGRADE: no fallback mode "
+          "admitted (#10), decided %u\n",
+          static_cast<unsigned>(decided_));
         severity_ = FaultVerdict::SEVERITY_NONE;
+        fault_code_ = FaultEvent::CODE_NONE;
         island_silent_ = true;
         advance(Step::Silent);
+      } else if (step_ticks_ > kRowTicks) {
+        fail("no decision on NOMINAL_CONTROLLER_FAILED");
       }
       return;
 
