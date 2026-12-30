@@ -277,7 +277,7 @@ args = { branch = "maximum_safety" }
 [[model]]
 launch = "system.launch.xml"
 out = "least_cost_qemu_model.yaml"
-args = { branch = "least_cost", timing = "qemu", command_chain = "false" }
+args = { branch = "least_cost", timing = "qemu" }
 
 # s32z2's profile: least_cost without the command chain (its image args).
 [[model]]
@@ -390,9 +390,7 @@ matched_only_wire = true
 # emulated image's contract is checked against a census of its own profile.
 [image.host_qemu_timing]
 board = "linux"
-# Without the command chain while qemu_r52 is (#165): it is that image's census
-# host, so the two take the same arguments.
-args = { branch = "least_cost", timing = "qemu", command_chain = "false" }
+args = { branch = "least_cost", timing = "qemu" }
 
 # The command chain's parameters: I2's plugin_name (51 bytes) and command
 # modes, I3's plugins (8 names), I1's source and filter tables; and the
@@ -562,8 +560,7 @@ service_inbox_bytes = 632
 # guest's CPU per virtual millisecond falls with the host's load.
 [image.qemu_r52]
 board = "mps3-an536-freertos"
-# Without the command chain: with it the image stops after boot (#165).
-args = { branch = "least_cost", timing = "qemu", command_chain = "false" }
+args = { branch = "least_cost", timing = "qemu" }
 
 # The command chain's parameters: I2's plugin_name (51 bytes) and command
 # modes, I3's plugins (8 names), I1's source and filter tables; and the

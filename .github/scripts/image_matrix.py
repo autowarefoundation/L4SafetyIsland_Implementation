@@ -4,11 +4,12 @@ Every `[image.<id>]` of src/autoware_safety_island_bringup/system.toml is one
 matrix entry with its board. An image is run on the host when expect.toml
 beside system.toml has a table for it; that table's `expect` texts, with each
 `{param:<file>.<key>}` replaced by the value config/<branch>/<file>.param.yaml
-sets, become the entry's `expect` list for `nros run --expect`.
+sets, become the entry's `expect` list for `nros run --expect`; its
+`expect_regex` patterns, if any, become `expect_regex` for `--expect-regex`.
 
 Refused: a "linux" image with no expectations, expectations for an image that
 does not exist or whose board cannot run on the host, and an empty or
-multi-line expectation.
+multi-line expectation, and a pattern that does not compile.
 
 Usage: image_matrix.py [SYSTEM_TOML]   (writes matrix=<json> to stdout)
 """
@@ -85,6 +86,16 @@ def matrix(system: dict, expect: dict, bringup: Path) -> dict:
             for text in entry["expect"]:
                 if not text.strip() or "\n" in text:
                     raise ValueError(f"image {image}: expectation {text!r} is empty or multi-line")
+            patterns = expected[image].get("expect_regex", [])
+            for pattern in patterns:
+                if not pattern.strip() or "\n" in pattern:
+                    raise ValueError(f"image {image}: pattern {pattern!r} is empty or multi-line")
+                try:
+                    re.compile(pattern)
+                except re.error as error:
+                    raise ValueError(f"image {image}: pattern {pattern!r}: {error}") from None
+            if patterns:
+                entry["expect_regex"] = list(patterns)
         elif board in MUST_RUN:
             raise ValueError(f"image {image}: board {board} must be run; add it to {EXPECT_FILE}")
         include.append(entry)

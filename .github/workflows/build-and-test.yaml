@@ -170,18 +170,22 @@ jobs:
       - name: Check the partition map of ${{ matrix.image }}
         run: python3 -B .github/scripts/check_partitions.py "${{ matrix.image }}"
 
-      # Run a host image: every text of its expect.toml entry must appear on
-      # its console.
+      # Run a host image: every text and pattern of its expect.toml entry must
+      # appear on its console.
       - name: Run image ${{ matrix.image }}
         if: matrix.run
         shell: bash
         env:
           IMAGE: ${{ matrix.image }}
           EXPECT: ${{ toJSON(matrix.expect) }}
+          EXPECT_REGEX: ${{ toJSON(matrix.expect_regex || fromJSON('[]')) }}
         run: |
           source "/opt/ros/$ROS_EDITION/setup.bash"
           args=()
           while IFS= read -r text; do
             args+=(--expect "$text")
           done < <(python3 -c 'import json, os; print("\n".join(json.loads(os.environ["EXPECT"])))')
+          while IFS= read -r pattern; do
+            [ -n "$pattern" ] && args+=(--expect-regex "$pattern")
+          done < <(python3 -c 'import json, os; print("\n".join(json.loads(os.environ["EXPECT_REGEX"])))')
           nros run "autoware_safety_island_bringup:$IMAGE" --timeout 300 "${args[@]}"

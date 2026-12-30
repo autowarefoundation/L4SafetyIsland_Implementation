@@ -7,6 +7,8 @@
 #   "freertos-posix" or "mps3-an536-freertos" (QEMU) may have one. An image with a table is run, any other
 #   image is built only.
 # - `expect` lists console texts; every one must appear (`nros run --expect`).
+# - `expect_regex` lists patterns over one console line; every one must match
+#   (`nros run --expect-regex`).
 # - `{param:<file>.<key>}` stands for the value of <key> in
 #   config/<branch>/<file>.param.yaml, <branch> being the image's `branch`
 #   launch argument, so a value the parameter file sets is not repeated here.
@@ -58,7 +60,8 @@ expect = [
 # host image of their branch, but N2's heartbeat timeout, which the
 # emulator-only timing profile sets (config/timing/qemu/). `nros run` starts
 # QEMU and the zenoh router; the guest reaches the router through QEMU's user
-# network.
+# network. A heartbeat sequence of 100 or more (10 s at the 100 ms period)
+# shows the command chain lets P0 run past boot (#165).
 [image.qemu_r52]
 expect = [
   "si_placeholder_cpp: heartbeat",
@@ -70,6 +73,7 @@ expect = [
   "MRM handler up: ",
   "Emergency stop operator up: ",
 ]
+expect_regex = ["si_placeholder_cpp: heartbeat [1-9][0-9]{2,}"]
 
 [image.host_qemu_timing]
 expect = [
@@ -82,6 +86,7 @@ expect = [
   "MRM handler up: ",
   "Emergency stop operator up: ",
 ]
+expect_regex = ["si_placeholder_cpp: heartbeat [1-9][0-9]{2,}"]
 
 # Host tests (launch/test/): the script prints PASS once it has seen every
 # expected reaction.
