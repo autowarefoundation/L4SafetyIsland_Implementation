@@ -27,6 +27,12 @@ namespace
 // The Data IDs of the HPC interfaces the script publishes, as the bringup's
 // launch/interfaces.contract.yaml states them.
 constexpr std::uint16_t kOperationModeStateDataId = 0x0105;
+
+// I7 acts once it has the emergency stop's status. The status starts this
+// many input ticks after the operation mode state, which reaches I7 through
+// its E2E companion frame and may take a dispatch longer: I7 must not read
+// the mode as UNKNOWN (no operation mode available) at its first decision.
+constexpr std::uint32_t kStatusLeadTicks = 3;
 constexpr std::uint16_t kHeartbeatDataId = 0x03;
 constexpr std::uint16_t kCapabilityDataId = 0x01;
 
@@ -208,6 +214,10 @@ void HpcLossScript::publishInputs(const rclcpp::Time & now)
   operation_mode.is_autoware_control_enabled = true;
   pub_operation_mode_state_.publish(operation_mode);
 
+  if (input_ticks_ < kStatusLeadTicks) {
+    ++input_ticks_;
+    return;
+  }
   MrmBehaviorStatus status;
   status.stamp = now;
   status.state = operating_ ? MrmBehaviorStatus::OPERATING : MrmBehaviorStatus::AVAILABLE;
