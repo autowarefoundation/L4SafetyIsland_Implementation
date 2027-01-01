@@ -38,7 +38,7 @@ const NODE_PARAMS: &str =
 
 /// `N7`'s tick (its contract: 50 Hz) and the vehicle's integration step.
 const TICK_MS: u64 = 20;
-const SUBSTEPS: u32 = 4;
+const INTEGRATION_STEPS: u32 = 4;
 /// PROVISIONAL: the corridor the tracked path must stay within, m. Design
 /// V1.0 section 3.1 B2 leaves the threshold to be declared.
 const CORRIDOR: f64 = 0.5;
@@ -153,7 +153,8 @@ fn run(path: &Path, speed: f64, initial_steering: f64) -> Outcome {
         parked: false,
         refused: None,
     };
-    let dt = f64::from(u32::try_from(TICK_MS).expect("small")) * 1.0e-3 / f64::from(SUBSTEPS);
+    let dt =
+        f64::from(u32::try_from(TICK_MS).expect("small")) * 1.0e-3 / f64::from(INTEGRATION_STEPS);
     for tick in 1..=2_000u64 {
         let t = tick * TICK_MS;
         let now = Instant::from_nanos(t * 1_000_000);
@@ -190,7 +191,7 @@ fn run(path: &Path, speed: f64, initial_steering: f64) -> Outcome {
             outcome.standstill_at = Some(t);
         }
         outcome.parked |= output.gear == Some(Gear::Park);
-        for _ in 0..SUBSTEPS {
+        for _ in 0..INTEGRATION_STEPS {
             let wanted = (command.0 - vehicle.steering) * dt / STEER_LAG;
             vehicle.steering += wanted.clamp(-STEER_RATE * dt, STEER_RATE * dt);
             vehicle.acceleration += (command.1 - vehicle.acceleration) * dt / ACCEL_LAG;
