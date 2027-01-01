@@ -44,7 +44,7 @@ jobs:
 
       - name: Mint the board token
         id: board-token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.L4SI_BOARD_APP_ID }}
           private-key: ${{ secrets.L4SI_BOARD_APP_KEY }}

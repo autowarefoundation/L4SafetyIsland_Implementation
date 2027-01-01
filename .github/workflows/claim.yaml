@@ -61,7 +61,7 @@ jobs:
         if: >-
           vars.L4SI_BOARD_OWNER != '' && vars.L4SI_BOARD_NUMBER != '' && vars.L4SI_BOARD_APP_ID != '' &&
           (steps.claim.outputs.outcome == 'assign' || steps.claim.outputs.outcome == 'unassign')
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.L4SI_BOARD_APP_ID }}
           private-key: ${{ secrets.L4SI_BOARD_APP_KEY }}
