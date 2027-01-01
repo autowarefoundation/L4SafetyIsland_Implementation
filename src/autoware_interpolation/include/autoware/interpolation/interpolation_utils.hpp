@@ -15,6 +15,8 @@
 #ifndef AUTOWARE__INTERPOLATION__INTERPOLATION_UTILS_HPP_
 #define AUTOWARE__INTERPOLATION__INTERPOLATION_UTILS_HPP_
 
+#include <rclcpp/sequence_traits.hpp>
+
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -92,6 +94,27 @@ inline std::vector<double> validateKeys(
 template <class T>
 void validateKeysAndValues(
   const std::vector<double> & base_keys, const std::vector<T> & base_values)
+{
+  // when vectors are empty
+  if (base_keys.empty() || base_values.empty()) {
+    throw std::invalid_argument("Points is empty.");
+  }
+
+  // when size of vectors are less than 2
+  if (base_keys.size() < 2 || base_values.size() < 2) {
+    throw std::invalid_argument(
+      "The size of points is less than 2. base_keys.size() = " + std::to_string(base_keys.size()) +
+      ", base_values.size() = " + std::to_string(base_values.size()));
+  }
+
+  // when sizes of indices and values are not same
+  if (base_keys.size() != base_values.size()) {
+    throw std::invalid_argument("The size of base_keys and base_values are not the same.");
+  }
+}
+
+template <class S, rclcpp::if_sequence<S> = 0>
+void validateKeysAndValues(const std::vector<double> & base_keys, const S & base_values)
 {
   // when vectors are empty
   if (base_keys.empty() || base_values.empty()) {

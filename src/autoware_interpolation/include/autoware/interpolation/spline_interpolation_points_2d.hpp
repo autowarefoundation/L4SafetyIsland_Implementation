@@ -17,6 +17,8 @@
 
 #include "autoware/interpolation/spline_interpolation.hpp"
 
+#include <rclcpp/sequence_traits.hpp>
+
 #include <limits>
 #include <utility>
 #include <vector>
@@ -48,6 +50,15 @@ public:
   SplineInterpolationPoints2d() = default;
   template <typename T>
   explicit SplineInterpolationPoints2d(const std::vector<T> & points)
+  {
+    std::vector<geometry_msgs::msg::Point> points_inner;
+    for (const auto & p : points) {
+      points_inner.push_back(autoware_utils_geometry::get_point(p));
+    }
+    calcSplineCoefficientsInner(points_inner);
+  }
+  template <typename S, rclcpp::if_sequence<S> = 0>
+  explicit SplineInterpolationPoints2d(const S & points)
   {
     std::vector<geometry_msgs::msg::Point> points_inner;
     for (const auto & p : points) {
@@ -153,6 +164,17 @@ private:
 
   std::vector<double> base_s_vec_;
 };
+
+template <typename S, rclcpp::if_sequence<S> = 0>
+std::vector<double> splineYawFromPoints(const S & points)
+{
+  SplineInterpolationPoints2d interpolator(points);
+  std::vector<double> yaw_vec;
+  for (size_t i = 0; i < points.size(); ++i) {
+    yaw_vec.push_back(interpolator.getSplineInterpolatedYaw(i, 0.0));
+  }
+  return yaw_vec;
+}
 }  // namespace autoware::interpolation
 
 #endif  // AUTOWARE__INTERPOLATION__SPLINE_INTERPOLATION_POINTS_2D_HPP_

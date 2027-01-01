@@ -17,6 +17,8 @@
 
 #include "autoware/interpolation/interpolation_utils.hpp"
 
+#include <rclcpp/sequence_traits.hpp>
+
 #include <vector>
 
 namespace autoware::interpolation
@@ -62,6 +64,31 @@ std::vector<T> zero_order_hold(
 template <class T>
 std::vector<T> zero_order_hold(
   const std::vector<double> & base_keys, const std::vector<T> & base_values,
+  const std::vector<double> & query_keys, const double overlap_threshold = 1e-3)
+{
+  return zero_order_hold(
+    base_keys, base_values, calc_closest_segment_indices(base_keys, query_keys, overlap_threshold));
+}
+
+template <class S, rclcpp::if_sequence<S> = 0>
+std::vector<rclcpp::sequence_value_t<S>> zero_order_hold(
+  const std::vector<double> & base_keys, const S & base_values,
+  const std::vector<size_t> & closest_segment_indices)
+{
+  // throw exception for invalid arguments
+  validateKeysAndValues(base_keys, base_values);
+
+  std::vector<rclcpp::sequence_value_t<S>> query_values(closest_segment_indices.size());
+  for (size_t i = 0; i < closest_segment_indices.size(); ++i) {
+    query_values.at(i) = base_values.at(closest_segment_indices.at(i));
+  }
+
+  return query_values;
+}
+
+template <class S, rclcpp::if_sequence<S> = 0>
+std::vector<rclcpp::sequence_value_t<S>> zero_order_hold(
+  const std::vector<double> & base_keys, const S & base_values,
   const std::vector<double> & query_keys, const double overlap_threshold = 1e-3)
 {
   return zero_order_hold(
