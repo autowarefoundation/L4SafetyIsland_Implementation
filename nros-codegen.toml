@@ -26,3 +26,8 @@
 # `mono8`; 16 holds the other common names.
 "sensor_msgs/Image.encoding" = { cap = 16, mode = "inline" }
 "sensor_msgs/Image.data" = { cap = 768, mode = "inline" }
+# The trajectory of N1 (B5) and of N7 (E13). The HPC's is resampled to the
+# island's fixed capacity before it is sent (design V1.0 sections 7 H5 and
+# 8.1: at most 250 points); N7 emits at most 50 (section 6.3), a bound its
+# logic holds.
+"autoware_planning_msgs/Trajectory.points" = { cap = 250, mode = "inline" }

@@ -53,7 +53,9 @@
   `tests/vehicle_state.rs` runs `N4` against a scripted vehicle and HPC
   reference, its divergence into `N8`; `tests/actuator_supervisor.rs` runs
   `N9` against a scripted command and vehicle, a synthetic drive without a
-  fault and each cause of `ACTUATOR_NOT_TRACKING` into `N8`.
+  fault and each cause of `ACTUATOR_NOT_TRACKING` into `N8`;
+  `tests/mrm_planner.rs` runs `N7` in closed loop with a kinematic vehicle
+  and a pure-pursuit stand-in for `I13`, inside a corridor to standstill.
 
 ## Writing a node test with the harness
 

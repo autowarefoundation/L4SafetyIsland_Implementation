@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Design branch: least_cost or maximum_safety (ARCHITECTURE.md section 2). -->
+  <arg name="branch" default="least_cost"/>
+  <node pkg="autoware_si_mrm_planner" exec="si_mrm_planner" name="si_mrm_planner">
+    <param from="$(dirname)/../../config/$(var branch)/si_mrm_planner.param.yaml"/>
+  </node>
+</launch>

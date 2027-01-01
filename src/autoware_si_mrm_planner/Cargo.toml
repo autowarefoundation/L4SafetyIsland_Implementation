@@ -1,0 +1,30 @@
+[package]
+name = "autoware_si_mrm_planner"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Island node N7 si_mrm_planner: the bounded MRM trajectory and its deceleration ramp."
+
+# A nano-ros node package: a library; the image entry `nros build` generates
+# owns the executor. `nros build` writes the message crate rows below from
+# package.xml.
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.nros.node]
+class = "autoware_si_mrm_planner::MrmPlannerNode"
+name = "si_mrm_planner"
+
+[dependencies]
+nros = { version = "*", default-features = false, features = ["alloc", "rmw-cffi", "macros"] }
+nros-log = { version = "*", default-features = false }
+si-core = { path = "../../crates/si-core" }
+si-hal = { path = "../../crates/si-hal" }
+si-nodes = { path = "../../crates/si-nodes" }
+autoware_adapi_v1_msgs = { path = "../../generated/autoware_adapi_v1_msgs", default-features = false }  # nros-managed
+autoware_planning_msgs = { path = "../../generated/autoware_planning_msgs", default-features = false }  # nros-managed
+autoware_safety_island_msgs = { path = "../../generated/autoware_safety_island_msgs", default-features = false }  # nros-managed
+autoware_vehicle_msgs = { path = "../../generated/autoware_vehicle_msgs", default-features = false }  # nros-managed
+geometry_msgs = { path = "../../generated/geometry_msgs", default-features = false }  # nros-managed
+nav_msgs = { path = "../../generated/nav_msgs", default-features = false }  # nros-managed

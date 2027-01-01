@@ -249,7 +249,8 @@ topics:
   /system/emergency/hazard_lights_cmd:
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
     sub: [control_command_gate/emergency_stop_hazard_lights]
-  # Reserved: I13 control (E7) and N7 hazard and gear (E6), WP4.
+  # Reserved: I13 control (E7) and N7 gear (E6), WP4. The hazard lamps
+  # stay with I7 (decision Q6).
   /si/fallback/control_cmd:
     type: autoware_control_msgs/msg/Control
     external: pub

@@ -214,6 +214,17 @@ class = "autoware::safety_island_test_harness::ActuatorSupervisorScript"
 name = "actuator_supervisor_script"
 
 [[component]]
+pkg = "autoware_si_mrm_planner"
+class = "autoware_si_mrm_planner::MrmPlannerNode"
+name = "si_mrm_planner"
+group_tasks = { main = "p1" }
+
+[[component]]
+pkg = "autoware_safety_island_test_harness"
+class = "autoware::safety_island_test_harness::MrmPlannerScript"
+name = "mrm_planner_script"
+
+[[component]]
 pkg = "autoware_control_command_gate"
 class = "autoware::control_command_gate::ControlCmdGate"
 name = "control_command_gate"
@@ -343,6 +354,10 @@ out = "vehicle_state_model.yaml"
 [[model]]
 launch = "test/actuator_supervisor.launch.xml"
 out = "actuator_supervisor_model.yaml"
+
+[[model]]
+launch = "test/mrm_planner.launch.xml"
+out = "mrm_planner_model.yaml"
 
 [[model]]
 launch = "test/partitions.launch.xml"
@@ -486,6 +501,11 @@ launch = "test/vehicle_state.launch.xml"
 [image.host_test_actuator_supervisor]
 board = "linux"
 launch = "test/actuator_supervisor.launch.xml"
+
+# N7 against a scripted island mode, trajectory and ego state (#37).
+[image.host_test_mrm_planner]
+board = "linux"
+launch = "test/mrm_planner.launch.xml"
 
 # The census of host_freertos_test_partitions. Linux runs the levels in
 # parallel on several cores, so only a one-core kernel judges the order.

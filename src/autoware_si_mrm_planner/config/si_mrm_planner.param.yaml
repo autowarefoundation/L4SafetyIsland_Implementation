@@ -1,0 +1,12 @@
+/**:
+  ros__parameters:
+    deceleration_mmps2: 2000
+    jerk_mmps3: 1000
+    max_lateral_acceleration_mmps2: 2000
+    max_steering_rate_mradps: 300
+    wheelbase_mm: 2790
+    max_path_offset_mm: 1000
+    min_point_spacing_mm: 1000
+    standstill_speed_mmps: 100
+    ego_timeout_ms: 100
+    path_max_age_ms: 1000
