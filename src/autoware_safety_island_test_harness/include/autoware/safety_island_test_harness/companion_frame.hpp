@@ -12,24 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#ifndef AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__COMPANION_PUBLISHER_HPP_
-#define AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__COMPANION_PUBLISHER_HPP_
-
-#include <rclcpp/rclcpp.hpp>
-
-#include <std_msgs/msg/u_int8_multi_array.hpp>
+#ifndef AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__COMPANION_FRAME_HPP_
+#define AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__COMPANION_FRAME_HPP_
 
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <string>
 #include <vector>
 
 namespace autoware::safety_island_test_harness
 {
-
-// The prefix of a companion topic: the companion of /a/b is /si/e2e/a/b.
-constexpr const char * kCompanionPrefix = "/si/e2e";
 
 // CRC-32/ISO-HDLC, the companion frame's.
 inline std::uint32_t companion_crc32(std::uint32_t crc, const std::uint8_t * data, std::size_t len)
@@ -88,51 +80,6 @@ inline std::vector<std::uint8_t> companion_message(
   return message;
 }
 
-// A test image's publisher of an HPC interface the island receives with E2E
-// (design V1.0 section 8.1): every message goes out as itself and as a
-// companion frame on its companion topic, as the HPC's preload library sends
-// it. A nano-ros C++ publisher sends no companion frame itself. With Data ID
-// 0 it sends the message alone.
-template <typename M>
-class CompanionPublisher
-{
-public:
-  CompanionPublisher() = default;
-  CompanionPublisher(rclcpp::Node & node, const std::string & topic, std::uint16_t data_id)
-  : plain_(node.create_publisher<M>(topic, 1)), data_id_(data_id)
-  {
-    if (data_id_ != 0) {
-      framed_ = node.create_publisher<std_msgs::msg::UInt8MultiArray>(
-        std::string(kCompanionPrefix) + topic, 1);
-    }
-  }
-
-  // Publish msg, and its frame; false when the frame could not be sent.
-  bool publish(const M & msg) const
-  {
-    plain_->publish(msg);
-    if (data_id_ == 0) {
-      return true;
-    }
-    std::vector<std::uint8_t> cdr(M::SERIALIZED_SIZE_MAX);
-    std::size_t len = 0;
-    if (M::ffi_serialize(&msg, cdr.data(), cdr.size(), &len) != 0) {
-      return false;
-    }
-    const auto message =
-      companion_message(data_id_, counter_, companion_stamp_ns(), cdr.data(), len);
-    ++counter_;
-    return framed_->publish_serialized(message.data(), message.size()).ok();
-  }
-
-private:
-  typename rclcpp::Publisher<M>::SharedPtr plain_;
-  rclcpp::Publisher<std_msgs::msg::UInt8MultiArray>::SharedPtr framed_;
-  std::uint16_t data_id_{0};
-  // The frames' counter, which a publish moves.
-  mutable std::uint8_t counter_{0};
-};
-
 }  // namespace autoware::safety_island_test_harness
 
-#endif  // AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__COMPANION_PUBLISHER_HPP_
+#endif  // AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__COMPANION_FRAME_HPP_

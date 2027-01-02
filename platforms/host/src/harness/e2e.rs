@@ -151,7 +151,7 @@ impl E2eConfig {
                 .ok_or_else(|| format!("interfaces.{group} is not a mapping"))?;
             for (topic, row) in group_rows {
                 let topic = topic.as_str().ok_or("a topic is not a string")?;
-                rows.extend(interface(topic, direction, row, &interfaces, &contracts)?);
+                rows.push(interface(topic, direction, row, &interfaces, &contracts)?);
             }
         }
         Ok(Self {
@@ -160,9 +160,7 @@ impl E2eConfig {
         })
     }
 
-    /// Every protected interface row, in file order. A section 8.2 row with
-    /// no Data ID in `interfaces.contract.yaml` is not protected yet, and is
-    /// not among them.
+    /// Every interface row, in file order.
     #[must_use]
     pub fn interfaces(&self) -> &[E2eInterface] {
         &self.interfaces
@@ -209,7 +207,7 @@ fn interface(
     row: &Yaml,
     interfaces: &Yaml,
     contracts: &[Yaml],
-) -> Result<Option<E2eInterface>, String> {
+) -> Result<E2eInterface, String> {
     let profile = match row["profile"].as_str() {
         Some("A") => E2eProfile::A,
         Some("B") => E2eProfile::B,
@@ -221,9 +219,6 @@ fn interface(
     } else {
         &declared["e2e"]["data_id"]
     };
-    if direction == Direction::IslandToHpc && data_id.as_i64().is_none() {
-        return Ok(None);
-    }
     let data_id = data_id
         .as_i64()
         .and_then(|id| u16::try_from(id).ok())
@@ -240,7 +235,7 @@ fn interface(
     } else {
         (None, None)
     };
-    Ok(Some(E2eInterface {
+    Ok(E2eInterface {
         topic: topic.to_owned(),
         direction,
         edge,
@@ -248,7 +243,7 @@ fn interface(
         data_id,
         period,
         age_limit,
-    }))
+    })
 }
 
 /// The `max_latency` the subscribers of `topic` state; `None` when no node

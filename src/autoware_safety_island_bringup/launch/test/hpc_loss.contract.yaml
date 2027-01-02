@@ -8,14 +8,11 @@ nodes:
     params: {}
     pub:
       heartbeat: {}
-      heartbeat_frame: {}
       capability: {}
-      capability_frame: {}
       island_mode: {}
       odometry: {}
       control_mode: {}
       operation_mode_state: {}
-      operation_mode_state_frame: {}
       emergency_stop_status: {}
     sub:
       availability: { sampled: true }
@@ -29,14 +26,11 @@ nodes:
         output:
           [
             heartbeat,
-            heartbeat_frame,
             capability,
-            capability_frame,
             island_mode,
             odometry,
             control_mode,
             operation_mode_state,
-            operation_mode_state_frame,
             emergency_stop_status,
           ]
 
@@ -44,15 +38,9 @@ topics:
   /si/in/heartbeat:
     type: autoware_safety_island_msgs/msg/HpcHeartbeat
     pub: [hpc_loss_script/heartbeat]
-  /si/e2e/si/in/heartbeat:
-    type: std_msgs/msg/UInt8MultiArray
-    pub: [hpc_loss_script/heartbeat_frame]
   /si/in/capability:
     type: autoware_safety_island_msgs/msg/HpcCapability
     pub: [hpc_loss_script/capability]
-  /si/e2e/si/in/capability:
-    type: std_msgs/msg/UInt8MultiArray
-    pub: [hpc_loss_script/capability_frame]
   /si/internal/island_mode:
     type: autoware_safety_island_msgs/msg/IslandMode
     pub: [hpc_loss_script/island_mode]
@@ -65,9 +53,6 @@ topics:
   /api/operation_mode/state:
     type: autoware_adapi_v1_msgs/msg/OperationModeState
     pub: [hpc_loss_script/operation_mode_state]
-  /si/e2e/api/operation_mode/state:
-    type: std_msgs/msg/UInt8MultiArray
-    pub: [hpc_loss_script/operation_mode_state_frame]
   /system/mrm/emergency_stop/status:
     type: tier4_system_msgs/msg/MrmBehaviorStatus
     pub: [hpc_loss_script/emergency_stop_status]

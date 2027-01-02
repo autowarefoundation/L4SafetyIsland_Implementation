@@ -24,10 +24,6 @@ namespace autoware::safety_island_test_harness
 
 namespace
 {
-// The Data IDs of the HPC interfaces the script publishes, as the bringup's
-// launch/interfaces.contract.yaml states them.
-constexpr std::uint16_t kOperationModeStateDataId = 0x0105;
-
 // Generous: a host run measures no timing (docs/testing.md); the bounds only
 // turn a missing reaction into a FAIL instead of a hang.
 constexpr double kStartupTimeout = 10.0;
@@ -65,8 +61,7 @@ MrmServicePathScript::MrmServicePathScript(rclcpp::NodeHandle handle)
   pub_island_mode_ = create_publisher<IslandMode>("/si/internal/island_mode", 1);
   pub_odometry_ = create_publisher<nav_msgs::msg::Odometry>("/si/ego/kinematic_state", 1);
   pub_control_mode_ = create_publisher<ControlModeReport>("/vehicle/status/control_mode", 1);
-  pub_operation_mode_state_ = CompanionPublisher<OperationModeState>(
-    *this, "/api/operation_mode/state", kOperationModeStateDataId);
+  pub_operation_mode_state_ = create_publisher<OperationModeState>("/api/operation_mode/state", 1);
   pub_vehicle_control_ = create_publisher<Control>("/si/command/control_cmd", 1);
   sub_mrm_state_ = create_subscription<MrmState>(
     "/system/fail_safe/mrm_state", 1, std::bind(&MrmServicePathScript::onMrmState, this, _1));
@@ -144,7 +139,7 @@ void MrmServicePathScript::publishInputs(const rclcpp::Time & now)
   operation_mode.mode = OperationModeState::AUTONOMOUS;
   operation_mode.is_autoware_control_enabled = true;
   operation_mode.is_autonomous_mode_available = true;
-  pub_operation_mode_state_.publish(operation_mode);
+  pub_operation_mode_state_->publish(operation_mode);
 
   Control control;
   control.stamp = now;

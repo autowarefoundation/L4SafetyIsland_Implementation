@@ -14,7 +14,7 @@
 
 #include "autoware/safety_island_test_harness/safety_gateway_script.hpp"
 
-#include "autoware/safety_island_test_harness/companion_publisher.hpp"
+#include "autoware/safety_island_test_harness/companion_frame.hpp"
 
 #include <chrono>
 #include <cstdio>

@@ -90,14 +90,9 @@ private:
     sub_mrm_comfortable_stop_status_;
   rclcpp::PollingSubscription<tier4_system_msgs::msg::MrmBehaviorStatus>
     sub_mrm_emergency_stop_status_;
-  // Island: the HPC's E2E interfaces (design V1.0 section 8.1) are callback
-  // subscriptions keeping the newest message; nano-ros refuses a polling
-  // subscription on an E2E companion topic.
-  rclcpp::Subscription<autoware_adapi_v1_msgs::msg::OperationModeState>::SharedPtr
+  rclcpp::PollingSubscription<autoware_adapi_v1_msgs::msg::OperationModeState>
     sub_operation_mode_state_;
-  std::optional<autoware_adapi_v1_msgs::msg::OperationModeState> operation_mode_state_;
-  rclcpp::Subscription<autoware_vehicle_msgs::msg::GearCommand>::SharedPtr sub_gear_cmd_;
-  std::optional<autoware_vehicle_msgs::msg::GearCommand> gear_cmd_;
+  rclcpp::PollingSubscription<autoware_vehicle_msgs::msg::GearCommand> sub_gear_cmd_;
 
   tier4_system_msgs::msg::OperationModeAvailability::ConstSharedPtr operation_mode_availability_;
   autoware_safety_island_msgs::msg::IslandMode::ConstSharedPtr island_mode_;

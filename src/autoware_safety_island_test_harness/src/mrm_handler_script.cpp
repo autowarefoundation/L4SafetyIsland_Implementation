@@ -23,10 +23,6 @@ namespace autoware::safety_island_test_harness
 
 namespace
 {
-// The Data IDs of the HPC interfaces the script publishes, as the bringup's
-// launch/interfaces.contract.yaml states them.
-constexpr std::uint16_t kOperationModeStateDataId = 0x0105;
-
 // I7 acts once it has the emergency stop's status. The status starts this
 // many input ticks after the operation mode state, which reaches I7 through
 // its E2E companion frame and may take a dispatch longer: I7 must not read
@@ -64,8 +60,7 @@ MrmHandlerScript::MrmHandlerScript(rclcpp::NodeHandle handle)
   pub_island_mode_ = create_publisher<IslandMode>("/si/internal/island_mode", 1);
   pub_odometry_ = create_publisher<nav_msgs::msg::Odometry>("/si/ego/kinematic_state", 1);
   pub_control_mode_ = create_publisher<ControlModeReport>("/vehicle/status/control_mode", 1);
-  pub_operation_mode_state_ = CompanionPublisher<OperationModeState>(
-    *this, "/api/operation_mode/state", kOperationModeStateDataId);
+  pub_operation_mode_state_ = create_publisher<OperationModeState>("/api/operation_mode/state", 1);
   pub_emergency_status_ =
     create_publisher<MrmBehaviorStatus>("/system/mrm/emergency_stop/status", 1);
   sub_mrm_state_ = create_subscription<MrmState>(
@@ -146,7 +141,7 @@ void MrmHandlerScript::publishInputs(const rclcpp::Time & now)
   operation_mode.mode = OperationModeState::AUTONOMOUS;
   operation_mode.is_autoware_control_enabled = true;
   operation_mode.is_autonomous_mode_available = autonomous_available_;
-  pub_operation_mode_state_.publish(operation_mode);
+  pub_operation_mode_state_->publish(operation_mode);
 
   if (input_ticks_ < kStatusLeadTicks) {
     ++input_ticks_;

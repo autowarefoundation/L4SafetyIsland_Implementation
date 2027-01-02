@@ -24,11 +24,8 @@ nodes:
     pub:
       main_control: {}
       main_gear: {}
-      main_gear_frame: {}
       main_turn_indicators: {}
-      main_turn_indicators_frame: {}
       main_hazard_lights: {}
-      main_hazard_lights_frame: {}
       emergency_stop_control: {}
       emergency_stop_gear: {}
       emergency_stop_turn_indicators: {}
@@ -57,11 +54,8 @@ nodes:
           [
             main_control,
             main_gear,
-            main_gear_frame,
             main_turn_indicators,
-            main_turn_indicators_frame,
             main_hazard_lights,
-            main_hazard_lights_frame,
             emergency_stop_control,
             emergency_stop_gear,
             emergency_stop_turn_indicators,
@@ -84,21 +78,12 @@ topics:
   /control/command/gear_cmd:
     type: autoware_vehicle_msgs/msg/GearCommand
     pub: [control_command_gate_script/main_gear]
-  /si/e2e/control/command/gear_cmd:
-    type: std_msgs/msg/UInt8MultiArray
-    pub: [control_command_gate_script/main_gear_frame]
   /control/command/turn_indicators_cmd:
     type: autoware_vehicle_msgs/msg/TurnIndicatorsCommand
     pub: [control_command_gate_script/main_turn_indicators]
-  /si/e2e/control/command/turn_indicators_cmd:
-    type: std_msgs/msg/UInt8MultiArray
-    pub: [control_command_gate_script/main_turn_indicators_frame]
   /control/command/hazard_lights_cmd:
     type: autoware_vehicle_msgs/msg/HazardLightsCommand
     pub: [control_command_gate_script/main_hazard_lights]
-  /si/e2e/control/command/hazard_lights_cmd:
-    type: std_msgs/msg/UInt8MultiArray
-    pub: [control_command_gate_script/main_hazard_lights_frame]
   /system/emergency/control_cmd:
     type: autoware_control_msgs/msg/Control
     pub: [control_command_gate_script/emergency_stop_control]

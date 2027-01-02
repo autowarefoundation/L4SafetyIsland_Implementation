@@ -26,11 +26,6 @@ namespace autoware::safety_island_test_harness
 
 namespace
 {
-// The Data IDs of the HPC interfaces the script publishes, as the bringup's
-// launch/interfaces.contract.yaml states them.
-constexpr std::uint16_t kOperationModeStateDataId = 0x0105;
-constexpr std::uint16_t kOddStatusDataId = 0x02;
-
 namespace modes = autoware::command_mode_types::modes;
 
 // Generous: a host run measures no timing (docs/testing.md); the bounds only
@@ -92,7 +87,7 @@ SafeStopParkScript::SafeStopParkScript(rclcpp::NodeHandle handle)
   ::setvbuf(stdout, nullptr, _IONBF, 0);
 
   pub_verdict_ = create_publisher<FaultVerdict>("/si/internal/fault_verdict", 1);
-  pub_odd_status_ = CompanionPublisher<OddStatus>(*this, "/si/in/odd_status", kOddStatusDataId);
+  pub_odd_status_ = create_publisher<OddStatus>("/si/in/odd_status", 1);
   pub_velocity_ = create_publisher<VelocityReport>("/vehicle/status/velocity_status", 1);
   pub_steering_ = create_publisher<SteeringReport>("/vehicle/status/steering_status", 1);
   pub_control_mode_ = create_publisher<ControlModeReport>("/vehicle/status/control_mode", 1);
@@ -101,8 +96,7 @@ SafeStopParkScript::SafeStopParkScript(rclcpp::NodeHandle handle)
     create_publisher<geometry_msgs::msg::AccelWithCovarianceStamped>("/si/ego/acceleration", 1);
   pub_availability_ =
     create_publisher<OperationModeAvailability>("/system/operation_mode/availability", 1);
-  pub_operation_mode_state_ = CompanionPublisher<OperationModeState>(
-    *this, "/api/operation_mode/state", kOperationModeStateDataId);
+  pub_operation_mode_state_ = create_publisher<OperationModeState>("/api/operation_mode/state", 1);
   pub_transition_available_ =
     create_publisher<ModeChangeAvailable>("/system/command_mode/transition/available", 1);
   pub_transition_completed_ =
@@ -216,7 +210,7 @@ void SafeStopParkScript::publishInputs(const rclcpp::Time & now)
   OddStatus odd;
   odd.stamp = now;
   odd.geofence_valid = engaged_;
-  pub_odd_status_.publish(odd);
+  pub_odd_status_->publish(odd);
 
   VelocityReport velocity;
   velocity.header.stamp = now;
@@ -258,7 +252,7 @@ void SafeStopParkScript::publishInputs(const rclcpp::Time & now)
                           ? OperationModeState::STOP
                           : OperationModeState::AUTONOMOUS;
   operation_mode.is_autoware_control_enabled = true;
-  pub_operation_mode_state_.publish(operation_mode);
+  pub_operation_mode_state_->publish(operation_mode);
 
   ModeChangeAvailable transition;
   transition.stamp = now;

@@ -23,14 +23,13 @@ nodes:
       velocity_status: {}
       imu: {}
       reference: {}
-      reference_frame: {}
     sub:
       kinematic_state: { sampled: true }
       fault_event: { sampled: true }
     paths:
       tick:
         trigger: { timer: { rate: 100Hz } }
-        output: [velocity_status, imu, reference, reference_frame]
+        output: [velocity_status, imu, reference]
 
 topics:
   /vehicle/status/velocity_status:
@@ -42,9 +41,6 @@ topics:
   /localization/kinematic_state:
     type: nav_msgs/msg/Odometry
     pub: [vehicle_state_script/reference]
-  /si/e2e/localization/kinematic_state:
-    type: std_msgs/msg/UInt8MultiArray
-    pub: [vehicle_state_script/reference_frame]
   /si/ego/kinematic_state:
     type: nav_msgs/msg/Odometry
     sub: [vehicle_state_script/kinematic_state]

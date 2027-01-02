@@ -15,8 +15,6 @@
 #ifndef AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__VEHICLE_STATE_SCRIPT_HPP_
 #define AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__VEHICLE_STATE_SCRIPT_HPP_
 
-#include "autoware/safety_island_test_harness/companion_publisher.hpp"
-
 #include <rclcpp/rclcpp.hpp>
 
 #include <autoware_safety_island_msgs/msg/fault_event.hpp>
@@ -50,7 +48,7 @@ private:
 
   rclcpp::Publisher<autoware_vehicle_msgs::msg::VelocityReport>::SharedPtr pub_velocity_;
   rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr pub_imu_;
-  CompanionPublisher<nav_msgs::msg::Odometry> pub_reference_;
+  rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr pub_reference_;
   rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr sub_ego_;
   rclcpp::Subscription<autoware_safety_island_msgs::msg::FaultEvent>::SharedPtr sub_fault_;
   rclcpp::TimerBase::SharedPtr timer_;

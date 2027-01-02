@@ -15,8 +15,6 @@
 #ifndef AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__CONTROL_COMMAND_GATE_SCRIPT_HPP_
 #define AUTOWARE__SAFETY_ISLAND_TEST_HARNESS__CONTROL_COMMAND_GATE_SCRIPT_HPP_
 
-#include "autoware/safety_island_test_harness/companion_publisher.hpp"
-
 #include <rclcpp/rclcpp.hpp>
 
 #include <autoware_control_msgs/msg/control.hpp>
@@ -83,9 +81,9 @@ private:
     float acceleration;
     std::uint8_t gear;
     rclcpp::Publisher<Control>::SharedPtr control;
-    CompanionPublisher<GearCommand> gear_pub;
-    CompanionPublisher<TurnIndicatorsCommand> turn_indicators;
-    CompanionPublisher<HazardLightsCommand> hazard_lights;
+    rclcpp::Publisher<GearCommand>::SharedPtr gear_pub;
+    rclcpp::Publisher<TurnIndicatorsCommand>::SharedPtr turn_indicators;
+    rclcpp::Publisher<HazardLightsCommand>::SharedPtr hazard_lights;
   };
 
   struct Limits

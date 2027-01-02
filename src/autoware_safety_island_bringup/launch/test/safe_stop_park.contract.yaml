@@ -9,7 +9,6 @@ nodes:
     pub:
       fault_verdict: {}
       odd_status: {}
-      odd_status_frame: {}
       velocity_status: {}
       steering_status: {}
       control_mode: {}
@@ -17,7 +16,6 @@ nodes:
       acceleration: {}
       availability: {}
       operation_mode_state: {}
-      operation_mode_state_frame: {}
       transition_available: {}
       transition_completed: {}
     sub:
@@ -36,7 +34,6 @@ nodes:
           [
             fault_verdict,
             odd_status,
-            odd_status_frame,
             velocity_status,
             steering_status,
             control_mode,
@@ -44,7 +41,6 @@ nodes:
             acceleration,
             availability,
             operation_mode_state,
-            operation_mode_state_frame,
             transition_available,
             transition_completed,
           ]
@@ -56,9 +52,6 @@ topics:
   /si/in/odd_status:
     type: autoware_safety_island_msgs/msg/OddStatus
     pub: [safe_stop_park_script/odd_status]
-  /si/e2e/si/in/odd_status:
-    type: std_msgs/msg/UInt8MultiArray
-    pub: [safe_stop_park_script/odd_status_frame]
   /vehicle/status/velocity_status:
     type: autoware_vehicle_msgs/msg/VelocityReport
     pub: [safe_stop_park_script/velocity_status]
@@ -80,9 +73,6 @@ topics:
   /api/operation_mode/state:
     type: autoware_adapi_v1_msgs/msg/OperationModeState
     pub: [safe_stop_park_script/operation_mode_state]
-  /si/e2e/api/operation_mode/state:
-    type: std_msgs/msg/UInt8MultiArray
-    pub: [safe_stop_park_script/operation_mode_state_frame]
   /system/command_mode/transition/available:
     type: tier4_system_msgs/msg/ModeChangeAvailable
     pub: [safe_stop_park_script/transition_available]

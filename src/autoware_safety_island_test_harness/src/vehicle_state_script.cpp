@@ -29,10 +29,6 @@ using sensor_msgs::msg::Imu;
 
 namespace
 {
-// The HPC reference's Data ID, as the bringup's launch/interfaces.contract.yaml
-// states it.
-constexpr std::uint16_t kReferenceDataId = 0x0103;
-
 // A stamp further than this from the script's clock is not ROS time
 // (a monotonic clock since boot reads years off).
 constexpr double kStampSlack = 1.0;
@@ -75,8 +71,7 @@ VehicleStateScript::VehicleStateScript(rclcpp::NodeHandle handle)
 
   pub_velocity_ = create_publisher<VelocityReport>("/vehicle/status/velocity_status", 1);
   pub_imu_ = create_publisher<Imu>("/si/sensing/imu", 1);
-  pub_reference_ =
-    CompanionPublisher<Odometry>(*this, "/localization/kinematic_state", kReferenceDataId);
+  pub_reference_ = create_publisher<Odometry>("/localization/kinematic_state", 1);
   sub_ego_ = create_subscription<Odometry>(
     "/si/ego/kinematic_state", 1, std::bind(&VehicleStateScript::onEgo, this, _1));
   sub_fault_ = create_subscription<FaultEvent>(
@@ -131,7 +126,7 @@ void VehicleStateScript::onTick()
     reference.pose.covariance[7] = 0.01;
     reference.pose.covariance[kYawRate] = 0.0001;
     reference.twist.twist.linear.x = kSpeed;
-    pub_reference_.publish(reference);
+    pub_reference_->publish(reference);
   }
 }
 
