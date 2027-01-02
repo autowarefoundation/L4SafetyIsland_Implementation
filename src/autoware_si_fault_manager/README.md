@@ -24,6 +24,8 @@ The logic is `si_nodes::fault_manager::FaultManager`, a pure step function in
 | `N2`      | D3   | 2                    | connected       |
 | `N9`      | D22  | 9                    | connected       |
 | `N17`     | C20  | 17                   | connected       |
+| `N4`      | none | 4                    | connected       |
+| `I9`      | none | 109                  | connected       |
 | `N16`     | C19  | 16                   | none yet        |
 | `I19`     | C21  | 119                  | none yet        |
 | `I20`     | C22  | 120                  | none yet        |
@@ -40,21 +42,29 @@ code, the port allowed to raise it, and its reaction. The verdict is the most
 severe raised row; a tie goes to the port that comes first above, so the FSI
 line wins every tie.
 
-| Code                    | Port  | Reaction                         | Verdict severity |
-| :---------------------- | :---- | :------------------------------- | :--------------- |
-| `FSI_SOC_ERROR`         | FSI   | take authority (PROVISIONAL)     | `HPC_LOST`       |
-| `E2E_VERIFY_FAIL`       | `N1`  | record only                      | `NONE`           |
-| `TIME_BASE_INVALID`     | `N1`  | degrade (PROVISIONAL)            | `DEGRADE`        |
-| `HPC_LIVENESS_LOST`     | `N2`  | take authority                   | `HPC_LOST`       |
-| `HPC_COMMAND_INVALID`   | `N2`  | take authority (PROVISIONAL)     | `HPC_LOST`       |
-| `ACTUATOR_NOT_TRACKING` | `N9`  | emergency stop (B4)              | `BLACKOUT`       |
-| `SENSING_BLACKOUT`      | `N17` | emergency stop (B4)              | `BLACKOUT`       |
-| `SENSING_BLACKOUT`      | `N16` | emergency stop (B4), no producer | `BLACKOUT`       |
+| Code                        | Port  | Reaction                         | Verdict severity |
+| :-------------------------- | :---- | :------------------------------- | :--------------- |
+| `FSI_SOC_ERROR`             | FSI   | take authority (PROVISIONAL)     | `HPC_LOST`       |
+| `E2E_VERIFY_FAIL`           | `N1`  | record only                      | `NONE`           |
+| `TIME_BASE_INVALID`         | `N1`  | degrade (PROVISIONAL)            | `DEGRADE`        |
+| `HPC_LIVENESS_LOST`         | `N2`  | take authority                   | `HPC_LOST`       |
+| `HPC_COMMAND_INVALID`       | `N2`  | take authority (PROVISIONAL)     | `HPC_LOST`       |
+| `ACTUATOR_NOT_TRACKING`     | `N9`  | emergency stop (B4)              | `BLACKOUT`       |
+| `SENSING_BLACKOUT`          | `N17` | emergency stop (B4)              | `BLACKOUT`       |
+| `ODOMETRY_DIVERGED`         | `N4`  | degrade (PROVISIONAL)            | `DEGRADE`        |
+| `NOMINAL_CONTROLLER_FAILED` | `I9`  | degrade                          | `DEGRADE`        |
+| `SENSING_BLACKOUT`          | `N16` | emergency stop (B4), no producer | `BLACKOUT`       |
 
 `SENSING_BLACKOUT` is B4's code alone. The in-lane stop that B3 degrades to
 when no refuge is found gets its own code and row with the pull-over (WP6),
 so the two stay separable in the DTC store and in the HARA (design V1.0
 section 3.1, B4).
+
+`NOMINAL_CONTROLLER_FAILED` is a failed solve of the nominal controller:
+`I10`'s OSQP solve stopped at its iteration cap or time budget, and `I9`
+reports it (design V1.0 section 4.2, issue #157). The degrade is for `I2` to
+select the fallback tier; until a fallback mode exists (#10), `I2` admits
+none, and `I9`'s own stop command is the only reaction.
 
 A raised row stays raised for the drive cycle: leaving a reaction is `N3`'s
 decision, not a fault that went quiet.

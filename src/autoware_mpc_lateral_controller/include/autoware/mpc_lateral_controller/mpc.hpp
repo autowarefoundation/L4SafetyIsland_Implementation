@@ -234,6 +234,8 @@ struct MpcResult
   Trajectory predicted_trajectory{};
   Float32MultiArrayStamped diagnostic{};
   std::optional<MpcDebugTopicMessage> debug_msgs{};
+  // The QP solve stopped at its iteration cap or its time budget.
+  bool qp_bound_reached{false};
 };
 
 /**
@@ -268,6 +270,9 @@ private:
 
   // Wall time the latest call of the solver took [ms].
   double m_qp_solve_time_ms = 0.0;
+
+  // The latest call of the solver stopped at its iteration cap or its time budget.
+  bool m_qp_bound_reached = false;
 
   double m_lateral_error_prev = 0.0;  // Previous lateral error for derivative calculation.
   double m_yaw_error_prev = 0.0;      // Previous heading error for derivative calculation.

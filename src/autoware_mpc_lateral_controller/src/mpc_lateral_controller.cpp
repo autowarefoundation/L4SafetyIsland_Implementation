@@ -231,11 +231,12 @@ MpcLateralControllerResult MpcLateralController::runDetailed(
   result.steering_offset.data = static_cast<float>(m_steering_offset_filtered_);
 
   const auto createLateralOutput =
-    [this, &stamp](
+    [this, &stamp, &mpc_solved_status](
       const auto & cmd, const bool is_mpc_solved,
       const auto & cmd_horizon) -> trajectory_follower::LateralOutput {
     trajectory_follower::LateralOutput output;
     output.control_cmd = createCtrlCmdMsg(cmd, stamp);
+    output.is_solve_bound_reached = mpc_solved_status.qp_bound_reached;
     output.control_cmd_horizon = createCtrlCmdHorizonMsg(cmd_horizon, stamp);
     // To be sure current steering of the vehicle is desired steering angle, we need to check
     // following conditions.

@@ -242,6 +242,7 @@ MpcResult MPC::calculateMPC(
     current_kinematics.twist.twist.linear.x);
   if (!opt_result) {
     MpcResult failure_result{false, fmt::format("optimization failure ({}).", opt_result.error())};
+    failure_result.qp_bound_reached = m_qp_bound_reached;
     failure_result.debug_msgs = debug_msgs;
     setHeader(failure_result, stamp, m_reference_trajectory_frame_id);
     return failure_result;
@@ -834,6 +835,7 @@ tl::expected<VectorXd, std::string> MPC::executeOptimization(
   const double current_velocity)
 {
   VectorXd Uex;
+  m_qp_bound_reached = false;
 
   if (!isValid(m)) {
     return tl::make_unexpected("invalid model matrix");
@@ -873,6 +875,7 @@ tl::expected<VectorXd, std::string> MPC::executeOptimization(
   const auto solve_result = m_qpsolver_ptr->solve(H, f.transpose(), A, lb, ub, lbA, ubA, Uex);
   auto t_end = std::chrono::system_clock::now();
   if (!solve_result.success) {
+    m_qp_bound_reached = solve_result.bound_reached;
     AW_MPC_WARN(*m_writer, "{}", solve_result.warning_message);
     return tl::make_unexpected("qp solver error");
   }

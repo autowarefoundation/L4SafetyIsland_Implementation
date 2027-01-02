@@ -1,5 +1,6 @@
 # The inputs of trajectory_follower.launch.xml come from outside the test
-# until its script exists: I9-I12 state their own endpoints in ../nodes/.
+# until its script exists, and its fault event goes to N8 outside it: I9-I12
+# state their own endpoints in ../nodes/.
 
 rlm: v0.3.51
 
@@ -21,3 +22,6 @@ topics:
   /vehicle/status/steering_status:
     type: autoware_vehicle_msgs/msg/SteeringReport
     external: pub
+  /si/internal/fault_event:
+    type: autoware_safety_island_msgs/msg/FaultEvent
+    external: sub

@@ -109,7 +109,10 @@ expect = ["route_state_script: PASS"]
 expect = ["safe_stop_park_script: PASS"]
 
 [image.host_test_command_mode_decider]
-expect = ["command_mode_decider_script: PASS"]
+expect = [
+  "command_mode_decider_script: NOMINAL_CONTROLLER_FAILED at DEGRADE: no fallback mode admitted (#10)",
+  "command_mode_decider_script: PASS",
+]
 
 [image.host_test_command_mode_switcher]
 expect = ["command_mode_switcher_script: PASS"]

@@ -87,6 +87,12 @@ Each row admits:
 - The fallback modes (pull over, comfortable stop) and the external ones
   (local, remote) have no island source yet and are admitted nowhere; B2
   and B3 decide the emergency stop until their sources exist.
+- A failed solve of the nominal controller reaches the table as `N8`'s
+  `DEGRADE` (`NOMINAL_CONTROLLER_FAILED` from `I9`, issue #157), meant to
+  select the fallback tier. Until a fallback mode exists (`I13`, #10) none
+  is admitted, so `ADS_ACTIVE` and `DEGRADED` keep the autonomous mode, and
+  `I9`'s own stop command is the reaction. The table reads the severity
+  only; selecting the fallback tier on this code alone comes with #10.
 - The availability is stamped with the older of the two inputs, so
   Autoware's 1 s availability timeout leaves no mode, the gate's built-in
   stop, once either input is silent.
@@ -109,7 +115,8 @@ The bringup launches the node, so `launch/` is not kept. Autoware ships no
 unit tests for this package at 0.53.2; pre-commit runs `clang-format` and
 `cpplint` on it here, and `host_test_command_mode_decider`
 (`autoware_safety_island_test_harness`) checks every row of the table with
-both requests, the rank order, and the inputs going silent.
+both requests, the rank order, a `NOMINAL_CONTROLLER_FAILED` verdict, and
+the inputs going silent.
 
 | Change                                                                                                                | Why                                                                                                  |
 | :-------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |

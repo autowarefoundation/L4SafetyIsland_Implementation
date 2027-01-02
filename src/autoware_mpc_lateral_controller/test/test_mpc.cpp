@@ -259,6 +259,7 @@ TEST_F(MPCTest, OsqpCalculate)
   const auto odom = makeOdometry(pose_zero, default_velocity);
   const auto mpc_result = mpc->calculateMPC(neutral_steer, odom, odom.header.stamp);
   EXPECT_TRUE(mpc_result.result);
+  EXPECT_FALSE(mpc_result.qp_bound_reached);
   EXPECT_EQ(mpc_result.ctrl_cmd.steering_tire_angle, 0.0f);
   EXPECT_EQ(mpc_result.ctrl_cmd.steering_tire_rotation_rate, 0.0f);
   EXPECT_EQ(mpc_result.ctrl_cmd_horizon.controls.size(), param.prediction_horizon);
@@ -281,6 +282,7 @@ TEST_F(MPCTest, OsqpIterationCapFailsTheSolve)
   const auto odom = makeOdometry(pose_zero, default_velocity);
   const auto mpc_result = mpc->calculateMPC(neutral_steer, odom, odom.header.stamp);
   EXPECT_FALSE(mpc_result.result);
+  EXPECT_TRUE(mpc_result.qp_bound_reached);
   EXPECT_EQ(qpsolver_ptr->getTakenIter(), 1);
 }
 
@@ -296,6 +298,7 @@ TEST_F(MPCTest, OsqpTimeBudgetFailsTheSolve)
   const auto odom = makeOdometry(pose_zero, default_velocity);
   const auto mpc_result = mpc->calculateMPC(neutral_steer, odom, odom.header.stamp);
   EXPECT_FALSE(mpc_result.result);
+  EXPECT_TRUE(mpc_result.qp_bound_reached);
 }
 
 TEST_F(MPCTest, OsqpCalculateRightTurn)

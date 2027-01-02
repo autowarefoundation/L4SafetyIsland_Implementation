@@ -18,6 +18,9 @@ uint32 CODE_SENSING_BLACKOUT = 6
 uint32 CODE_FSI_SOC_ERROR = 7
 # N4: the HPC's odometry diverges from the island's dead reckoning.
 uint32 CODE_ODOMETRY_DIVERGED = 8
+# I9: the nominal controller's solve stopped at its iteration cap or time
+# budget (I10).
+uint32 CODE_NOMINAL_CONTROLLER_FAILED = 9
 
 builtin_interfaces/Time stamp
 

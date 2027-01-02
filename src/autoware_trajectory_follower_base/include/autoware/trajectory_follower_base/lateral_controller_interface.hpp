@@ -34,6 +34,8 @@ struct LateralOutput
   Lateral control_cmd;
   LateralHorizon control_cmd_horizon;
   LateralSyncData sync_data;
+  // The controller's solve stopped at its iteration cap or its time budget.
+  bool is_solve_bound_reached{false};
 };
 
 class LateralControllerInterface
