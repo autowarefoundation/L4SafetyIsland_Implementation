@@ -26,3 +26,7 @@
 # `mono8`; 16 holds the other common names.
 "sensor_msgs/Image.encoding" = { cap = 16, mode = "inline" }
 "sensor_msgs/Image.data" = { cap = 768, mode = "inline" }
+# The trajectory I9 to I12 follow. The HPC's is resampled to the island's
+# fixed capacity before it is sent (design V1.0 sections 7 H5 and 8.1: at
+# most 250 points).
+"autoware_planning_msgs/Trajectory.points" = { cap = 250, mode = "inline" }
