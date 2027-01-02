@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of N7 (issue #37): the script plays N3's island mode (D17),
+       N1's last valid trajectory (B5) and N4's ego state, drives the vehicle
+       along N7's trajectory, and checks the trajectory, the gear and the
+       state. It reads N7's parameter file for the deceleration it checks
+       against. I13 is not ported yet (#10), so nothing tracks the
+       trajectory but the script. -->
+  <include file="$(dirname)/../nodes/si_mrm_planner.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="mrm_planner_script" name="mrm_planner_script">
+    <param from="$(dirname)/../../config/least_cost/si_mrm_planner.param.yaml"/>
+  </node>
+</launch>

@@ -24,6 +24,7 @@
 pub mod actuator_supervisor;
 pub mod fault_manager;
 pub mod hpc_supervisor;
+pub mod mrm_planner;
 pub mod sensor_health;
 pub mod state_machine;
 pub mod synthetic_load;

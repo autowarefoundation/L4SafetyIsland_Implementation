@@ -1,0 +1,54 @@
+# The scripted island mode of N3, trajectory of N1 and ego state of N4 of
+# mrm_planner.launch.xml. The endpoints of N7 are in ../nodes/.
+
+rlm: v0.3.51
+
+nodes:
+  mrm_planner_script:
+    params:
+      deceleration_mmps2: { type: integer }
+      jerk_mmps3: { type: integer }
+      max_lateral_acceleration_mmps2: { type: integer }
+      max_steering_rate_mradps: { type: integer }
+      wheelbase_mm: { type: integer }
+      max_path_offset_mm: { type: integer }
+      min_point_spacing_mm: { type: integer }
+      standstill_speed_mmps: { type: integer }
+      ego_timeout_ms: { type: integer }
+      path_max_age_ms: { type: integer }
+    pub:
+      island_mode: {}
+      trajectory: {}
+      kinematic_state: {}
+      acceleration: {}
+    sub:
+      fallback_trajectory: { sampled: true }
+      gear_cmd: { sampled: true }
+      state: { sampled: true }
+    paths:
+      tick:
+        trigger: { timer: { rate: 50Hz } }
+        output: [island_mode, trajectory, kinematic_state, acceleration]
+
+topics:
+  /si/internal/island_mode:
+    type: autoware_safety_island_msgs/msg/IslandMode
+    pub: [mrm_planner_script/island_mode]
+  /si/verified/trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    pub: [mrm_planner_script/trajectory]
+  /si/ego/kinematic_state:
+    type: nav_msgs/msg/Odometry
+    pub: [mrm_planner_script/kinematic_state]
+  /si/ego/acceleration:
+    type: geometry_msgs/msg/AccelWithCovarianceStamped
+    pub: [mrm_planner_script/acceleration]
+  /si/fallback/trajectory:
+    type: autoware_planning_msgs/msg/Trajectory
+    sub: [mrm_planner_script/fallback_trajectory]
+  /si/fallback/gear_cmd:
+    type: autoware_vehicle_msgs/msg/GearCommand
+    sub: [mrm_planner_script/gear_cmd]
+  /si/internal/mrm_planner/state:
+    type: autoware_adapi_v1_msgs/msg/MrmState
+    sub: [mrm_planner_script/state]

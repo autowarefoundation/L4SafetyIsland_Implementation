@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parameters for si_mrm_planner",
+  "type": "object",
+  "definitions": {
+    "si_mrm_planner": {
+      "type": "object",
+      "properties": {
+        "deceleration_mmps2": {
+          "type": "integer",
+          "description": "The ramp's deceleration to standstill, and the hard bound on the emitted deceleration. PROVISIONAL: the declared fallback deceleration is at most 2 m/s^2 (design V1.0 section 3.1 B2, open decision 14).",
+          "default": 2000,
+          "minimum": 1
+        },
+        "jerk_mmps3": {
+          "type": "integer",
+          "description": "The ramp's jerk, and the hard bound on the emitted longitudinal jerk. PROVISIONAL: design V1.0 sections 6.3 and 9.4 name the jerk bound without a value.",
+          "default": 1000,
+          "minimum": 1
+        },
+        "max_lateral_acceleration_mmps2": {
+          "type": "integer",
+          "description": "The hard bound on the lateral acceleration along the emitted trajectory (speed^2 x curvature). PROVISIONAL: design V1.0 sections 6.3 and 9.4 name the bound without a value; the gate's transition filter allows 2 m/s^2.",
+          "default": 2000,
+          "minimum": 1
+        },
+        "max_steering_rate_mradps": {
+          "type": "integer",
+          "description": "The hard bound on the rate of the front wheel angle along the emitted trajectory. PROVISIONAL: design V1.0 sections 6.3 and 9.4 name the bound without a value; the gate's filter allows 1 rad/s.",
+          "default": 300,
+          "minimum": 1
+        },
+        "wheelbase_mm": {
+          "type": "integer",
+          "description": "The wheelbase that turns the path's curvature into a front wheel angle. PROVISIONAL: the gate's wheel_base; the vehicle's value replaces it.",
+          "default": 2790,
+          "minimum": 1
+        },
+        "max_path_offset_mm": {
+          "type": "integer",
+          "description": "The farthest the ego may be from the remembered path; beyond it the stop is refused. PROVISIONAL: design V1.0 states no value.",
+          "default": 1000,
+          "minimum": 1
+        },
+        "min_point_spacing_mm": {
+          "type": "integer",
+          "description": "The least spacing of the emitted trajectory's points; a longer stop spreads its 50 points wider. PROVISIONAL.",
+          "default": 1000,
+          "minimum": 1
+        },
+        "standstill_speed_mmps": {
+          "type": "integer",
+          "description": "The ego speed at or below which, once the ramp has ended, standstill is reached. PROVISIONAL: as N9's.",
+          "default": 100,
+          "minimum": 0
+        },
+        "ego_timeout_ms": {
+          "type": "integer",
+          "description": "The age of N4's ego state beyond which it is lost and the stop refused. PROVISIONAL: ten periods of N4's 100 Hz output.",
+          "default": 100,
+          "minimum": 1
+        },
+        "path_max_age_ms": {
+          "type": "integer",
+          "description": "The oldest the last valid trajectory of N1 may be at activation. PROVISIONAL: N1's 300 ms age limit (design V1.0 section 8.1), the HPC-loss detection and N3's staging, with margin.",
+          "default": 1000,
+          "minimum": 1
+        }
+      },
+      "required": [
+        "deceleration_mmps2",
+        "jerk_mmps3",
+        "max_lateral_acceleration_mmps2",
+        "max_steering_rate_mradps",
+        "wheelbase_mm",
+        "max_path_offset_mm",
+        "min_point_spacing_mm",
+        "standstill_speed_mmps",
+        "ego_timeout_ms",
+        "path_max_age_ms"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "/**": {
+      "type": "object",
+      "properties": {
+        "ros__parameters": {
+          "$ref": "#/definitions/si_mrm_planner"
+        }
+      },
+      "required": ["ros__parameters"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["/**"],
+  "additionalProperties": false
+}
