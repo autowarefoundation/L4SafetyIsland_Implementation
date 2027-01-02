@@ -61,7 +61,8 @@ ssv2:
   initialize_duration: 150
 # One attachment per run starts the case's processes on the ego's middleware: the HPC
 # heartbeat, the island's stand-ins, the vehicle gate, the fault injector, the link
-# mutator (when asked) and the recorder. It writes into attachments/case/ of the run
+# mutator (when asked) and the recorder. The island's camera runs from before the island
+# starts (island-up.sh, L4SI_ISLAND_CAMERA). It writes into attachments/case/ of the run
 # directory.
 attachments:
   - name: case
@@ -69,8 +70,8 @@ attachments:
     required: true
     stop_timeout: 20
 # Programs over the finished run (case/judges.py), recorded beside scensim's verdict in
-# judges/<name>.json. The fault judges apply to a run whose scenario injected a fault; the
-# gate judge to every run.
+# judges/<name>.json. Each fault judge applies to a run whose scenario injected its fault
+# and passes as not applicable in another; the gate judge applies to every run.
 judges:
   - name: expectation
     run: [bash, case/judge.sh, expectation]
@@ -88,6 +89,16 @@ judges:
     version: "1"
   - name: gate
     run: [bash, case/judge.sh, gate]
+    version: "1"
+    needs: [gap_trace]
+  # Demo D1 (#36): B4 after the camera loss, and the escalation when the actuators do not
+  # track during it.
+  - name: b4
+    run: [bash, case/judge.sh, b4]
+    version: "1"
+    needs: [gap_trace]
+  - name: actuators
+    run: [bash, case/judge.sh, actuators]
     version: "1"
     needs: [gap_trace]
 logging:

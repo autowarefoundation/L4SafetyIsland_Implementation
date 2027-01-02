@@ -24,6 +24,11 @@
 #                       `session open`)
 #   L4SI_ISLAND_READY_TIMEOUT  seconds to wait for it (default 300, the build included)
 #   L4SI_NROS           the nros CLI (default: nros on PATH)
+#   L4SI_ISLAND_CAMERA  a command that is the island's camera (the fault cases': case/camera.py),
+#                       started before the island so a camera watcher in the image sees
+#                       frames from its first step; its pid is $L4SI_STATE/island-camera.pid
+#   L4SI_HPC_LINK       0: no HPC link stand-in (the fault cases bring their own, frozen with
+#                       the HPC); default 1
 #
 # The island runs in the background and is stopped by island-down.sh (SIGINT to its process
 # group; `nros run` stops the image). Its console is $L4SI_STATE/island.log; the nodes it
@@ -74,6 +79,14 @@ external)
     ;;
 *) die 3 "unknown L4SI_ISLAND_TARGET=$target (host, qemu, board, external)" ;;
 esac
+
+if [ -n "${L4SI_ISLAND_CAMERA:-}" ]; then
+    log "starting the island's camera: $L4SI_ISLAND_CAMERA"
+    (cd "$L4SI_STATE" && RMW_IMPLEMENTATION=rmw_zenoh_cpp ROS_DOMAIN_ID="${L4SI_ISLAND_DOMAIN:-0}" \
+        ZENOH_CONFIG_OVERRIDE="connect/endpoints=[\"$L4SI_ZENOH_ROUTER\"]" \
+        exec setsid bash -c "exec $L4SI_ISLAND_CAMERA") >"$L4SI_STATE/island-camera.log" 2>&1 </dev/null &
+    echo $! >"$L4SI_STATE/island-camera.pid"
+fi
 
 log "building the island ($target): $build"
 (cd "$L4SI_ROOT" && bash -c "$build") >"$L4SI_STATE/island-build.log" 2>&1 ||
@@ -135,6 +148,7 @@ log "island nodes: $(echo "$now" | tr '\n' ' ')"
 
 # The HPC side of the island's link (heartbeat and capability): N2 offers Autoware the
 # autonomous mode only while they arrive. Python needs the island's messages, built here.
+[ "${L4SI_HPC_LINK:-1}" = 0 ] && exit 0
 ws="$L4SI_WORK/msgs-ws"
 log "building autoware_safety_island_msgs for the HPC link ($ws)"
 mkdir -p "$ws"

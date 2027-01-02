@@ -3,9 +3,15 @@
 # first case is hpc-lost (ci/testbench-island/case/README.md). Not part of the merge gate.
 #
 # Inputs (dispatch): `island` picks the island's tier (ci/scripts/island-up.sh): host (the
-# bringup's host image, `nros run`), none (no island: Autoware whole, the vehicle gate
-# alone; with suites/no_island.yaml) or board (the S32Z2 EVB, `nros flash --monitor`; not
-# wired yet, the job says why and fails).
+# bringup's host image, `nros run`), qemu (the Cortex-R52 image in QEMU), none (no island:
+# Autoware whole, the vehicle gate alone; with suites/no_island.yaml) or board (the S32Z2
+# EVB, `nros flash --monitor`; not wired yet, the job says why and fails). `image` names
+# the island's image of system.toml (default: host, or qemu_r52 for qemu). `demo_d1` runs
+# demo D1 instead (job demo-d1).
+#
+# demo-d1 (issue #36, WP0-WP3-SafetyFloor.md section 5): scenarios 1 to 5, each suite in
+# a job of its own, since B4 and the HPC-loss stop hold for the island's drive cycle; on
+# the host image and in QEMU. Scenario 6 (corrupted HPC traffic) needs N1 in the image.
 #
 # Same gating as integration.yaml: the job runs only where the repository variable
 # L4SI_INTEGRATION_RUNNER is `true` (a runner labelled `l4si-integration` exists), and on
@@ -21,12 +27,20 @@ on:
       island:
         description: the island's tier
         type: choice
-        options: [host, none, board]
+        options: [host, qemu, none, board]
         default: host
+      image:
+        description: the island's image of system.toml (empty for the tier's default)
+        type: string
+        default: ""
       suite:
         description: scensim suite or scenario, relative to ci/testbench-island
         type: string
         default: suites/hpc_lost.yaml
+      demo_d1:
+        description: run demo D1's scenarios 1 to 5 (job demo-d1) instead
+        type: boolean
+        default: false
   merge_group:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -59,16 +73,20 @@ jobs:
       (
         (github.event_name == 'pull_request' && needs.require-label.outputs.result == 'true') ||
         (github.event_name == 'merge_group' && vars.L4SI_SCENARIO_IN_MERGE_QUEUE == 'true') ||
-        github.event_name == 'workflow_dispatch'
+        (github.event_name == 'workflow_dispatch' && !inputs.demo_d1)
       )
     runs-on: [self-hosted, l4si-integration]
     timeout-minutes: 90
     env:
       L4SI_ISLAND_TARGET: ${{ inputs.island || 'host' }}
+      L4SI_ISLAND_IMAGE: ${{ inputs.image }}
       L4SI_SUITE: ${{ inputs.suite || 'suites/hpc_lost.yaml' }}
     steps:
+      # The Autoware message submodules: the island is built from this checkout.
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Versions
         run: |
@@ -99,6 +117,68 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: scenario-${{ env.L4SI_ISLAND_TARGET }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.L4SI_WORK }}/artifacts
+          retention-days: 14
+          if-no-files-found: warn
+
+  # Demo D1 (#36): scenarios 1 to 5, one suite per job on a fresh island, on the host image
+  # and the Cortex-R52 image in QEMU; the demo's images carry N17 (launch/test/demo_d1.launch.xml).
+  # The run page of each job is its summary; the measured values go to the issue.
+  demo-d1:
+    needs: require-label
+    if: >-
+      !cancelled() &&
+      vars.L4SI_INTEGRATION_RUNNER == 'true' &&
+      (
+        (github.event_name == 'pull_request' && needs.require-label.outputs.result == 'true') ||
+        (github.event_name == 'workflow_dispatch' && inputs.demo_d1)
+      )
+    runs-on: [self-hosted, l4si-integration]
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        island: [host, qemu]
+        case:
+          - name: hpc-lost
+            suite: suites/hpc_lost.yaml
+            demo: false
+          - name: camera-blackout
+            suite: suites/camera_blackout.yaml
+            demo: true
+          - name: blackout-while-stopping
+            suite: suites/blackout_while_stopping.yaml
+            demo: true
+          - name: actuators-b4
+            suite: suites/actuators_b4.yaml
+            demo: true
+    env:
+      L4SI_ISLAND_TARGET: ${{ matrix.island }}
+      # hpc-lost runs on the deployment image; the others need N17, in the demo's images.
+      L4SI_ISLAND_IMAGE: >-
+        ${{ matrix.island == 'host' && (matrix.case.demo && 'host_demo_d1' || 'host')
+        || (matrix.case.demo && 'qemu_r52_demo_d1' || 'qemu_r52') }}
+      L4SI_SUITE: ${{ matrix.case.suite }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Versions
+        run: |
+          echo "L4SI_WORK=$RUNNER_TEMP/l4si-scenario" >> "$GITHUB_ENV"
+          cat /etc/l4si/versions
+          echo "island: $L4SI_ISLAND_TARGET $L4SI_ISLAND_IMAGE, suite: $L4SI_SUITE"
+
+      - name: Run the scenario
+        run: ci/scripts/scenario.sh "$L4SI_SUITE"
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-d1-${{ matrix.case.name }}-${{ matrix.island }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.L4SI_WORK }}/artifacts
           retention-days: 14
           if-no-files-found: warn

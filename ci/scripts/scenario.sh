@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cspell:ignore colcon DBUILD
+# cspell:ignore colcon DBUILD PIDFILE
 # shellcheck disable=SC1091 # lib.sh is sourced by path
 # The fault cases with the safety island in the loop (ci/testbench-island):
 #   scenario.sh [suite]             default: suites/hpc_lost.yaml
@@ -7,6 +7,8 @@
 #   L4SI_ISLAND_TARGET=none         no island: Autoware whole, the vehicle gate alone between
 #                                   it and the car (suites/no_island.yaml)
 #   L4SI_LINK_MUTATION=...          the link mutator on the HPC heartbeat (case/link_mutator.py)
+#   L4SI_ISLAND_IMAGE=host_demo_d1  demo D1's island (the host image and N17); qemu_r52_demo_d1
+#                                   with L4SI_ISLAND_TARGET=qemu (case/README.md, "Demo D1")
 #
 # Builds the island's message package for the case's ROS processes, then the same up, run,
 # collect, down as integration.sh, then the run page (report.md: verdict table, timeline)
@@ -28,6 +30,12 @@ export L4SI_MSGS_WS="$L4SI_WORK/msgs-ws"
 export L4SI_FAULT_TRIGGER="$L4SI_TESTBENCH/case/trigger.sh"
 export L4SI_ISLAND_LOG="$L4SI_STATE/island.log"
 export L4SI_ISLAND_NODES="$L4SI_STATE/island_nodes.txt"
+# The island's camera runs from before the island (island-up.sh); the fault injector
+# unplugs it by its pid file. The case's HPC heartbeat, frozen with the HPC, replaces
+# island-up.sh's HPC link stand-in.
+export L4SI_ISLAND_CAMERA="python3 $L4SI_TESTBENCH/case/camera.py"
+export L4SI_CAMERA_PIDFILE="$L4SI_STATE/island-camera.pid"
+export L4SI_HPC_LINK=0
 
 mkdir -p "$L4SI_MSGS_WS"
 log "building autoware_safety_island_msgs for the case's processes ($L4SI_MSGS_WS)"

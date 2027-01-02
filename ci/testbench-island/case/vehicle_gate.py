@@ -1,4 +1,4 @@
-# cspell:ignore caselog
+# cspell:ignore caselog DGRAM
 """Vehicle side: the gate between the island and the simulated car (the car's VCU input).
 
 The CARLA bridge takes its commands on /vehicle/arbiter/* (launch/ego.launch.xml) and this
@@ -25,8 +25,15 @@ It never reads Autoware's /control/command/*.
   reports MRM_SUCCEEDED or MRM_COMPLETE, then PARK.
 - When nothing arrives on /si/command/control_cmd, it publishes nothing: the bridge's
   command timeout is the last resort (RFC 5.3).
+- The brake fault (the injector's `brake-ignored`, to 127.0.0.1:L4SI_GATE_PORT): for
+  L4SI_BRAKE_IGNORE_S (4 s) the car does not brake. Every forwarded control command that
+  decelerates goes to the car with acceleration 0, whatever the island asked; then the
+  brake acts again. It stands for an actuator that does not track (design V1.0 sections
+  3.1 B4 and 6.1, N9).
 """
 
+import os
+import socket
 import sys
 import time
 
@@ -49,6 +56,8 @@ from sides import side
 from autoware_safety_island_msgs.msg import IslandMode
 
 ARM_HOLD_S = 3.0
+FAULT_PORT = int(os.environ.get("L4SI_GATE_PORT", "47481"))
+BRAKE_IGNORE_S = float(os.environ.get("L4SI_BRAKE_IGNORE_S", "4.0"))
 SILENT_S = 0.3
 MRM_STATE = "/system/fail_safe/mrm_state"
 ISLAND_MODE = "/si/internal/island_mode"
@@ -102,7 +111,13 @@ class Gate(Node):
         self.first_after_latch = False
         self.last_control = None
         self.control_silent = False
+        self.brake_ignored_until = None
+        self.brake_dropped = 0
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.sock.bind(("127.0.0.1", FAULT_PORT))
+        self.sock.setblocking(False)
         self.create_timer(0.1, self.tick)
+        self.create_timer(0.01, self.poll_faults)
         log.write(
             "started",
             inputs="/si/command/*, /system/fail_safe/mrm_state, /si/internal/island_mode",
@@ -119,6 +134,7 @@ class Gate(Node):
             self.first.add(name)
             self.log.write("first_forward", topic=name)
         if name == "control_cmd":
+            self.apply_brake_fault(msg)
             now = time.monotonic()
             if self.control_silent:
                 self.log.write("input_resumed", topic=name, silent_s=now - self.last_control)
@@ -135,6 +151,31 @@ class Gate(Node):
             if not self.first_after_latch:
                 self.first_after_latch = True
                 self.log.write("first_forward_after_latch", topic=name)
+
+    def poll_faults(self):
+        while True:
+            try:
+                data, _peer = self.sock.recvfrom(256)
+            except BlockingIOError:
+                break
+            verb = data.decode(errors="replace").strip()
+            if verb == "brake-ignored" and self.brake_ignored_until is None:
+                self.brake_ignored_until = time.monotonic() + BRAKE_IGNORE_S
+                self.brake_dropped = 0
+                self.log.write("brake_ignored", duration_s=BRAKE_IGNORE_S)
+            else:
+                self.log.write("fault_unsupported", verb=verb)
+        if self.brake_ignored_until is not None and time.monotonic() >= self.brake_ignored_until:
+            self.brake_ignored_until = None
+            self.log.write("brake_restored", dropped=self.brake_dropped)
+
+    def apply_brake_fault(self, msg):
+        if self.brake_ignored_until is None or msg.longitudinal.acceleration >= 0.0:
+            return
+        if self.brake_dropped == 0:
+            self.log.write("brake_dropped_first", requested=float(msg.longitudinal.acceleration))
+        self.brake_dropped += 1
+        msg.longitudinal.acceleration = 0.0
 
     def on_mode(self, msg):
         if msg.mode != self.island_mode:

@@ -1,4 +1,4 @@
-<!-- cspell:ignore caselog mcap rosbag scensim selftest sigstop standin zenoh -->
+<!-- cspell:ignore caselog mcap mono PIDFILE rosbag scensim selftest sigstop standin zenoh -->
 
 # The fault cases: vehicle gate, fault injector, hpc-lost
 
@@ -62,8 +62,23 @@ The workflow is `.github/workflows/scenario.yaml` (dispatch inputs `island`, `su
   Autoware's engage checks and stands aside when the image publishes the state.
 - **The N2 stand-in** (`availability_standin.py`) publishes
   `/system/operation_mode/availability`: `autonomous` while the HPC heartbeat is fresh.
-- **The HPC heartbeat** (`hpc_heartbeat.py`) stands in for the HPC's heartbeat node (design
-  H7): `HpcHeartbeat` at 100 Hz on `/si/in/heartbeat`, frozen with Autoware.
+- **The N1 stand-in** (`gateway_standin.py`) relays, unchecked, what N1 would verify and
+  republish: the HPC link (`/si/in/{heartbeat,capability}`) and Autoware's
+  `/control/command/{gear,turn_indicators,hazard_lights}_cmd` to `/si/verified/*`, where N2
+  and I1's nominal source read them. A pair whose destination the image publishes is left
+  alone.
+- **The N4 stand-in** (`ego_standin.py`) publishes the island's ego state,
+  `/si/ego/kinematic_state` and `/si/ego/acceleration` at 100 Hz, from the car's
+  `/vehicle/status/velocity_status` (speed, yaw rate, the speed's slope; no pose), for I1 and
+  I7. It stands aside when the image publishes the state.
+- **The HPC heartbeat** (`hpc_heartbeat.py`) stands in for the HPC's heartbeat node and
+  capability reporter (design H7, H2): `HpcHeartbeat` at 100 Hz on `/si/in/heartbeat` and
+  `HpcCapability` at 10 Hz on `/si/in/capability`, frozen with Autoware. island-up.sh's HPC
+  link stand-in, which is not frozen, is off in this testbench (`L4SI_HPC_LINK=0`).
+- **The island's camera** (`camera.py`) stands in for the island camera's ingest (A10, WP1):
+  16 x 16 mono8 frames with sensor noise at 10 Hz on `/si/sensing/camera/image`. island-up.sh
+  starts it before the island (`L4SI_ISLAND_CAMERA`), so an image with N17 sees frames from
+  its first step; the injector unplugs it.
 
 ## Autoware nodes left off
 
@@ -124,8 +139,52 @@ run on.
   and why cgroup was not usable.
 
 `frozen` records t0 (`t0_mono`, `t_wall`), the freeze latency and the last heartbeat
-received before t0; `thawed` the thaw (`t1_mono`) and what asked for it. As a safety net
+received before t0; `thawed` the thaw (`t1_mono`) and what asked for it. The other verbs
+are demo D1's: `camera-lost` stops the island's camera (SIGSTOP by `L4SI_CAMERA_PIDFILE`;
+`camera_lost` records t0 and the last frame received), `brake-ignored` goes on to the vehicle
+gate, and `fsi-soc-error` is recorded only (Demo D1, below). As a safety net
 the injector thaws after `L4SI_FREEZE_MAX_S` (120 s) and whenever it is stopped.
+
+## Demo D1
+
+Demo D1 (issue #36, docs/WP0-WP3-SafetyFloor.md section 5) is five suites, each on a fresh
+island, since the HPC-loss stop and B4 hold for the island's drive cycle. The workflow's job
+`demo-d1` runs each on the host and in QEMU.
+
+| #    | Suite                          | Island image (host, QEMU)          | Inject                                                                               | Judges                                                                                                  |
+| ---- | ------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| 1, 2 | `hpc_lost.yaml`                | `host`, `qemu_r52`                 | HPC frozen at x = 260, thawed after 10 s standing                                    | `expectation` (N2 declares `HPC_LIVENESS_LOST`), `timing` (detect, decide, command), `outcome`, `latch` |
+| 3    | `camera_blackout.yaml`         | `host_demo_d1`, `qemu_r52_demo_d1` | camera unplugged at x = 260                                                          | `b4`, `timing` (fault to first brake), `outcome`                                                        |
+| 4    | `blackout_while_stopping.yaml` | the same                           | HPC frozen at x = 260, camera unplugged 1.5 s later, HPC thawed after 10 s standing  | `b4` (entered while stopping, never left), `expectation`, `latch`, `timing`                             |
+| 5    | `actuators_b4.yaml`            | the same                           | camera unplugged at x = 260, brake ignored 0.5 s into B4 for 4 s, FSI line 1 s later | `actuators`, `b4`, `timing`                                                                             |
+
+```bash
+L4SI_ISLAND_IMAGE=host_demo_d1 ci/scripts/scenario.sh suites/camera_blackout.yaml
+L4SI_ISLAND_TARGET=qemu L4SI_ISLAND_IMAGE=qemu_r52_demo_d1 ci/scripts/scenario.sh suites/actuators_b4.yaml
+```
+
+The demo's images (`launch/test/demo_d1.launch.xml` of the bringup) are the deployment's nodes
+and N17, which declares the blackout; N17 is not in `system.launch.xml` yet.
+
+- `b4` passes when, after the camera loss, N17 declares `SENSING_BLACKOUT`, N8's verdict is
+  `BLACKOUT`, N3 enters `EMERGENCY_STOP`, the island's hazard lamps are on at the entry
+  (`/si/command/hazard_lights_cmd`), I6's command reaches `a_emg` (2.5 m/s^2), I5 commands gear
+  P once the ego stands (not before), and N3 stays in `EMERGENCY_STOP` or `SAFE_STOP` to the
+  run's end. With the HPC frozen first, the camera must be lost while N3 is in an MRM mode
+  and the ego moves. Each check's measured value is in `judge-b4.json`.
+- `actuators` records the escalation when the actuators do not track during B4: N9's
+  `ACTUATOR_NOT_TRACKING`, I1's built-in stop (command source 1) and the FSI line, each seen,
+  missing or not available, and the ego's deceleration while the brake is ignored. It
+  fails until the path exists: N9 is not in the images (no I16 reports its feedback, and
+  the CARLA bridge's status rate is not N9's 100 Hz), nothing escalates N9's report during
+  B4 to the built-in stop, and no image binds the FSI line.
+- `timing` records, never judges, the spans against their budgets: detect, decide and
+  command for the HPC loss (30, 20, 20 ms), and for the camera loss detect (N17's debounce
+  is 200 ms), decide and fault to first brake (70 ms).
+
+The brake fault: the injector passes `brake-ignored` to the vehicle gate, which for
+`L4SI_BRAKE_IGNORE_S` sends every decelerating command to the car with acceleration 0. The
+FSI line: the injector records `fsi-soc-error` as `fsi_not_bound`.
 
 ## The link mutator
 
@@ -171,6 +230,8 @@ judges pass as "not applicable" in a run whose scenario injects no fault.
 | `latch`       | the ego moves less than 0.5 m and stays under 0.1 m/s from the thaw to the run's end, and the island declared the HPC loss (otherwise not available: the stop is not the island's)                  |
 | `timing`      | always: records detect (t0 to the fault event), decide (to the MRM mode) and command (to the first command in MRM) with RFC 9.2's budgets beside them, and writes `timeline.json`; never judged     |
 | `gate`        | nothing reached the car before the gate armed, and it armed on the island's NORMAL; without the island, it never armed and the ego never moved while Autoware commanded motion                      |
+| `b4`          | after the camera loss, B4 as demo D1 expects it (above, Demo D1)                                                                                                                                    |
+| `actuators`   | after the brake fault during B4, N9, I1's built-in stop and the FSI line all act (above, Demo D1)                                                                                                   |
 
 ## After the thaw, while the island does not latch
 

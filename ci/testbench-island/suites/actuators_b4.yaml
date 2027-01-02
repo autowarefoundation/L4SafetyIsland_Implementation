@@ -1,0 +1,5 @@
+# Demo D1 scenario 5, actuators-b4: B4 after the camera loss, then the car ignores the brake
+# for 4 s and the FSI line is asserted (simulated). The actuators judge records the
+# escalation (N9, the gate's built-in stop, the FSI line). The island must carry N17
+# (camera_blackout.yaml).
+scenarios: [scenarios/actuators_b4_town01.xosc]

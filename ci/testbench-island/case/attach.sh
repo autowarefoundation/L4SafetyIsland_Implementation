@@ -6,8 +6,10 @@
 #   HPC tier:     hpc_heartbeat.py (frozen with Autoware)
 #   island tier:  command_standin.py (STAND-IN for I1), mrm_standin.py (for I6's and I7's
 #                 idle outputs), transition_standin.py (for I17), availability_standin.py
-#                 (for N2's availability), the island's console slice; none of them
-#                 without the island (L4SI_ISLAND_TARGET=none)
+#                 (for N2's availability), gateway_standin.py (for N1's pass-through),
+#                 ego_standin.py (for N4's ego state), the island's console slice; none of
+#                 them without the island (L4SI_ISLAND_TARGET=none). The island's camera
+#                 (camera.py) runs from before the island starts (island-up.sh).
 #   vehicle tier: vehicle_gate.py
 #   link:         link_mutator.py on the HPC heartbeat, when L4SI_LINK_MUTATION is set
 #   test:         priority.py (the ego pilot's processes to L4SI_HPC_NICE, first),
@@ -45,6 +47,10 @@ topics=(
     /si/verified/heartbeat
     /si/internal/fault_event /si/internal/fault_verdict
     /si/internal/island_mode /si/internal/island_state
+    /si/sensing/camera/image /si/internal/sensor_validity
+    /si/internal/command_source/status /system/emergency/hazard_lights_cmd
+    /system/mrm/emergency_stop/status /system/stop_mode/gear_cmd
+    /si/ego/kinematic_state
     /si/command/control_cmd /si/command/gear_cmd /si/command/hazard_lights_cmd
     /vehicle/arbiter/control_cmd /vehicle/arbiter/gear_cmd /vehicle/arbiter/hazard_lights_cmd
     /vehicle/status/velocity_status /vehicle/status/control_mode
@@ -85,6 +91,8 @@ if [ "$with_island" = 1 ]; then
     start availability_standin python3 "$here/availability_standin.py"
     start mrm_standin python3 "$here/mrm_standin.py"
     start transition_standin python3 "$here/transition_standin.py"
+    start gateway_standin python3 "$here/gateway_standin.py"
+    start ego_standin python3 "$here/ego_standin.py"
 fi
 if [ -n "${L4SI_LINK_MUTATION:-}" ]; then
     start link_mutator python3 "$here/link_mutator.py"
