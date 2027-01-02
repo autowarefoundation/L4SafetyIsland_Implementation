@@ -36,7 +36,7 @@ use nros::{
     Callback, CallbackCtx, Component, DeclarativeNode, ExecutableNode, NodeContext, NodeOptions,
     NodeResult, TimerDuration,
 };
-use nros_log::{Logger, log_info, log_warn};
+use nros_log::{Logger, log_error, log_info, log_warn};
 use si_core::FaultCode;
 use si_hal::Instant;
 use si_nodes::StepNode;
@@ -232,8 +232,11 @@ impl Component for SafetyGatewayNode {
     const ENTITY_BOUNDS: nros::EntityBounds = nros::EntityBounds::exact(1, 0, 0, 0, 0);
 
     fn register(ctx: &mut NodeContext<'_>) -> NodeResult<()> {
-        nros::companion::set_fault_hook(Some(sink));
         nros_log::register_logger(&LOGGER);
+        if let Err(claimed) = nros::companion::set_fault_hook(Some(sink)) {
+            log_error!(&LOGGER, "E2E fault sink not installed: {}", claimed);
+            return Err(nros::NodeDeclError::Runtime);
+        }
         let mut node = ctx.create_node(NodeOptions::new("si_safety_gateway"))?;
         let _time_base = node.create_subscription_for_callback_name::<TimeBaseStatus>(
             "time_base",
