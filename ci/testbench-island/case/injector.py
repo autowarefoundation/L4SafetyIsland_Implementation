@@ -7,9 +7,18 @@ them for the scenario's CustomCommandActions):
 - `hpc-lost`: freeze every HPC process. t0 is when the kernel reports them all frozen.
   The zenoh router, the CARLA bridge, scensim's agent and the island keep running.
 - `hpc-restored`: thaw them.
+- `camera-lost`: unplug the island's camera (camera.py, started by island-up.sh): SIGSTOP
+  to the pid in L4SI_CAMERA_PIDFILE. Its t0 is when the process is stopped; the record
+  names the last frame the injector received before it.
+- `brake-ignored`: the car stops acting on the brake: passed on to the vehicle gate
+  (127.0.0.1:L4SI_GATE_PORT), which drops every deceleration for L4SI_BRAKE_IGNORE_S.
+- `fsi-soc-error`: the FSI line (design V1.0 section 8.5) asserted. No island image binds
+  the line yet (N8's README), so the injector records the request and that nothing
+  carries it (`fsi_not_bound`).
 
-The scenario sends both. As a safety net it also thaws after L4SI_FREEZE_MAX_S (120) and
-whenever it is stopped, so a scenario that ends early never leaves Autoware frozen.
+The scenario sends `hpc-lost` and `hpc-restored` in pairs. As a safety net it also thaws
+after L4SI_FREEZE_MAX_S (120) and whenever it is stopped, so a scenario that ends early
+never leaves Autoware frozen; the camera is plugged back in when it is stopped.
 
 Freezing (L4SI_FREEZE_METHOD):
 - `cgroup`: cgroup v2's cgroup.freeze on a child of the injector's own cgroup (or of
@@ -36,10 +45,13 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
 from rclpy.qos import ReliabilityPolicy
+from sensor_msgs.msg import Image
 
 from autoware_safety_island_msgs.msg import HpcHeartbeat
 
 PORT = int(os.environ.get("L4SI_INJECTOR_PORT", "47480"))
+GATE_PORT = int(os.environ.get("L4SI_GATE_PORT", "47481"))
+CAMERA_TOPIC = "/si/sensing/camera/image"
 FREEZE_MAX_S = float(os.environ.get("L4SI_FREEZE_MAX_S", "120"))
 CGROUP_ROOT = "/sys/fs/cgroup"
 # By program name (the first two words: an interpreter and its script): the vehicle side,
@@ -216,7 +228,10 @@ class Injector(Node):
         self.freezer, why = freezer()
         qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE)
         self.create_subscription(HpcHeartbeat, "/si/in/heartbeat", self.on_heartbeat, qos)
+        self.create_subscription(Image, CAMERA_TOPIC, self.on_frame, qos)
         self.heartbeat = None
+        self.frame = None
+        self.camera_pid = None
         self.pids = []
         self.frozen_at = None
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -236,6 +251,13 @@ class Injector(Node):
             "stamp": msg.stamp.sec + msg.stamp.nanosec * 1e-9,
         }
 
+    def on_frame(self, msg):
+        self.frame = {
+            "rx_wall": time.time(),
+            "rx_mono": mono(),
+            "stamp": msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9,
+        }
+
     def poll(self):
         while True:
             try:
@@ -248,6 +270,16 @@ class Injector(Node):
                 self.freeze()
             elif verb == "hpc-restored":
                 self.thaw("hpc-restored")
+            elif verb == "camera-lost":
+                self.unplug_camera()
+            elif verb == "brake-ignored":
+                self.sock.sendto(verb.encode(), ("127.0.0.1", GATE_PORT))
+                self.log.write("passed_on", verb=verb, to="vehicle_gate", port=GATE_PORT)
+            elif verb == "fsi-soc-error":
+                self.log.write(
+                    "fsi_not_bound",
+                    reason="no island image binds the FSI SOC_ERROR line (N8's README)",
+                )
             else:
                 self.log.write("unsupported", verb=verb)
         if self.frozen_at is not None and mono() - self.frozen_at >= FREEZE_MAX_S:
@@ -279,6 +311,33 @@ class Injector(Node):
             }
         self.log.write("frozen", **record)
 
+    def unplug_camera(self):
+        if self.camera_pid is not None:
+            return
+        path = os.environ.get("L4SI_CAMERA_PIDFILE", "")
+        try:
+            with open(path) as fh:
+                pid = int(fh.read().strip())
+        except (OSError, ValueError):
+            self.log.write("camera_failed", reason=f"no camera pid in {path!r}")
+            return
+        frame = self.frame
+        t_req = mono()
+        SigStop().freeze([pid])
+        t0 = mono()
+        self.camera_pid = pid
+        record = {"pid": pid, "stop_latency_s": t0 - t_req, "t0_mono": t0}
+        if frame:
+            record["last_frame"] = {**frame, "age_at_t0_s": t0 - frame["rx_mono"]}
+        self.log.write("camera_lost", **record)
+
+    def plug_camera(self, reason):
+        if self.camera_pid is None:
+            return
+        SigStop().thaw([self.camera_pid])
+        self.log.write("camera_restored", reason=reason, pid=self.camera_pid)
+        self.camera_pid = None
+
     def thaw(self, reason):
         if self.frozen_at is None:
             return
@@ -309,6 +368,7 @@ def main():
         pass
     finally:
         node.thaw("injector_stopped")
+        node.plug_camera("injector_stopped")
         log.write("stopped")
 
 

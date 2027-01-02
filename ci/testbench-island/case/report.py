@@ -13,7 +13,7 @@ import json
 import os
 import sys
 
-ORDER = ["expectation", "outcome", "latch", "timing", "gate"]
+ORDER = ["expectation", "b4", "actuators", "outcome", "latch", "timing", "gate"]
 
 
 def load(path):
@@ -80,7 +80,7 @@ def render(run_dir, out):
     timeline = load(os.path.join(run_dir, "attachments", "case", "timeline.json"))
     if timeline:
         out.append("")
-        out.append(f"Timeline (tier {timeline.get('tier')}, t0 = HPC frozen):\n")
+        out.append(f"Timeline (tier {timeline.get('tier')}, t0 = the first fault injected):\n")
         out.append("| t - t0 (s) | Event |")
         out.append("| ---: | --- |")
         for ev in timeline.get("events", []):

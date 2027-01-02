@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Demo D1 in the integration lane (issue #36, WP0-WP3-SafetyFloor.md section 5):
+       the deployment's nodes (system.launch.xml) and N17, which declares the camera
+       blackout that triggers B4. The camera is the rig's (ci/testbench-island/case). -->
+  <arg name="branch" default="least_cost"/>
+  <arg name="timing" default="board"/>
+  <include file="$(dirname)/../system.launch.xml">
+    <arg name="branch" value="$(var branch)"/>
+    <arg name="timing" value="$(var timing)"/>
+  </include>
+  <include file="$(dirname)/../nodes/si_sensor_health.launch.xml">
+    <arg name="branch" value="$(var branch)"/>
+  </include>
+</launch>

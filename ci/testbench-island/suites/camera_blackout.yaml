@@ -1,0 +1,6 @@
+# Demo D1 scenario 3, camera-blackout: the island's camera is unplugged while the ego drives at
+# about 30 km/h. The b4 judge grades B4 (SENSING_BLACKOUT, EMERGENCY_STOP, hazard lamps at
+# entry, I6 at a_emg, I5 gear P at standstill) and timing records fault to first brake.
+# The island must carry N17: L4SI_ISLAND_IMAGE=host_demo_d1 (or qemu_r52_demo_d1 with
+# L4SI_ISLAND_TARGET=qemu). One scenario per suite: B4 holds for the island's drive cycle.
+scenarios: [scenarios/camera_blackout_town01.xosc]

@@ -1,0 +1,4 @@
+# Demo D1 scenario 4, blackout-while-stopping: the HPC freezes, and while the island stops
+# the ego the camera is unplugged. The b4 judge grades B4 entered from the stopping state and
+# never left, the HPC's thaw included. The island must carry N17 (camera_blackout.yaml).
+scenarios: [scenarios/blackout_while_stopping_town01.xosc]

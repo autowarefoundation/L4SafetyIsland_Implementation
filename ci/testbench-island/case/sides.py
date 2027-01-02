@@ -11,10 +11,13 @@
 import os
 
 ISLAND_STAND_INS = {
+    "l4si_camera",
     "l4si_i1_standin",
     "l4si_i17_standin",
     "l4si_mrm_standin",
+    "l4si_n1_standin",
     "l4si_n2_standin",
+    "l4si_n4_standin",
 }
 HPC_STAND_INS = {"l4si_hpc_heartbeat"}
 OTHER = {

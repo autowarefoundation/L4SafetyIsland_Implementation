@@ -56,6 +56,23 @@ expect = [
   "Emergency stop operator up: ",
 ]
 
+# Demo D1's island (#36): the host image's expectations and N17 up. With no
+# camera on the console run, N17 declares the blackout after its debounce and
+# N3 enters B4.
+[image.host_demo_d1]
+expect = [
+  "si_placeholder_cpp: heartbeat",
+  "Publishing every {param:si_placeholder_rust.period_ms} ms",
+  "Fault manager up: ",
+  "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
+  "SELF_TEST -> STANDBY",
+  "Supervising the HPC: heartbeat timeout {param:si_hpc_supervisor.heartbeat_timeout_ms} ms",
+  "MRM handler up: ",
+  "Emergency stop operator up: ",
+  "Sensor health up: camera debounce ",
+  "STANDBY -> EMERGENCY_STOP (fault SENSING_BLACKOUT)",
+]
+
 # The Cortex-R52 image in QEMU and its census host: the expectations of the
 # host image of their branch, but N2's heartbeat timeout, which the
 # emulator-only timing profile sets (config/timing/qemu/). `nros run` starts

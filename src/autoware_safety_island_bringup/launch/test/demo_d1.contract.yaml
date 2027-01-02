@@ -1,0 +1,7 @@
+# Demo D1's island: system.launch.xml's nodes and N17. Their endpoints are in
+# ../system.contract.yaml and ../nodes/; the camera is outside the image
+# (the rig's, ci/testbench-island/case/camera.py).
+
+rlm: v0.3.51
+
+nodes: {}

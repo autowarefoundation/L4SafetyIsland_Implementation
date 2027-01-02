@@ -40,6 +40,9 @@ ISLAND_TOPICS = [
     "/system/operation_mode/availability",
     "/si/in/heartbeat",
     "/si/verified/heartbeat",
+    "/si/command/gear_cmd",
+    "/si/command/hazard_lights_cmd",
+    "/si/internal/command_source/status",
 ]
 SETTLE_S = 6.0
 

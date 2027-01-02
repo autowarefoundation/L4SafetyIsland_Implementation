@@ -80,7 +80,8 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
 - **The HPC link.** `island-up.sh` starts `ci/testbench/island/hpc_link.py`, a stand-in
   for the HPC's heartbeat (H7, 100 Hz) and capability vector (H2, 10 Hz), on
   `/si/verified/heartbeat` and `/si/verified/capability` (N1 is not in the images yet):
-  N2 offers Autoware the autonomous mode only while both arrive.
+  N2 offers Autoware the autonomous mode only while both arrive. The fault cases turn it off
+  (`L4SI_HPC_LINK=0`): their HPC heartbeat freezes with Autoware.
 - **The emulator's timing.** The `qemu_r52` image runs with `timing = "qemu"`
   (`config/timing/qemu/` of the bringup): emulator-only timeouts, the availability age of
   I7 at 0.5 s (20 ms on a board) and N2's heartbeat timeout at 500 ms (30 ms). Under
@@ -92,7 +93,11 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   a fault injector freezes and thaws Autoware at the scenario's triggers and a link
   mutator corrupts, delays and drops HPC-link messages; judges grade the island's
   reaction beside the scenario's verdict: `ci/scripts/scenario.sh` and
-  `.github/workflows/scenario.yaml`. The first case is `hpc-lost`
+  `.github/workflows/scenario.yaml`. The first case is `hpc-lost`; demo D1's scenarios 1 to 5
+  (issue #36) run in the workflow's job `demo-d1`, on the host and in QEMU, with the island
+  images `host_demo_d1` and `qemu_r52_demo_d1` (the deployment's nodes and N17) and the
+  island's camera stand-in, which `island-up.sh` starts before the island
+  (`L4SI_ISLAND_CAMERA`)
   ([ci/testbench-island/case/README.md](../../ci/testbench-island/case/README.md)).
 
 The pieces and their versions are in `/etc/l4si/versions` of the image and in every
@@ -358,10 +363,10 @@ Rollout step R1 ends when the nightly smoke has been green for a week.
 - **GPU access.** The compose file uses the NVIDIA container runtime
   (`runtime: nvidia`); on a host whose Docker takes `--gpus` instead, use a device
   reservation (see the comment in `ci/runner/compose.yaml`).
-- The island image holds only what `system.launch.xml` launches (N8, N3 and the
-  placeholders on main): the hpc-lost case's `expectation`, `outcome` and `latch` judges
-  fail, as not available, until N2, I1, I6 and I7 are in it, and stand-ins carry their
-  idle duties meanwhile (ci/testbench-island/case/README.md).
+- The island image holds only what `system.launch.xml` launches, and the demo D1 images N17
+  besides: N1, N4 and N9 are not in it, so stand-ins carry N1's pass-through and N4's ego
+  state, and demo D1's `actuators` judge fails, as not available, until N9, the escalation
+  to I1's built-in stop and an FSI binding exist (ci/testbench-island/case/README.md).
 - The fault injector freezes with SIGSTOP on this host: its Docker runs cgroup v1, so the
   stack container has no writable cgroup v2 `cgroup.freeze`.
 - The board (`l4si-hil`) is reserved, not wired.

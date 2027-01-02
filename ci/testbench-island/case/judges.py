@@ -9,9 +9,10 @@ findings to attachments/case/judge-<judge>.json. `timing` also writes
 attachments/case/timeline.json, the run page's timeline. README.md describes the inputs
 and every judge.
 
-expectation, outcome, latch and timing judge a run whose scenario injected a fault (the
-injector's `trigger` record); in another run they pass as not applicable. gate judges
-every run.
+expectation and latch judge a run whose scenario froze the HPC, b4 one that unplugged the
+island's camera, actuators one that made the car ignore the brake, outcome and timing
+every run that injected a fault (the injector's `trigger` records); in another run they
+pass as not applicable. gate judges every run.
 """
 
 import glob
@@ -23,8 +24,27 @@ import sys
 from caselog import read
 
 FAULT_CODE_HPC_LIVENESS_LOST = 1
+FAULT_CODE_ACTUATOR_NOT_TRACKING = 5
+FAULT_CODE_SENSING_BLACKOUT = 6
+SOURCE_N9 = 9
+SOURCE_N17 = 17
 SEVERITY_HPC_LOST = 2
+SEVERITY_BLACKOUT = 3
 MRM_MODES = {6, 7, 8, 9, 10}
+MODE_EMERGENCY_STOP = 9
+MODE_SAFE_STOP = 10
+# B4 has no exit (design V1.0 section 3.1): once in EMERGENCY_STOP, N3 stays there or in
+# SAFE_STOP, the secured standstill after it.
+B4_MODES = {MODE_EMERGENCY_STOP, MODE_SAFE_STOP}
+HAZARD_ENABLE = 2
+GEAR_PARK = 22
+# I1's built-in stop (its command source 1) and I6's source (21).
+SOURCE_BUILTIN = 1
+SOURCE_EMERGENCY_STOP = 21
+# I6's deceleration (target_acceleration of autoware_mrm_emergency_stop_operator's
+# config), reached within A_EMG_TOLERANCE.
+A_EMG = 2.5
+A_EMG_TOLERANCE = 0.1
 # MrmState MRM_OPERATING, MRM_SUCCEEDED, MRM_FAILED (I7's, under Autoware's topic name)
 MRM_STATES = {2, 3, 4}
 ADS_ACTIVE = 3
@@ -37,6 +57,8 @@ BRIDGE_TIMEOUT_S = 1.0
 # RFC section 9.2's budgets: recorded beside the measured spans, never judged here (a
 # host or emulated island measures no timing; docs/testing.md).
 BUDGET_MS = {"detect": 30.0, "decide": 20.0, "command": 20.0}
+# WP0-WP3-SafetyFloor.md section 5: camera blackout, fault to first brake command.
+BLACKOUT_BUDGET_MS = {"fault_to_first_brake": 70.0}
 
 
 class Run:
@@ -47,6 +69,8 @@ class Run:
         self.gate = read(os.path.join(self.att, "vehicle_gate.jsonl"))
         self.standin = read(os.path.join(self.att, "command_standin.jsonl"))
         self.availability = read(os.path.join(self.att, "availability_standin.jsonl"))
+        self.gateway = read(os.path.join(self.att, "gateway_standin.jsonl"))
+        self.ego = read(os.path.join(self.att, "ego_standin.jsonl"))
         self.result = self._json(os.path.join(run_dir, "result.json")) or {}
         self.tier = self._text("tier") or "unknown"
         self.graph = self._json(os.path.join(self.att, "island_graph.json")) or {}
@@ -93,6 +117,23 @@ class Run:
     @property
     def faulted(self):
         return self.event(self.injector, "trigger") is not None
+
+    def triggered(self, verb):
+        return any(r.get("event") == "trigger" and r.get("verb") == verb for r in self.injector)
+
+    @property
+    def hpc_faulted(self):
+        return self.triggered("hpc-lost")
+
+    @property
+    def camera_t0(self):
+        r = self.event(self.injector, "camera_lost")
+        return r["t_wall"] if r else None
+
+    @property
+    def fault_t0(self):
+        """The first injected fault: the HPC frozen or the camera unplugged."""
+        return min((t for t in (self.t0, self.camera_t0) if t is not None), default=None)
 
     @property
     def standin_active(self):
@@ -192,9 +233,9 @@ def hpc_loss_event(run):
     )
 
 
-def not_injected(run):
-    r = run.event(run.injector, "freeze_failed")
-    why = r.get("reason") if r else "no `frozen` record in injector.jsonl"
+def not_injected(run, done="frozen", failed="freeze_failed"):
+    r = run.event(run.injector, failed)
+    why = r.get("reason") if r else f"no `{done}` record in injector.jsonl"
     trig = run.event(run.injector, "trigger")
     if trig is None:
         why += "; the scenario's trigger never reached the injector"
@@ -273,9 +314,13 @@ EXPECTED_CHAIN = [
 ]
 
 
+def not_applicable_hpc(run):
+    return "passed", "not applicable: this scenario does not freeze the HPC", {"applicable": False}
+
+
 def judge_expectation(run):
-    if not run.faulted:
-        return not_applicable(run)
+    if not run.hpc_faulted:
+        return not_applicable_hpc(run)
     if run.t0 is None:
         return "failed", not_injected(run), {}
     steps = []
@@ -312,12 +357,12 @@ def judge_expectation(run):
 def judge_outcome(run):
     if not run.faulted:
         return not_applicable(run)
-    if run.t0 is None:
+    if run.fault_t0 is None:
         return "failed", not_injected(run), {}
     trace = run.trace
     if not trace:
         return "failed", "no gap trace: the simulator's record of the ego is missing", {}
-    t0 = run.t0
+    t0 = run.fault_t0
     at_t0 = pose_at(trace, t0)
     stop = standstill_after(trace, t0)
     contacts = run.contacts()
@@ -373,8 +418,8 @@ def stop_cause(run, t0, stop):
 
 
 def judge_latch(run):
-    if not run.faulted:
-        return not_applicable(run)
+    if not run.hpc_faulted:
+        return not_applicable_hpc(run)
     if run.t0 is None:
         return "failed", not_injected(run), {}
     if run.thaw is None:
@@ -407,28 +452,92 @@ def judge_latch(run):
     return ("passed" if held else "failed"), car, details
 
 
+def blackout_chain(run, t0):
+    """Return the island's B4 marks after the camera loss at t0: {mark: time}."""
+    bag = run.bag
+    marks = {}
+    found = first_after(
+        bag.get("/si/internal/fault_event", []),
+        t0,
+        lambda m: m.code == FAULT_CODE_SENSING_BLACKOUT and m.source == SOURCE_N17,
+    )
+    if found:
+        marks["blackout"] = found[0]
+    found = first_after(
+        bag.get("/si/internal/fault_verdict", []), t0, lambda m: m.severity >= SEVERITY_BLACKOUT
+    )
+    if found:
+        marks["verdict"] = found[0]
+    found = first_after(
+        bag.get("/si/internal/island_mode", []), t0, lambda m: m.mode == MODE_EMERGENCY_STOP
+    )
+    if found:
+        marks["entry"] = found[0]
+        brake = first_after(
+            bag.get("/si/command/control_cmd", []),
+            found[0],
+            lambda m: m.longitudinal.acceleration < 0.0,
+        )
+        if brake:
+            marks["first_brake"] = brake[0]
+    return marks
+
+
 def judge_timing(run):
     if not run.faulted:
         return not_applicable(run)
-    t0 = run.t0
+    t0 = run.fault_t0
     if t0 is None:
         return "failed", not_injected(run), {}
     frozen = run.event(run.injector, "frozen")
-    marks = {"t0 HPC frozen": t0}
-    hb = frozen.get("last_heartbeat")
-    if hb:
-        marks["last HPC heartbeat received"] = hb["rx_wall"]
-    found = hpc_loss_event(run)
-    if found:
-        marks["island: HPC loss declared"] = found[0]
-    mode = first_mode(run, t0)
-    if mode:
-        marks["island: MRM mode"] = mode[0]
-    cmd = None
-    if mode:
-        cmd = first_after(run.bag.get("/si/command/control_cmd", []), mode[0])
-        if cmd:
-            marks["island: first command in MRM"] = cmd[0]
+    camera = run.event(run.injector, "camera_lost")
+    marks = {}
+    ms = {}
+    budget = {}
+    if frozen:
+        marks["t0 HPC frozen"] = frozen["t_wall"]
+        hb = frozen.get("last_heartbeat")
+        if hb:
+            marks["last HPC heartbeat received"] = hb["rx_wall"]
+        found = hpc_loss_event(run)
+        if found:
+            marks["island: HPC loss declared"] = found[0]
+        mode = first_mode(run, frozen["t_wall"])
+        if mode:
+            marks["island: MRM mode"] = mode[0]
+        cmd = None
+        if mode:
+            cmd = first_after(run.bag.get("/si/command/control_cmd", []), mode[0])
+            if cmd:
+                marks["island: first command in MRM"] = cmd[0]
+        spans = {
+            "detect": (frozen["t_wall"], found[0] if found else None),
+            "decide": (found[0] if found else None, mode[0] if mode else None),
+            "command": (mode[0] if mode else None, cmd[0] if cmd else None),
+        }
+        ms.update(span_ms(spans))
+        budget.update(BUDGET_MS)
+    if camera:
+        marks["camera unplugged"] = camera["t_wall"]
+        last = camera.get("last_frame")
+        if last:
+            marks["last camera frame received"] = last["rx_wall"]
+        chain = blackout_chain(run, camera["t_wall"])
+        for key, name in (
+            ("blackout", "island: SENSING_BLACKOUT declared"),
+            ("verdict", "island: verdict BLACKOUT"),
+            ("entry", "island: EMERGENCY_STOP (B4)"),
+            ("first_brake", "island: first brake command in B4"),
+        ):
+            if key in chain:
+                marks[name] = chain[key]
+        spans = {
+            "blackout_detect": (camera["t_wall"], chain.get("blackout")),
+            "blackout_decide": (chain.get("blackout"), chain.get("entry")),
+            "fault_to_first_brake": (camera["t_wall"], chain.get("first_brake")),
+        }
+        ms.update(span_ms(spans))
+        budget.update(BLACKOUT_BUDGET_MS)
     for name, rec in (
         ("I1 stand-in: Autoware command silent", run.event(run.standin, "input_silent")),
         (
@@ -438,6 +547,9 @@ def judge_timing(run):
         ("gate: island command silent", run.event(run.gate, "input_silent")),
         ("gate: latched", run.event(run.gate, "latched")),
         ("gate: gear PARK", run.event(run.gate, "gear_park")),
+        ("gate: brake ignored", run.event(run.gate, "brake_ignored")),
+        ("gate: brake restored", run.event(run.gate, "brake_restored")),
+        ("injector: FSI line requested (not bound)", run.event(run.injector, "fsi_not_bound")),
         ("injector: thawed", run.event(run.injector, "thawed")),
         ("gate: island command resumed", run.event(run.gate, "input_resumed")),
     ):
@@ -452,22 +564,227 @@ def judge_timing(run):
     with open(os.path.join(run.att, "timeline.json"), "w") as fh:
         json.dump({"t0_wall": t0, "tier": run.tier, "events": timeline}, fh, indent=1)
 
-    spans = {
-        "detect": (t0, found[0] if found else None),
-        "decide": (found[0] if found else None, mode[0] if mode else None),
-        "command": (mode[0] if mode else None, cmd[0] if cmd else None),
-    }
-    ms = {
-        k: (b - a) * 1e3 if a is not None and b is not None else None for k, (a, b) in spans.items()
-    }
-    details = {
-        "tier": run.tier,
-        "ms": ms,
-        "budget_ms": BUDGET_MS,
-        "freeze_method": frozen["method"],
-    }
+    details = {"tier": run.tier, "ms": ms, "budget_ms": budget}
+    if frozen:
+        details["freeze_method"] = frozen["method"]
     text = ", ".join(f"{k} {'n/a' if v is None else f'{v:.0f} ms'}" for k, v in ms.items())
     return "passed", f"recorded, not judged ({run.tier} tier): {text}", details
+
+
+def span_ms(spans):
+    return {
+        k: (b - a) * 1e3 if a is not None and b is not None else None for k, (a, b) in spans.items()
+    }
+
+
+def judge_b4(run):
+    """Judge B4 after the camera loss (design V1.0 section 3.1 B4; WP0-WP3 section 5).
+
+    N17 declares SENSING_BLACKOUT, N8's verdict is BLACKOUT, N3 enters EMERGENCY_STOP; at
+    the entry the island's hazard lamps are on (I7 through I1), I6 brakes to a_emg, and
+    once the ego stands I5 commands gear P; N3 never leaves B4 (EMERGENCY_STOP, then
+    SAFE_STOP) for the rest of the run, the HPC's thaw included.
+    """
+    if not run.triggered("camera-lost"):
+        return "passed", "not applicable: this scenario keeps the camera", {"applicable": False}
+    t0 = run.camera_t0
+    if t0 is None:
+        return "failed", not_injected(run, "camera_lost", "camera_failed"), {}
+    bag = run.bag
+    chain = blackout_chain(run, t0)
+    checks = []
+
+    def check(name, ok, value, why=None):
+        checks.append(
+            {"check": name, "status": "seen" if ok else (why or "missing"), "value": value}
+        )
+
+    def ms_after(t, ref):
+        return None if t is None or ref is None else round((t - ref) * 1e3, 1)
+
+    for key, name, topic in (
+        ("blackout", "N17 FaultEvent SENSING_BLACKOUT", "/si/internal/fault_event"),
+        ("verdict", "N8 FaultVerdict BLACKOUT", "/si/internal/fault_verdict"),
+        ("entry", "N3 IslandMode EMERGENCY_STOP", "/si/internal/island_mode"),
+    ):
+        ok = key in chain
+        why = None if ok or run.publishers(topic) else "not available"
+        check(name, ok, {"after_t0_ms": ms_after(chain.get(key), t0)}, why)
+    entry = chain.get("entry")
+
+    hazard = None
+    if entry is not None:
+        hazard = first_after(
+            bag.get("/si/command/hazard_lights_cmd", []),
+            entry - 0.5,
+            lambda m: m.command == HAZARD_ENABLE,
+        )
+    check(
+        "hazard lamps on at entry (/si/command/hazard_lights_cmd)",
+        hazard is not None,
+        {"after_entry_ms": ms_after(max(hazard[0], entry), entry) if hazard else None},
+    )
+
+    brakes = [
+        (ts, m.longitudinal.acceleration)
+        for ts, m in bag.get("/si/command/control_cmd", [])
+        if entry is not None and ts >= entry
+    ]
+    first_brake = next((ts for ts, a in brakes if a < 0.0), None)
+    at_a_emg = next((ts for ts, a in brakes if a <= -(A_EMG - A_EMG_TOLERANCE)), None)
+    check(
+        f"I6 brakes at a_emg ({A_EMG} m/s^2, /si/command/control_cmd)",
+        at_a_emg is not None,
+        {
+            "fault_to_first_brake_ms": ms_after(first_brake, t0),
+            "entry_to_first_brake_ms": ms_after(first_brake, entry),
+            "entry_to_a_emg_ms": ms_after(at_a_emg, entry),
+            "min_acceleration": min((a for _, a in brakes), default=None),
+        },
+    )
+
+    stop = standstill_after(run.trace, entry if entry is not None else t0)
+    parks = [
+        ts for ts, m in bag.get("/si/command/gear_cmd", []) if ts >= t0 and m.command == GEAR_PARK
+    ]
+    park = parks[0] if parks else None
+    early = park is not None and (stop is None or park < stop - STOP_HOLD_S)
+    check(
+        "I5 gear P at standstill (/si/command/gear_cmd)",
+        park is not None and not early,
+        {
+            "standstill_after_t0_s": None if stop is None else round(stop - t0, 2),
+            "park_after_standstill_ms": ms_after(park, stop),
+        },
+        "gear P before standstill" if early else None,
+    )
+
+    left = []
+    if entry is not None:
+        left = [
+            (ts, m.mode)
+            for ts, m in bag.get("/si/internal/island_mode", [])
+            if ts >= entry and m.mode not in B4_MODES
+        ]
+    modes = sorted(
+        {m.mode for ts, m in bag.get("/si/internal/island_mode", []) if entry and ts >= entry}
+    )
+    check(
+        "no exit from B4 (IslandMode stays EMERGENCY_STOP or SAFE_STOP)",
+        entry is not None and not left,
+        {
+            "modes_after_entry": modes,
+            "first_exit_after_entry_ms": ms_after(left[0][0], entry) if left else None,
+            "watched_s": round(run.trace[-1][0] - entry, 1) if run.trace and entry else None,
+        },
+        "left B4" if left else None,
+    )
+
+    if run.hpc_faulted:
+        # Scenario 4: the camera is lost while the island stops the ego after the HPC loss.
+        modes_before = [m.mode for ts, m in bag.get("/si/internal/island_mode", []) if ts <= t0]
+        mode_at = modes_before[-1] if modes_before else None
+        at_t0 = pose_at(run.trace, t0)
+        speed = at_t0[4] if at_t0 else None
+        stopping = mode_at in MRM_MODES - B4_MODES and speed is not None and speed >= STOP_V
+        check(
+            "camera lost while the island stops the ego (MRM mode, moving)",
+            stopping,
+            {
+                "camera_after_hpc_loss_s": None if run.t0 is None else round(t0 - run.t0, 2),
+                "mode_at_camera_loss": mode_at,
+                "speed_at_camera_loss": speed,
+            },
+            "not stopping at the camera loss",
+        )
+    details = {"tier": run.tier, "t0_wall": t0, "checks": checks}
+    ok = all(c["status"] == "seen" for c in checks)
+    text = "; ".join(f"{c['check']}: {c['status']}" for c in checks)
+    return ("passed" if ok else "failed"), text, details
+
+
+def judge_actuators(run):
+    """Record the escalation when the actuators do not track during B4.
+
+    The vehicle gate ignores the brake for a while during B4. The design's path (V1.0
+    sections 3.1 B4, 5.3 step 3c, 8.5): N9 reports ACTUATOR_NOT_TRACKING, then the gate's
+    built-in stop (I1's source 1) and the FSI line, outside the node graph. Each is seen,
+    missing, or not available (no producer in the image, or no binding).
+    """
+    if not run.triggered("brake-ignored"):
+        return "passed", "not applicable: the brake acts throughout", {"applicable": False}
+    start = run.event(run.gate, "brake_ignored")
+    if start is None:
+        return "failed", "the vehicle gate never ignored the brake (no `brake_ignored`)", {}
+    t0 = start["t_wall"]
+    end = run.event(run.gate, "brake_restored")
+    t1 = end["t_wall"] if end else t0 + start.get("duration_s", 0.0)
+    bag = run.bag
+    window = [s for s in run.trace if t0 <= s[0] <= t1]
+    decel = None
+    if len(window) >= 2 and window[-1][0] > window[0][0]:
+        decel = (window[0][4] - window[-1][4]) / (window[-1][0] - window[0][0])
+    asked = [
+        m.longitudinal.acceleration
+        for ts, m in bag.get("/si/command/control_cmd", [])
+        if t0 <= ts <= t1
+    ]
+    steps = []
+    n9 = first_after(
+        bag.get("/si/internal/fault_event", []),
+        t0,
+        lambda m: m.code == FAULT_CODE_ACTUATOR_NOT_TRACKING and m.source == SOURCE_N9,
+    )
+    n9_in_image = any(
+        "si_actuator_supervisor" in p for p in run.publishers("/si/internal/fault_event")
+    )
+    steps.append(
+        {
+            "link": "N9 FaultEvent ACTUATOR_NOT_TRACKING",
+            "status": "seen" if n9 else ("missing" if n9_in_image else "not available"),
+            "after_fault_ms": (n9[0] - t0) * 1e3 if n9 else None,
+            "why": None if n9 or n9_in_image else "si_actuator_supervisor (N9) is not in the image",
+        }
+    )
+    builtin = first_after(
+        bag.get("/si/internal/command_source/status", []), t0, lambda m: m.source == SOURCE_BUILTIN
+    )
+    steps.append(
+        {
+            "link": "I1 built-in stop (command source 1)",
+            "status": (
+                "seen"
+                if builtin
+                else (
+                    "missing"
+                    if run.publishers("/si/internal/command_source/status")
+                    else "not available"
+                )
+            ),
+            "after_fault_ms": (builtin[0] - t0) * 1e3 if builtin else None,
+        }
+    )
+    fsi = run.event(run.injector, "fsi_not_bound")
+    steps.append(
+        {
+            "link": "FSI SOC_ERROR line into N8 (simulated)",
+            "status": "not available",
+            "why": fsi.get("reason") if fsi else "the scenario never asserted the line",
+        }
+    )
+    details = {
+        "tier": run.tier,
+        "brake_ignored_s": t1 - t0,
+        "commands_dropped": end.get("dropped") if end else None,
+        "island_min_acceleration": min(asked, default=None),
+        "ego_deceleration_while_ignored": decel,
+        "steps": steps,
+    }
+    text = "; ".join(f"{s['link']}: {s['status']}" for s in steps)
+    decel_text = "n/a" if decel is None else f"{decel:.2f} m/s^2"
+    text = f"brake ignored {t1 - t0:.1f} s (ego deceleration {decel_text}); {text}"
+    ok = all(s["status"] == "seen" for s in steps)
+    return ("passed" if ok else "failed"), text, details
 
 
 def judge_gate(run):
@@ -539,6 +856,8 @@ JUDGES = {
     "latch": judge_latch,
     "timing": judge_timing,
     "gate": judge_gate,
+    "b4": judge_b4,
+    "actuators": judge_actuators,
 }
 
 

@@ -12,7 +12,7 @@ l4si_env
 
 mkdir -p "$L4SI_ARTIFACTS"
 cp /etc/l4si/versions "$L4SI_ARTIFACTS/versions.txt" 2>/dev/null || true
-cp "$L4SI_STATE"/*.log "$L4SI_ARTIFACTS/" 2>/dev/null || true
+cp "$L4SI_STATE"/*.log "$L4SI_STATE"/*.jsonl "$L4SI_ARTIFACTS/" 2>/dev/null || true
 
 if [ -d "$L4SI_TESTBENCH" ]; then
     cd "$L4SI_TESTBENCH" || exit 0
