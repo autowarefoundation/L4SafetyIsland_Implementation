@@ -73,6 +73,22 @@ expect = [
   "STANDBY -> EMERGENCY_STOP (fault SENSING_BLACKOUT)",
 ]
 
+# The census host of qemu_r52_demo_d1: N2's heartbeat timeout is the emulator
+# timing profile's.
+[image.host_demo_d1_qemu_timing]
+expect = [
+  "si_placeholder_cpp: heartbeat",
+  "Publishing every {param:si_placeholder_rust.period_ms} ms",
+  "Fault manager up: ",
+  "State machine up: T_hold {param:si_state_machine.hold_budget_ms} ms",
+  "SELF_TEST -> STANDBY",
+  "Supervising the HPC: heartbeat timeout ",
+  "MRM handler up: ",
+  "Emergency stop operator up: ",
+  "Sensor health up: camera debounce ",
+  "STANDBY -> EMERGENCY_STOP (fault SENSING_BLACKOUT)",
+]
+
 # The Cortex-R52 image in QEMU and its census host: the expectations of the
 # host image of their branch, but N2's heartbeat timeout, which the
 # emulator-only timing profile sets (config/timing/qemu/). `nros run` starts

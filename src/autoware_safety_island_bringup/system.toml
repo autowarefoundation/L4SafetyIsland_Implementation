@@ -536,6 +536,18 @@ max_string_array_len = 8
 [image.host_demo_d1.knobs.rmw]
 matched_only_wire = true
 
+# The census host of qemu_r52_demo_d1: the same launch and arguments, native.
+[image.host_demo_d1_qemu_timing]
+board = "linux"
+launch = "test/demo_d1.launch.xml"
+args = { branch = "least_cost", timing = "qemu" }
+
+[image.host_demo_d1_qemu_timing.knobs.params]
+service_inbox_bytes = 6044
+max_string_value_bytes = 64
+max_array_len = 16
+max_string_array_len = 8
+
 # Host, FreeRTOS POSIX port: the kernel the board runs, as a Linux process.
 [image.host_freertos]
 board = "freertos-posix"
