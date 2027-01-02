@@ -96,9 +96,10 @@ None. The ports, the fault tree and the reaction table are data in
 
 ## Assumptions / Known limits
 
-- **In the images only `N2` reports.** `N1`, `N9` and `N17` are not in
-  `system.launch.xml`, so only `N2`'s `HPC_LIVENESS_LOST` and
-  `HPC_COMMAND_INVALID` move the verdict.
+- **In the images only `N1` and `N2` report.** `N9` and `N17` are not in
+  `system.launch.xml`, so only `N1`'s `E2E_VERIFY_FAIL` (its
+  `TIME_BASE_INVALID` needs `N12`, not there either) and `N2`'s
+  `HPC_LIVENESS_LOST` and `HPC_COMMAND_INVALID` move the verdict.
 - **The FSI line is not bound.** It is a GPIO of the S32Z2 board; its driver
   belongs in `platforms/s32z2` and sets `FaultManagerInput::fsi_soc_error`.
   The step function and its tests already treat it.

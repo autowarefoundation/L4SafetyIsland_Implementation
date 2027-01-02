@@ -87,6 +87,7 @@ private:
   bool availability_silent_{false};
   std::uint8_t island_mode_{autoware_safety_island_msgs::msg::IslandMode::MODE_ADS_ACTIVE};
   bool operating_{false};
+  std::uint32_t input_ticks_{0};
   bool have_operate_{false};
   bool last_operate_{false};
   std::uint32_t operate_calls_{0};

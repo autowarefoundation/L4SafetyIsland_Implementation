@@ -79,8 +79,9 @@ emulated S32Z2 image, then the board. CARLA 0.9.16 stays available as a fallback
   attachment does nothing.
 - **The HPC link.** `island-up.sh` starts `ci/testbench/island/hpc_link.py`, a stand-in
   for the HPC's heartbeat (H7, 100 Hz) and capability vector (H2, 10 Hz), on
-  `/si/verified/heartbeat` and `/si/verified/capability` (N1 is not in the images yet):
-  N2 offers Autoware the autonomous mode only while both arrive.
+  `/si/in/heartbeat` and `/si/in/capability`, each also as an SI-E2E companion frame on
+  `/si/e2e<topic>`, the only form the island takes: N2 offers Autoware the autonomous
+  mode only while both arrive.
 - **The emulator's timing.** The `qemu_r52` image runs with `timing = "qemu"`
   (`config/timing/qemu/` of the bringup): emulator-only timeouts, the availability age of
   I7 at 0.5 s (20 ms on a board) and N2's heartbeat timeout at 500 ms (30 ms). Under

@@ -46,7 +46,7 @@ static LOGGER: Logger = Logger::new("si_sensor_health");
 const CAMERA_TOPIC: &str = "/si/sensing/camera/image";
 const SENSOR_VALIDITY_TOPIC: &str = "/si/internal/sensor_validity";
 const FAULT_EVENT_TOPIC: &str = "/si/internal/fault_event";
-const SENSOR_HEALTH_TOPIC: &str = "/si/internal/sensor_health";
+const SENSOR_HEALTH_TOPIC: &str = "/si/out/sensor_health";
 
 /// The rate of the `tick` path in the node's contract: a quarter of the
 /// debounce, so silence is noticed within one tick of it.

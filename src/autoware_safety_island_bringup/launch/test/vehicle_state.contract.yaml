@@ -38,7 +38,7 @@ topics:
   /si/sensing/imu:
     type: sensor_msgs/msg/Imu
     pub: [vehicle_state_script/imu]
-  /si/verified/kinematic_state:
+  /localization/kinematic_state:
     type: nav_msgs/msg/Odometry
     pub: [vehicle_state_script/reference]
   /si/ego/kinematic_state:

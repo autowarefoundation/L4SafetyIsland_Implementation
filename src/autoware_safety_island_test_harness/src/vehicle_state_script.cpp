@@ -71,7 +71,7 @@ VehicleStateScript::VehicleStateScript(rclcpp::NodeHandle handle)
 
   pub_velocity_ = create_publisher<VelocityReport>("/vehicle/status/velocity_status", 1);
   pub_imu_ = create_publisher<Imu>("/si/sensing/imu", 1);
-  pub_reference_ = create_publisher<Odometry>("/si/verified/kinematic_state", 1);
+  pub_reference_ = create_publisher<Odometry>("/localization/kinematic_state", 1);
   sub_ego_ = create_subscription<Odometry>(
     "/si/ego/kinematic_state", 1, std::bind(&VehicleStateScript::onEgo, this, _1));
   sub_fault_ = create_subscription<FaultEvent>(

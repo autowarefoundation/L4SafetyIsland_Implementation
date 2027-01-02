@@ -50,9 +50,9 @@ use si_nodes::state_machine::{
 static LOGGER: Logger = Logger::new("si_state_machine");
 
 const FAULT_VERDICT_TOPIC: &str = "/si/internal/fault_verdict";
-const ODD_STATUS_TOPIC: &str = "/si/verified/odd_status";
+const ODD_STATUS_TOPIC: &str = "/si/in/odd_status";
 const ISLAND_MODE_TOPIC: &str = "/si/internal/island_mode";
-const ISLAND_STATE_TOPIC: &str = "/si/internal/island_state";
+const ISLAND_STATE_TOPIC: &str = "/si/out/state";
 const VELOCITY_STATUS_TOPIC: &str = "/vehicle/status/velocity_status";
 const ROUTE_STATE_TOPIC: &str = "/planning/route_state";
 /// `I2`'s operation mode request (Autoware's `change_operation_mode`).

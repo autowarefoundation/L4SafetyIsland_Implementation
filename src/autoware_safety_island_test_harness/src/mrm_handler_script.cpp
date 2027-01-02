@@ -23,6 +23,12 @@ namespace autoware::safety_island_test_harness
 
 namespace
 {
+// I7 acts once it has the emergency stop's status. The status starts this
+// many input ticks after the operation mode state, which reaches I7 through
+// its E2E companion frame and may take a dispatch longer: I7 must not read
+// the mode as UNKNOWN (no operation mode available) at its first decision.
+constexpr std::uint32_t kStatusLeadTicks = 3;
+
 // Generous: a host run measures no timing (docs/testing.md); the bound only
 // turns a missing reaction into a FAIL instead of a hang.
 constexpr double kStartupTimeout = 10.0;
@@ -137,6 +143,10 @@ void MrmHandlerScript::publishInputs(const rclcpp::Time & now)
   operation_mode.is_autonomous_mode_available = autonomous_available_;
   pub_operation_mode_state_->publish(operation_mode);
 
+  if (input_ticks_ < kStatusLeadTicks) {
+    ++input_ticks_;
+    return;
+  }
   MrmBehaviorStatus status;
   status.stamp = now;
   status.state = operating_ ? MrmBehaviorStatus::OPERATING : MrmBehaviorStatus::AVAILABLE;

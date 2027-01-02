@@ -49,7 +49,7 @@ topics:
   /si/internal/fault_verdict:
     type: autoware_safety_island_msgs/msg/FaultVerdict
     pub: [safe_stop_park_script/fault_verdict]
-  /si/verified/odd_status:
+  /si/in/odd_status:
     type: autoware_safety_island_msgs/msg/OddStatus
     pub: [safe_stop_park_script/odd_status]
   /vehicle/status/velocity_status:

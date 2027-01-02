@@ -26,9 +26,9 @@
     <remap from="~/inputs/stop/hazard_lights" to="/system/stop_mode/hazard_lights_cmd"/>
     <!-- Source main: I9 control (E1), the HPC's gear, turn and hazard commands through N1 (E3). -->
     <remap from="~/inputs/main/control" to="/control/trajectory_follower/control_cmd"/>
-    <remap from="~/inputs/main/gear" to="/si/verified/gear_cmd"/>
-    <remap from="~/inputs/main/turn_indicators" to="/si/verified/turn_indicators_cmd"/>
-    <remap from="~/inputs/main/hazard_lights" to="/si/verified/hazard_lights_cmd"/>
+    <remap from="~/inputs/main/gear" to="/control/command/gear_cmd"/>
+    <remap from="~/inputs/main/turn_indicators" to="/control/command/turn_indicators_cmd"/>
+    <remap from="~/inputs/main/hazard_lights" to="/control/command/hazard_lights_cmd"/>
     <!-- Source local: N23 local control (B6), reserved. -->
     <remap from="~/inputs/local/control" to="/si/local/control_cmd"/>
     <remap from="~/inputs/local/gear" to="/si/local/gear_cmd"/>

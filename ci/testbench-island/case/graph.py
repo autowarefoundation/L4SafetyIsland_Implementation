@@ -39,7 +39,7 @@ ISLAND_TOPICS = [
     "/system/fail_safe/mrm_state",
     "/system/operation_mode/availability",
     "/si/in/heartbeat",
-    "/si/verified/heartbeat",
+    "/si/e2e/si/in/heartbeat",
 ]
 SETTLE_S = 6.0
 

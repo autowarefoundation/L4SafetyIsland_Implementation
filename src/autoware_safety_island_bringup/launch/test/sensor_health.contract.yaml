@@ -27,6 +27,6 @@ topics:
   /si/internal/fault_event:
     type: autoware_safety_island_msgs/msg/FaultEvent
     sub: [sensor_health_script/fault_event]
-  /si/internal/sensor_health:
+  /si/out/sensor_health:
     type: autoware_safety_island_msgs/msg/IslandSensorHealth
     sub: [sensor_health_script/sensor_health]

@@ -47,8 +47,13 @@ fn period(row: &E2eInterface) -> Duration {
     row.period.expect("a section 8.1 row has a period")
 }
 
-fn age_limit(row: &E2eInterface) -> Duration {
-    row.age_limit.expect("a section 8.1 row has an age limit")
+/// The section 8.1 rows a node of the island subscribes, with their age
+/// limit: the others have none stated yet.
+fn aged() -> Vec<(&'static E2eInterface, Duration)> {
+    ingress()
+        .into_iter()
+        .filter_map(|row| row.age_limit.map(|limit| (row, limit)))
+        .collect()
 }
 
 /// A window covering exactly the frames sent at `FROM_MS` and the next one.
@@ -103,35 +108,35 @@ fn an_intact_stream_passes_on_every_interface() {
     }
 }
 
-/// Threat: corruption (CRC over header and payload).
+/// Threat: corruption (CRC over header and payload). A refused frame leaves
+/// the counter where it was, so the next intact frame shows the two as lost.
 #[test]
 fn corruption_is_detected() {
     for row in ingress() {
         let verdicts = run(row, Some((Fault::Corrupt, Some(two_frames(row)))));
         assert_eq!(
             rejections(&verdicts),
-            vec![Rejection::Corrupted, Rejection::Corrupted],
+            vec![
+                Rejection::Corrupted,
+                Rejection::Corrupted,
+                Rejection::Lost { missing: 2 }
+            ],
             "{}",
             row.topic
         );
     }
 }
 
-/// Threat: truncation, malformed payload. nano-ros's frame has no length
-/// field; its CRC covers the whole received payload, so a truncated one
-/// fails it like a corrupted one.
+/// Threat: truncation, malformed payload. The companion frame's length
+/// field and its CRC over the header and the payload both fail a truncated
+/// frame, which is refused like a corrupted one.
 #[test]
 fn truncation_is_detected() {
     for row in ingress() {
         let verdicts = run(row, Some((Fault::Corrupt, Some(two_frames(row)))));
-        assert!(
-            rejections(&verdicts)
-                .iter()
-                .all(|r| *r == Rejection::Corrupted),
-            "{}",
-            row.topic
-        );
-        assert_eq!(rejections(&verdicts).len(), 2, "{}", row.topic);
+        let rejected = rejections(&verdicts);
+        assert_eq!(rejected[..2], [Rejection::Corrupted; 2], "{}", row.topic);
+        assert_eq!(rejected.len(), 3, "{}", row.topic);
     }
 }
 
@@ -196,8 +201,7 @@ fn loss_is_detected() {
 /// applied to every frame, so the order stays intact.
 #[test]
 fn delay_past_the_age_limit_is_detected() {
-    for row in ingress() {
-        let limit = age_limit(row);
+    for (row, limit) in aged() {
         let verdicts = run(row, Some((Fault::Delay(limit), None)));
         assert_eq!(rejections(&verdicts), vec![], "{}", row.topic);
 
@@ -219,7 +223,7 @@ fn delay_past_the_age_limit_is_detected() {
 /// limit.
 #[test]
 fn a_frozen_sender_turns_stale() {
-    for row in ingress() {
+    for (row, limit) in aged() {
         let verdicts = run(row, Some((Fault::Freeze, None)));
         assert!(
             rejections(&verdicts)
@@ -230,19 +234,15 @@ fn a_frozen_sender_turns_stale() {
         );
         let (last, _) = verdicts.last().expect("frames");
         let age = last.at.checked_nanos_since(last.frame.stamp).unwrap_or(0);
-        assert!(Duration::from_nanos(age) > age_limit(row), "{}", row.topic);
+        assert!(Duration::from_nanos(age) > limit, "{}", row.topic);
     }
 }
 
 /// Threats: insertion, masquerade, and addressing error, wrong interface
 /// (Data ID). The foreign frame has the counter, stamp and CRC the
-/// receiver expects, so only the Data ID can tell.
-///
-/// Fails while the carrier carries no Data ID (`carrier.data_id: false`
-/// in the bringup's `config/e2e.yaml`): nano-ros nightly-2026-12-12's E2E
-/// protocol has none (docs/design/e2e-configuration.md, gap G1).
+/// receiver expects, so only the Data ID, on the wire under the CRC, can
+/// tell; it is refused, and the next frame shows it as lost.
 #[test]
-#[ignore = "nano-ros nightly-2026-12-12 carries no Data ID (docs/design/e2e-configuration.md, gap G1)"]
 fn masquerade_and_wrong_interface_are_detected() {
     assert!(E2eConfig::bringup().carrier_carries_data_id());
     for row in ingress() {
@@ -250,26 +250,13 @@ fn masquerade_and_wrong_interface_are_detected() {
         let verdicts = run(row, Some((Fault::Foreign(foreign), Some(two_frames(row)))));
         assert_eq!(
             rejections(&verdicts),
-            vec![Rejection::WrongDataId { carried: foreign }; 2],
+            vec![
+                Rejection::WrongDataId { carried: foreign },
+                Rejection::WrongDataId { carried: foreign },
+                Rejection::Lost { missing: 2 }
+            ],
             "{}",
             row.topic
         );
-    }
-}
-
-/// What the carrier misses today, stated as a test so that it fails, and is
-/// removed with `#[ignore]` above, once nano-ros carries a Data ID: a
-/// foreign frame in a valid frame's place passes every check.
-#[test]
-fn without_a_data_id_a_foreign_frame_passes() {
-    if E2eConfig::bringup().carrier_carries_data_id() {
-        return;
-    }
-    for row in ingress() {
-        let verdicts = run(
-            row,
-            Some((Fault::Foreign(foreign_id(row)), Some(two_frames(row)))),
-        );
-        assert_eq!(rejections(&verdicts), vec![], "{}", row.topic);
     }
 }

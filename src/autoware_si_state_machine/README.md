@@ -85,11 +85,11 @@ sent when that request's answer arrives.
 
 ### Input
 
-| Name                              | Type                                           | Description                                             |
-| :-------------------------------- | :--------------------------------------------- | :------------------------------------------------------ |
-| `/si/internal/fault_verdict`      | `autoware_safety_island_msgs/msg/FaultVerdict` | `N8`'s verdict (D13); steps the machine at once         |
-| `/si/verified/odd_status`         | `autoware_safety_island_msgs/msg/OddStatus`    | The HPC's declared domain, through `N1`: road class     |
-| `/vehicle/status/velocity_status` | `autoware_vehicle_msgs/msg/VelocityReport`     | From `I16` (badge V): the standstill, `I5`'s stop check |
+| Name                              | Type                                           | Description                                                         |
+| :-------------------------------- | :--------------------------------------------- | :------------------------------------------------------------------ |
+| `/si/internal/fault_verdict`      | `autoware_safety_island_msgs/msg/FaultVerdict` | `N8`'s verdict (D13); steps the machine at once                     |
+| `/si/in/odd_status`               | `autoware_safety_island_msgs/msg/OddStatus`    | The HPC's declared domain, E2E checked in the transport: road class |
+| `/vehicle/status/velocity_status` | `autoware_vehicle_msgs/msg/VelocityReport`     | From `I16` (badge V): the standstill, `I5`'s stop check             |
 
 The step function also takes `I2`'s answer to the stop request and the
 inputs of later milestones, which this package does not bind yet: `N16`'s corridor (C16, stubbed invalid), `N18`'s
@@ -97,11 +97,11 @@ refuge (D9), `N2`'s recovery verdict (D2) and `N19`'s ODD verdict (C24).
 
 ### Output
 
-| Name                        | Type                                          | Description                                                                     |
-| :-------------------------- | :-------------------------------------------- | :------------------------------------------------------------------------------ |
-| `/si/internal/island_mode`  | `autoware_safety_island_msgs/msg/IslandMode`  | The mode, to `I2` (D15) and `I7` (D16), on every verdict and at 100 Hz          |
-| `/si/internal/island_state` | `autoware_safety_island_msgs/msg/IslandState` | Mode, fault code, authority, blackout, `T_hold` left, latched road class; 50 Hz |
-| `/planning/route_state`     | `autoware_planning_msgs/msg/RouteState`       | To `I5`: `UNSET` in `SAFE_STOP`, else `UNKNOWN`; with every `IslandMode`        |
+| Name                       | Type                                          | Description                                                                     |
+| :------------------------- | :-------------------------------------------- | :------------------------------------------------------------------------------ |
+| `/si/internal/island_mode` | `autoware_safety_island_msgs/msg/IslandMode`  | The mode, to `I2` (D15) and `I7` (D16), on every verdict and at 100 Hz          |
+| `/si/out/state`            | `autoware_safety_island_msgs/msg/IslandState` | Mode, fault code, authority, blackout, `T_hold` left, latched road class; 50 Hz |
+| `/planning/route_state`    | `autoware_planning_msgs/msg/RouteState`       | To `I5`: `UNSET` in `SAFE_STOP`, else `UNKNOWN`; with every `IslandMode`        |
 
 ### Service client
 

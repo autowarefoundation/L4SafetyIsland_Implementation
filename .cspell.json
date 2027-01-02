@@ -28,6 +28,7 @@
     "getrlimit",
     "gptp",
     "gsub",
+    "heapless",
     "idents",
     "ifdef",
     "interarrival",
@@ -37,6 +38,7 @@
     "messageflow",
     "milli",
     "mmps",
+    "mpmc",
     "mrad",
     "mradps",
     "NETC",
@@ -66,6 +68,7 @@
     "unassigns",
     "undegraded",
     "untriaged",
+    "Vyukov",
     "xrce",
     "zenoh",
     "zenohd"

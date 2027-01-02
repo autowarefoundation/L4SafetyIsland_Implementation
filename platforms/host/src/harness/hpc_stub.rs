@@ -107,20 +107,22 @@ impl HpcTopic {
     pub fn interface(self) -> &'static E2eInterface {
         E2eConfig::bringup()
             .interface(self.topic())
-            .filter(|row| row.period.is_some() && row.age_limit.is_some())
+            .filter(|row| row.period.is_some())
             .unwrap_or_else(|| panic!("no section 8.1 row for {}", self.topic()))
     }
 
-    /// The publication period: the topic's rate in the `N1` contract.
+    /// The publication period: the topic's rate in
+    /// `interfaces.contract.yaml`.
     #[must_use]
     pub fn period(self) -> Duration {
         self.interface().period.unwrap_or_default()
     }
 
-    /// The age limit: `N1`'s `max_latency` for the topic.
+    /// The age limit: the `max_latency` of the topic's subscribers, `None`
+    /// while no node of the island subscribes it.
     #[must_use]
-    pub fn age_limit(self) -> Duration {
-        self.interface().age_limit.unwrap_or_default()
+    pub fn age_limit(self) -> Option<Duration> {
+        self.interface().age_limit
     }
 
     /// The end-to-end profile of the row.
@@ -276,7 +278,9 @@ mod tests {
     #[test]
     fn every_topic_is_on_the_link_within_its_age_limit() {
         for topic in HpcTopic::ALL {
-            assert!(topic.period() <= topic.age_limit(), "{topic:?}");
+            if let Some(limit) = topic.age_limit() {
+                assert!(topic.period() <= limit, "{topic:?}");
+            }
         }
     }
 }

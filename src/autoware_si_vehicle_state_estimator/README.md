@@ -54,11 +54,11 @@ table, PROVISIONAL: the design names no reaction).
 
 ### Input
 
-| Name                              | Type                                       | Description                                             |
-| :-------------------------------- | :----------------------------------------- | :------------------------------------------------------ |
-| `/vehicle/status/velocity_status` | `autoware_vehicle_msgs/msg/VelocityReport` | Chassis speed and ESC yaw rate (A4, from `I16`), 100 Hz |
-| `/si/sensing/imu`                 | `sensor_msgs/msg/Imu`                      | Island IMU (A4), 100 Hz, where fitted                   |
-| `/si/verified/kinematic_state`    | `nav_msgs/msg/Odometry`                    | HPC reference odometry through `N1` (B9), 50 Hz         |
+| Name                              | Type                                       | Description                                                      |
+| :-------------------------------- | :----------------------------------------- | :--------------------------------------------------------------- |
+| `/vehicle/status/velocity_status` | `autoware_vehicle_msgs/msg/VelocityReport` | Chassis speed and ESC yaw rate (A4, from `I16`), 100 Hz          |
+| `/si/sensing/imu`                 | `sensor_msgs/msg/Imu`                      | Island IMU (A4), 100 Hz, where fitted                            |
+| `/localization/kinematic_state`   | `nav_msgs/msg/Odometry`                    | HPC reference odometry (B9), E2E checked in the transport, 50 Hz |
 
 ### Output
 

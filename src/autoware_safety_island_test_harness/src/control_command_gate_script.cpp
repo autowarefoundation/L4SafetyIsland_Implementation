@@ -87,7 +87,7 @@ ControlCommandGateScript::ControlCommandGateScript(rclcpp::NodeHandle handle)
   };
   sources_.reserve(3);
   add_source(
-    kMain, "main", "/si/verified/", "/control/trajectory_follower/control_cmd", 0.5F,
+    kMain, "main", "/control/command/", "/control/trajectory_follower/control_cmd", 0.5F,
     GearCommand::DRIVE);
   add_source(
     kEmergencyStop, "emergency_stop", "/system/emergency/", "/system/emergency/control_cmd", -2.0F,

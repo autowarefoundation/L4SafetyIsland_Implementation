@@ -24,6 +24,12 @@ namespace autoware::safety_island_test_harness
 
 namespace
 {
+// I7 acts once it has the emergency stop's status. The status starts this
+// many input ticks after the operation mode state, which reaches I7 through
+// its E2E companion frame and may take a dispatch longer: I7 must not read
+// the mode as UNKNOWN (no operation mode available) at its first decision.
+constexpr std::uint32_t kStatusLeadTicks = 3;
+
 // A stamp further than this from the script's clock is not ROS time
 // (a monotonic clock since boot reads years off).
 constexpr double kStampSlack = 1.0;
@@ -68,8 +74,8 @@ HpcLossScript::HpcLossScript(rclcpp::NodeHandle handle)
   using std::placeholders::_2;
   ::setvbuf(stdout, nullptr, _IONBF, 0);
 
-  pub_heartbeat_ = create_publisher<HpcHeartbeat>("/si/verified/heartbeat", 1);
-  pub_capability_ = create_publisher<HpcCapability>("/si/verified/capability", 1);
+  pub_heartbeat_ = create_publisher<HpcHeartbeat>("/si/in/heartbeat", 1);
+  pub_capability_ = create_publisher<HpcCapability>("/si/in/capability", 1);
   pub_island_mode_ = create_publisher<IslandMode>("/si/internal/island_mode", 1);
   pub_odometry_ = create_publisher<nav_msgs::msg::Odometry>("/si/ego/kinematic_state", 1);
   pub_control_mode_ = create_publisher<ControlModeReport>("/vehicle/status/control_mode", 1);
@@ -200,6 +206,10 @@ void HpcLossScript::publishInputs(const rclcpp::Time & now)
   operation_mode.is_autoware_control_enabled = true;
   pub_operation_mode_state_->publish(operation_mode);
 
+  if (input_ticks_ < kStatusLeadTicks) {
+    ++input_ticks_;
+    return;
+  }
   MrmBehaviorStatus status;
   status.stamp = now;
   status.state = operating_ ? MrmBehaviorStatus::OPERATING : MrmBehaviorStatus::AVAILABLE;

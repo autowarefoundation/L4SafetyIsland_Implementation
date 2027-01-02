@@ -68,10 +68,10 @@ until those nodes exist.
 
 ### Input
 
-| Name                      | Type                                            | Description                               |
-| :------------------------ | :---------------------------------------------- | :---------------------------------------- |
-| `/si/verified/heartbeat`  | `autoware_safety_island_msgs/msg/HpcHeartbeat`  | `H7` heartbeat, through `N1` (B7), 100 Hz |
-| `/si/verified/capability` | `autoware_safety_island_msgs/msg/HpcCapability` | `H2` capability vector, through `N1` (B7) |
+| Name                | Type                                            | Description                                               |
+| :------------------ | :---------------------------------------------- | :-------------------------------------------------------- |
+| `/si/in/heartbeat`  | `autoware_safety_island_msgs/msg/HpcHeartbeat`  | `H7` heartbeat (B7), E2E checked in the transport, 100 Hz |
+| `/si/in/capability` | `autoware_safety_island_msgs/msg/HpcCapability` | `H2` capability vector (B7), E2E checked in the transport |
 
 ### Output
 

@@ -76,7 +76,7 @@ SensorHealthScript::SensorHealthScript(rclcpp::NodeHandle handle)
   sub_fault_ = create_subscription<FaultEvent>(
     "/si/internal/fault_event", 5, std::bind(&SensorHealthScript::onFault, this, _1));
   sub_health_ = create_subscription<IslandSensorHealth>(
-    "/si/internal/sensor_health", 1, std::bind(&SensorHealthScript::onHealth, this, _1));
+    "/si/out/sensor_health", 1, std::bind(&SensorHealthScript::onHealth, this, _1));
   // The camera's 10 Hz.
   timer_ =
     create_wall_timer(std::chrono::milliseconds(100), std::bind(&SensorHealthScript::onTick, this));

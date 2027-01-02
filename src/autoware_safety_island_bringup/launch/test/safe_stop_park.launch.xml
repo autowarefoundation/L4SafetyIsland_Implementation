@@ -4,6 +4,8 @@
        N3, I2, I3, I5, I6, I7 and I1. The script plays N8's verdict, the HPC (its
        domain, its operation mode request, the mode availability) and the vehicle
        (status, control mode service). -->
+  <include file="$(dirname)/../interfaces.launch.xml"/>
+  <include file="$(dirname)/../nodes/si_safety_gateway.launch.xml"/>
   <include file="$(dirname)/../nodes/si_state_machine.launch.xml"/>
   <include file="$(dirname)/../nodes/command_mode_decider.launch.xml"/>
   <include file="$(dirname)/../nodes/command_mode_switcher.launch.xml"/>

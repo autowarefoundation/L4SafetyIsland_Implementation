@@ -119,6 +119,7 @@ private:
   bool have_mrm_state_{false};
   autoware_adapi_v1_msgs::msg::MrmState mrm_state_{};
   bool operating_{false};
+  std::uint32_t input_ticks_{0};
   std::uint32_t operate_calls_{0};
   std::uint32_t call_cycles_{0};
   bool autonomous_at_call_{false};

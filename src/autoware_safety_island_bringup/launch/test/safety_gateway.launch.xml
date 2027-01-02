@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Host test of N1 (issue #25): the script plays the HPC's capability vector as
+       companion frames, a consumer that requires E2E on it, N12's time-base status
+       (A3) and N8, and counts the events N1 sends. -->
+  <include file="$(dirname)/../interfaces.launch.xml"/>
+  <include file="$(dirname)/../nodes/si_safety_gateway.launch.xml"/>
+  <node pkg="autoware_safety_island_test_harness" exec="safety_gateway_script" name="safety_gateway_script"/>
+</launch>

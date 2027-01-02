@@ -74,9 +74,9 @@ never valid, and the node logs an error.
   `/si/platform/gptp_sync_state`; the host tests script it.
 - **Not in the deployment images yet.** It has no consumer there (below).
   The host image `host_test_time_quality` runs this node.
-- **No consumer yet.** `N1` (#25) reads the status and reports
-  `TIME_BASE_INVALID` to `N8`; `N2` passes no stamps until the time base is
-  valid (its README).
+- **Consumers.** `N1` reads the status and relays `TIME_BASE_INVALID` to
+  `N8` (autoware_si_safety_gateway); `N2` passes no stamps until the time
+  base is valid (its README).
 
 ## Build and test
 
